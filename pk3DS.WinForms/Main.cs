@@ -450,6 +450,8 @@ public sealed partial class Main : Form
             case 6:
                 romfs = [B_GameText, B_StoryText, B_Personal, B_Evolution, B_LevelUp, B_Wild, B_MegaEvo, B_EggMove, B_Trainer, B_Item, B_Move, B_Maison, B_TitleScreen, B_OWSE,
                 ];
+                if (Config.Version != GameVersion.ORASDEMO)
+                    romfs = [.. romfs, .. new[] { B_FieldItems }];
                 exefs = [B_MoveTutor, B_TMHM, B_Mart, B_Pickup, B_OPower, B_ShinyRate];
                 cro = [B_TypeChart, B_Starter, B_Gift, B_Static];
                 B_MoveTutor.Visible = Config.ORAS; // Default false unless loaded
@@ -462,7 +464,7 @@ public sealed partial class Main : Form
                 B_MoveTutor.Visible = Config.USUM;
 
                 if (Config.Version != GameVersion.SMDEMO)
-                    romfs = [.. romfs, .. new[] { B_Static }];
+                    romfs = [.. romfs, .. new[] { B_Static, B_FieldItems }];
                 break;
             default:
                 romfs = exefs = cro = [new Label { Text = "No editors available." }];
@@ -997,6 +999,13 @@ public sealed partial class Main : Form
             g.Files = d;
             g.Save();
         }).Start();
+    }
+
+    private void B_FieldItems_Click(object sender, EventArgs e)
+    {
+        if (ThreadActive())
+            return;
+        new FieldItemsEditor().ShowDialog();
     }
 
     private void B_Move_Click(object sender, EventArgs e)

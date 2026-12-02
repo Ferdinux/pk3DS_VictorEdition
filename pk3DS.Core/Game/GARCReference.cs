@@ -28,6 +28,7 @@ public sealed class GARCReference
     [
         new(005, "movesprite"),
         new(012, "encdata"),
+        new(031, "scripts"),
         new(038, "trdata"),
         new(039, "trclass"),
         new(040, "trpoke"),
@@ -55,6 +56,7 @@ public sealed class GARCReference
     public static readonly GARCReference[] GARCReference_AO =
     [
         new(013, "encdata"),
+        new(029, "scripts"),
         new(036, "trdata"),
         new(037, "trclass"),
         new(038, "trpoke"),
