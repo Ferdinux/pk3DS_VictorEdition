@@ -30,6 +30,32 @@ public class ExeFS
         SuperBlockHash = SHA256.HashData(Data.AsSpan(0, 200));
     }
 
+    public static string FindCodeBin(string exeFSPath)
+    {
+        if (string.IsNullOrEmpty(exeFSPath) || !Directory.Exists(exeFSPath))
+            return null;
+
+        string[] files = Directory.GetFiles(exeFSPath);
+        foreach (string file in files)
+        {
+            string name = Path.GetFileName(file);
+            if (name.Equals(".code.bin", StringComparison.OrdinalIgnoreCase) || name.Equals("code.bin", StringComparison.OrdinalIgnoreCase))
+                return file;
+        }
+        foreach (string file in files)
+        {
+            if (Path.GetFileNameWithoutExtension(file).Contains("code", StringComparison.OrdinalIgnoreCase))
+                return file;
+        }
+        return null;
+    }
+
+    private static string GetExeFSEntryName(string filePath)
+    {
+        string fileName = Path.GetFileNameWithoutExtension(filePath);
+        return fileName.Equals("code", StringComparison.OrdinalIgnoreCase) ? ".code" : fileName;
+    }
+
     // Overall R/W files (wrapped)
     public static bool UnpackExeFS(string inFile, string outPath)
     {
@@ -62,6 +88,9 @@ public class ExeFS
 
         try
         {
+            // Keep canonical entry ordering so ".code" is always slot 0 regardless of "code.bin" vs ".code.bin"
+            files = files.OrderBy(GetExeFSEntryName, StringComparer.Ordinal).ToArray();
+
             // Set up the Header
             byte[] headerData = new byte[0x200];
             uint offset = 0;
@@ -70,7 +99,7 @@ public class ExeFS
             for (int i = 0; i < files.Length; i++)
             {
                 // Do the Top (File Info)
-                string fileName = Path.GetFileNameWithoutExtension(files[i]);
+                string fileName = GetExeFSEntryName(files[i]);
                 byte[] nameData = Encoding.ASCII.GetBytes(fileName); Array.Resize(ref nameData, 0x8);
                 Array.Copy(nameData, 0, headerData, i * 0x10, 0x8);
 
@@ -104,6 +133,9 @@ public class ExeFS
 
     public void SetData(string[] files)
     {
+        // Keep canonical entry ordering so ".code" is always slot 0 regardless of "code.bin" vs ".code.bin"
+        files = files.OrderBy(GetExeFSEntryName, StringComparer.Ordinal).ToArray();
+
         // Set up the Header
         byte[] headerData = new byte[0x200];
         uint offset = 0;
@@ -112,7 +144,7 @@ public class ExeFS
         for (int i = 0; i < files.Length; i++)
         {
             // Do the Top (File Info)
-            string fileName = Path.GetFileNameWithoutExtension(files[i]);
+            string fileName = GetExeFSEntryName(files[i]);
             byte[] nameData = Encoding.ASCII.GetBytes(fileName); Array.Resize(ref nameData, 0x8);
             Array.Copy(nameData, 0, headerData, i * 0x10, 0x8);
 

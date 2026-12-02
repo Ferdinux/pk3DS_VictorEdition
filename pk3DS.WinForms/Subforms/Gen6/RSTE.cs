@@ -935,7 +935,7 @@ public partial class RSTE : Form
 
     private static int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

@@ -11,12 +11,11 @@ public partial class OPower : Form
     public OPower()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        codebin = files[0];
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
         exefsData = File.ReadAllBytes(codebin);
-        if (exefsData.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (exefsData.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
 
         // Fetch Offset
         offset = Util.IndexOfBytes(exefsData, [0x34, 0x39, 0x34, 0x36, 0x31, 0x38, 0x34, 0x35, 0x00], 0x400000, 0) + 9;
@@ -116,6 +115,8 @@ public partial class OPower : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
+        if (codebin == null || exefsData == null || exefsData.Length % 0x200 != 0)
+            return;
         SetEntry();
         // Copy data back to storage
         for (int i = 0; i < powerData.Length; i++)

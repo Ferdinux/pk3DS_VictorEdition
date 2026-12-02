@@ -11,12 +11,11 @@ public partial class ShinyRate : Form
     public ShinyRate()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        codebin = files[0];
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
         exefsData = File.ReadAllBytes(codebin);
-        if (exefsData.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (exefsData.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
 
         // Load instruction set
         byte[] raw = Core.Properties.Resources.asm_mov;
@@ -34,6 +33,7 @@ public partial class ShinyRate : Form
         {
             WinFormsUtil.Alert("Unable to find PID Generation routine.", "Closing.");
             Close();
+            return;
         }
         if (exefsData[offset] != 0x23) // already patched
         {

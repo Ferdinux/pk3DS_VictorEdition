@@ -177,7 +177,7 @@ public partial class PickupEditor7 : Form
         for (int r = 0; r < dgvCommon.RowCount; r++)
         {
             dgvCommon.Rows[r].Cells[0].Value = items[validItems[ctr++]];
-            if (ctr <= validItems.Length) continue;
+            if (ctr < validItems.Length) continue;
             Util.Shuffle(validItems); ctr = 0;
         }
         WinFormsUtil.Alert("Randomized!");

@@ -113,7 +113,8 @@ public partial class TrainerRand : Form
         };
         RSTE.rSpeciesRand.Initialize();
 
-        // add Legendary/Mythical to final evolutions if checked
+        // add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        RSTE.rFinalEvo = Legal.FinalEvolutions_6;
         if (CHK_L.Checked) RSTE.rFinalEvo = [.. RSTE.rFinalEvo, .. Legendary];
         if (CHK_E.Checked) RSTE.rFinalEvo = [.. RSTE.rFinalEvo, .. Mythical];
 

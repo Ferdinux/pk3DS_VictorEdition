@@ -252,7 +252,7 @@ public partial class MoveEditor7 : Form
         for (int i = 0; i < CB_Move.Items.Count; i++)
         {
             CB_Move.SelectedIndex = i; // Get new Move
-            if (i is 165 or 174) continue; // Don't change Struggle or Curse
+            if (entry is 165 or 174) continue; // Don't change Struggle or Curse
 
             // Change Damage Category if Not Status
             if (CB_Category.SelectedIndex > 0 && CHK_Category.Checked) // Not Status
@@ -272,12 +272,12 @@ public partial class MoveEditor7 : Form
         for (int i = 0; i < CB_Move.Items.Count; i++)
         {
             CB_Move.SelectedIndex = i;
-            if (CB_Move.SelectedIndex is not (117 and 32))
-                NUD_PP.Value = 0;
-            if (CB_Move.SelectedIndex == 117)
-                NUD_PP.Value = 40;
-            if (CB_Move.SelectedIndex == 32)
-                NUD_PP.Value = 1;
+            NUD_PP.Value = entry switch
+            {
+                118 => 40, // Metronome
+                33 => 1,   // Tackle (prevents catching tutorial softlock)
+                _ => 0,
+            };
         }
         CB_Move.SelectedIndex = 0;
         WinFormsUtil.Alert("All Moves have had their Base PP values modified!");

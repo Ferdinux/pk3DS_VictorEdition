@@ -41,7 +41,6 @@ public partial class StaticEncounterEditor6 : Form
     private EncounterStatic6[] EncounterData;
     private readonly string[] itemlist = Main.Config.GetText(TextName.ItemNames);
     private readonly string[] specieslist = Main.Config.GetText(TextName.SpeciesNames);
-    private static int[] FinalEvo = Legal.FinalEvolutions_6;
     private static readonly int[] Legendary = Legal.Legendary_6;
     private static readonly int[] Mythical = Legal.Mythical_6;
     private static readonly int[] ReplaceLegend = [.. Legendary, .. Mythical];
@@ -168,9 +167,10 @@ public partial class StaticEncounterEditor6 : Form
         };
         specrand.Initialize();
 
-        // add Legendary/Mythical to final evolutions if checked
-        if (CHK_L.Checked) FinalEvo = [.. FinalEvo, .. Legendary];
-        if (CHK_E.Checked) FinalEvo = [.. FinalEvo, .. Mythical];
+        // add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        int[] finalEvo = Legal.FinalEvolutions_6;
+        if (CHK_L.Checked) finalEvo = [.. finalEvo, .. Legendary];
+        if (CHK_E.Checked) finalEvo = [.. finalEvo, .. Mythical];
 
         var items = Randomizer.GetRandomItemList();
         for (int i = 0; i < LB_Encounters.Items.Count; i++)
@@ -206,10 +206,10 @@ public partial class StaticEncounterEditor6 : Form
             if (CHK_RandomAbility.Checked)
                 CB_Ability.SelectedIndex = (Util.Rand.Next(1, 4)); // 1, 2 , or H
 
-            if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(species))
+            if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !finalEvo.Contains(species))
             {
-                int randFinalEvo() => (int)(Util.Random32() % FinalEvo.Length);
-                species = FinalEvo[randFinalEvo()];
+                int randFinalEvo() => (int)(Util.Random32() % finalEvo.Length);
+                species = finalEvo[randFinalEvo()];
             }
 
             CB_Species.SelectedIndex = species;

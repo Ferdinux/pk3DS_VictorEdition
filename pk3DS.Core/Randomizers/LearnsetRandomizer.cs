@@ -44,12 +44,19 @@ public class LearnsetRandomizer : IRandomizer
 
     private void Randomize(Learnset set, int index)
     {
-        int[] moves = GetRandomMoves(set.Count, index);
-        int[] levels = GetRandomLevels(set, moves.Length);
+        int targetCount = Expand ? ExpandTo : set.Count;
+        int evoCount = Config.Generation == 7 && set.Levels != null
+            ? set.Levels.TakeWhile(lv => lv == 0).Count()
+            : 0;
+        if (evoCount >= targetCount)
+            evoCount = 0;
+
+        int[] moves = GetRandomMoves(targetCount, index, evoCount);
+        int[] levels = GetRandomLevels(set, moves.Length, evoCount);
 
         if (Learn4Level1)
         {
-            for (int i = 0; i < Math.Min(4, levels.Length); ++i)
+            for (int i = evoCount; i < Math.Min(evoCount + 4, levels.Length); ++i)
                 levels[i] = 1;
         }
 
@@ -57,46 +64,55 @@ public class LearnsetRandomizer : IRandomizer
         set.Levels = levels;
     }
 
-    private int[] GetRandomLevels(Learnset set, int count)
+    private int[] GetRandomLevels(Learnset set, int count, int evoCount)
     {
         int[] levels = new int[count];
         if (count == 0)
             return levels;
         if (Spread)
         {
-            levels[0] = 1;
-            decimal increment = SpreadTo / (decimal)count;
-            for (int i = 1; i < count; i++)
-                levels[i] = (int)(i * increment);
+            for (int i = 0; i < evoCount; i++)
+                levels[i] = 0;
+
+            int levelUpCount = count - evoCount;
+            levels[evoCount] = 1;
+            decimal increment = SpreadTo / (decimal)levelUpCount;
+            for (int i = 1; i < levelUpCount; i++)
+                levels[evoCount + i] = Math.Max(1, (int)(i * increment));
             return levels;
         }
-        if (levels.Length == count && levels.Length == set.Levels.Length)
+        if (levels.Length == set.Levels.Length)
             return set.Levels; // don't modify
 
         var exist = set.Levels;
-        int lastlevel = Math.Min(1, exist.LastOrDefault());
-        exist.CopyTo(levels, 0);
-        for (int i = exist.Length; i < levels.Length; i++)
-            levels[i] = Math.Max(100, lastlevel + (exist.Length - i + 1));
+        int copyLen = Math.Min(exist.Length, levels.Length);
+        Array.Copy(exist, levels, copyLen);
+        int lastlevel = copyLen > 0 ? Math.Max(1, exist[copyLen - 1]) : 0;
+        for (int i = copyLen; i < levels.Length; i++)
+            levels[i] = Math.Min(100, lastlevel + (i - copyLen + 1));
 
         return levels;
     }
 
-    private int[] GetRandomMoves(int count, int index)
+    private int[] GetRandomMoves(int count, int index, int evoCount)
     {
-        count = Expand ? ExpandTo : count;
-
         int[] moves = new int[count];
         if (count == 0)
             return moves;
-        moves[0] = STABFirst ? moverand.GetRandomFirstMove(index) : MoveRandomizer.GetRandomFirstMoveAny();
+        int firstMoveIdx = evoCount < count ? evoCount : 0;
+        int firstMove = STABFirst ? moverand.GetRandomFirstMove(index) : MoveRandomizer.GetRandomFirstMoveAny();
         var rand = moverand.GetRandomLearnset(index, count - 1);
 
         // STAB Moves (if requested) come first; randomize the order of moves
         Util.Shuffle(rand);
         if (OrderByPower)
             moverand.ReorderMovesPower(rand);
-        rand.CopyTo(moves, 1);
+
+        if (firstMoveIdx > 0)
+            Array.Copy(rand, 0, moves, 0, firstMoveIdx);
+        moves[firstMoveIdx] = firstMove;
+        if (count - firstMoveIdx - 1 > 0)
+            Array.Copy(rand, firstMoveIdx, moves, firstMoveIdx + 1, count - firstMoveIdx - 1);
         return moves;
     }
 

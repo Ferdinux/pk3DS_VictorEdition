@@ -564,18 +564,13 @@ public sealed partial class Main : Form
         if (files.Length != 3 && files.Length != 4)
             return false;
 
-        var fi = new FileInfo(files[0]);
-        if (!fi.Name.Contains("code"))
-        {
-            if (new FileInfo(files[1]).Name != "code.bin")
-                return false;
+        string codePath = ExeFS.FindCodeBin(path);
+        if (codePath == null)
+            return false;
 
-            File.Move(files[1], Path.Combine(Path.GetDirectoryName(files[1]), ".code.bin"));
-            files = Directory.GetFiles(path);
-            fi = new FileInfo(files[0]);
-        }
+        var fi = new FileInfo(codePath);
         if (fi.Length % 0x200 != 0 && WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Detected Compressed code binary.", "Decompress? File will be replaced.") == DialogResult.Yes)
-            new Thread(() => { Interlocked.Increment(ref threads); new BLZCoder(["-d", files[0]], pBar1); Interlocked.Decrement(ref threads); WinFormsUtil.Alert("Decompressed!"); }).Start();
+            new Thread(() => { Interlocked.Increment(ref threads); new BLZCoder(["-d", codePath], pBar1); Interlocked.Decrement(ref threads); WinFormsUtil.Alert("Decompressed!"); }).Start();
 
         ExeFSPath = path;
         return true;
@@ -1129,10 +1124,12 @@ public sealed partial class Main : Form
         if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Rebuild ExeFS?") != DialogResult.Yes)
             return;
 
-        string[] files = Directory.GetFiles(ExeFSPath);
-        int file = 0;
-        if (files[1].Contains("code"))
-            file = 1;
+        string codePath = ExeFS.FindCodeBin(ExeFSPath);
+        if (codePath == null)
+        {
+            WinFormsUtil.Alert("No code.bin detected.");
+            return;
+        }
 
         var sfd = new SaveFileDialog
         {
@@ -1146,12 +1143,22 @@ public sealed partial class Main : Form
             new Thread(() =>
             {
                 Interlocked.Increment(ref threads);
-                new BLZCoder(["-en", files[file]], pBar1);
+                new BLZCoder(["-en", codePath], pBar1);
                 WinFormsUtil.Alert("Compressed!");
                 ExeFS.PackExeFS(Directory.GetFiles(ExeFSPath), sfd.FileName);
                 Interlocked.Decrement(ref threads);
             }).Start();
         }
+    }
+
+    private static void ShowIfOpen(Form form, bool dialog = false)
+    {
+        if (form.IsDisposed)
+            return;
+        if (dialog)
+            form.ShowDialog();
+        else
+            form.Show();
     }
 
     private void B_Pickup_Click(object sender, EventArgs e)
@@ -1161,7 +1168,7 @@ public sealed partial class Main : Form
         switch (Config.Generation)
         {
             case 6:
-                if (ExeFSPath != null) new PickupEditor6().Show();
+                if (ExeFSPath != null) ShowIfOpen(new PickupEditor6());
                 break;
             case 7:
                 var pickup = Config.GetlzGARCData("pickup");
@@ -1178,8 +1185,8 @@ public sealed partial class Main : Form
             return;
         switch (Config.Generation)
         {
-            case 6: new TMHMEditor6().Show(); break;
-            case 7: new TMEditor7().Show(); break;
+            case 6: ShowIfOpen(new TMHMEditor6()); break;
+            case 7: ShowIfOpen(new TMEditor7()); break;
         }
     }
 
@@ -1190,7 +1197,7 @@ public sealed partial class Main : Form
         switch (Config.Generation)
         {
             case 6:
-                if (ExeFSPath != null) new MartEditor6().Show();
+                if (ExeFSPath != null) ShowIfOpen(new MartEditor6());
                 break;
 
             case 7:
@@ -1198,7 +1205,7 @@ public sealed partial class Main : Form
                     return;
                 if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "CRO Editing causes crashes if you do not patch the RO module.", "In order to patch the RO module, your device must be running Custom Firmware (for example, Luma3DS).", "Continue anyway?"))
                     return;
-                if (RomFSPath != null) (Config.USUM ? new MartEditor7UU() : (Form)new MartEditor7()).Show();
+                if (RomFSPath != null) ShowIfOpen(Config.USUM ? new MartEditor7UU() : (Form)new MartEditor7());
                 break;
         }
     }
@@ -1210,12 +1217,12 @@ public sealed partial class Main : Form
         switch (Config.Generation)
         {
             case 6:
-                if (ExeFSPath != null) new TutorEditor6().Show();
+                if (ExeFSPath != null) ShowIfOpen(new TutorEditor6());
                 break;
             case 7:
                 if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "CRO Editing causes crashes if you do not patch the RO module.", "In order to patch the RO module, your device must be running Custom Firmware (for example, Luma3DS).", "Continue anyway?"))
                     return;
-                if (RomFSPath != null) new TutorEditor7().Show();
+                if (RomFSPath != null) ShowIfOpen(new TutorEditor7());
                 break;
         }
     }
@@ -1224,14 +1231,14 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
-        if (ExeFSPath != null) new OPower().Show();
+        if (ExeFSPath != null) ShowIfOpen(new OPower());
     }
 
     private void B_ShinyRate_Click(object sender, EventArgs e)
     {
         if (ThreadActive())
             return;
-        if (ExeFSPath != null) new ShinyRate().ShowDialog();
+        if (ExeFSPath != null) ShowIfOpen(new ShinyRate(), dialog: true);
     }
 
     // CRO Subform Items
@@ -1291,10 +1298,10 @@ public sealed partial class Main : Form
                     WinFormsUtil.Error("File Missing!", "DllBattle.cro was not found in your RomFS folder!");
                     return;
                 }
-                new TypeChart6().ShowDialog();
+                ShowIfOpen(new TypeChart6(), dialog: true);
                 break;
             case 7:
-                new TypeChart7().ShowDialog();
+                ShowIfOpen(new TypeChart7(), dialog: true);
                 break;
         }
     }

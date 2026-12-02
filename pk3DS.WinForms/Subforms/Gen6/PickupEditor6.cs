@@ -11,14 +11,13 @@ public partial class PickupEditor6 : Form
     public PickupEditor6()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        data = File.ReadAllBytes(files[0]);
-        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
+        data = File.ReadAllBytes(codebin);
+        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
         offset = Util.IndexOfBytes(data, [0x1E, 0x28, 0x32, 0x3C, 0x46, 0x50, 0x5A, 0x5E, 0x62, 0x05, 0x0A, 0x0F, 0x14, 0x19, 0x1E, 0x23, 0x28, 0x2D, 0x32,
         ], 0x400000, 0) - 0x3A;
-        codebin = files[0];
         itemlist[0] = "";
         SetupDGV();
         GetList();
@@ -128,13 +127,13 @@ public partial class PickupEditor6 : Form
         for (int r = 0; r < dgvCommon.Rows.Count; r++)
         {
             dgvCommon.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-            if (ctr <= validItems.Length) continue;
+            if (ctr < validItems.Length) continue;
             Util.Shuffle(validItems); ctr = 0;
         }
         for (int r = 0; r < dgvRare.Rows.Count; r++)
         {
             dgvRare.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-            if (ctr <= validItems.Length) continue;
+            if (ctr < validItems.Length) continue;
             Util.Shuffle(validItems); ctr = 0;
         }
         WinFormsUtil.Alert("Randomized!");

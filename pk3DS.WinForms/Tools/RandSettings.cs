@@ -17,10 +17,17 @@ public static class RandSettings
         int ctr = 0;
         while (ctr < lines.Length)
         {
+            if (string.IsNullOrWhiteSpace(lines[ctr]))
+            {
+                ctr++;
+                continue;
+            }
             string formname = lines[ctr];
             int end = Array.FindIndex(lines, ctr, string.IsNullOrWhiteSpace);
+            if (end < 0)
+                end = lines.Length;
             var list = GetList(lines, ctr + 1, end - 1);
-            Settings.Add(formname, list);
+            Settings[formname] = list;
             ctr = end + 1;
         }
     }
@@ -80,15 +87,19 @@ public static class RandSettings
         {
             case NumericUpDown nud:
                 if (decimal.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var n))
-                    nud.Value = n;
+                    nud.Value = Math.Clamp(n, nud.Minimum, nud.Maximum);
                 break;
             case ComboBox cb:
-                if (int.TryParse(s, out var c))
+                if (int.TryParse(s, out var c) && c >= -1 && c < cb.Items.Count)
                     cb.SelectedIndex = c;
                 break;
             case CheckBox ck:
                 if (bool.TryParse(s, out var b))
                     ck.Checked = b;
+                break;
+            case RadioButton rb:
+                if (bool.TryParse(s, out var r))
+                    rb.Checked = r;
                 break;
             default:
                 System.Diagnostics.Debug.WriteLine($"{ctrl.Name}: unknown control type.");
@@ -108,6 +119,9 @@ public static class RandSettings
                 return true;
             case CheckBox ck:
                 v.Value = ck.Checked.ToString();
+                return true;
+            case RadioButton rb:
+                v.Value = rb.Checked.ToString();
                 return true;
             default:
                 System.Diagnostics.Debug.WriteLine($"{ctrl.Name}: unknown control type.");

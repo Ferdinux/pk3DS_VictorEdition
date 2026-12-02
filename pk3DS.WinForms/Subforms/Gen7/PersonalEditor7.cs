@@ -384,11 +384,11 @@ public partial class PersonalEditor7 : Form
 
             if (CHK_NoTutor.Checked)
             {
-                foreach (int tm in CLB_TM.CheckedIndices)
+                for (int tm = 0; tm < CLB_TM.Items.Count; tm++)
                     CLB_TM.SetItemCheckState(tm, CheckState.Unchecked);
-                foreach (int mt in CLB_MoveTutors.CheckedIndices)
+                for (int mt = 0; mt < CLB_MoveTutors.Items.Count; mt++)
                     CLB_MoveTutors.SetItemCheckState(mt, CheckState.Unchecked);
-                foreach (int ao in CLB_BeachTutors.CheckedIndices)
+                for (int ao = 0; ao < CLB_BeachTutors.Items.Count; ao++)
                     CLB_BeachTutors.SetItemCheckState(ao, CheckState.Unchecked);
             }
 

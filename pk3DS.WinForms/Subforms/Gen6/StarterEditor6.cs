@@ -198,7 +198,7 @@ public partial class StarterEditor6 : Form
                 }
                 else
                 {
-                    Choices[i][j].SelectedIndex = rand.GetRandomSpecies(i);
+                    Choices[i][j].SelectedIndex = rand.GetRandomSpecies(Choices[i][j].SelectedIndex);
                 }
             }
         }

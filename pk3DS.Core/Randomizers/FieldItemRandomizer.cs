@@ -535,19 +535,7 @@ public sealed class FieldItemHandler
         }
     }
 
-    private static string FindCodeBin(string exeFSPath)
-    {
-        if (string.IsNullOrEmpty(exeFSPath) || !Directory.Exists(exeFSPath))
-            return null;
-
-        foreach (string file in Directory.GetFiles(exeFSPath))
-        {
-            string name = Path.GetFileName(file);
-            if (name.Equals(".code.bin", StringComparison.OrdinalIgnoreCase) || name.Equals("code.bin", StringComparison.OrdinalIgnoreCase))
-                return file;
-        }
-        return null;
-    }
+    private static string FindCodeBin(string exeFSPath) => CTR.ExeFS.FindCodeBin(exeFSPath);
 
     public bool IsItemAllowed(int id)
     {

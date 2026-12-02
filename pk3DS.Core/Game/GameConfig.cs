@@ -196,7 +196,8 @@ public class GameConfig
     {
         try
         {
-            return new(GetMemGARC(gr.Name), gr, GetGARCPath(gr.Name));
+            string path = Path.Combine(RomFS, gr.Reference);
+            return new(new GARC.MemGARC(File.ReadAllBytes(path)), gr, path);
         }
         catch (FormatException f)
         {
@@ -230,6 +231,7 @@ public class GameConfig
     public TextVariableCode GetVariableName(int value) { return Variables?.FirstOrDefault(v => v.Code == value); }
 
     private TextReference GetGameText(TextName name) { return GameText.FirstOrDefault(f => f.Name == name); }
+    public int GetGameTextIndex(TextName name) => GetGameText(name).Index;
     public TextData GetTextData(TextName file) => new(GetText(file));
 
     public string[] GetText(TextName file)
@@ -241,6 +243,76 @@ public class GameConfig
     {
         GameTextStrings[GetGameText(file).Index] = strings;
         return true;
+    }
+
+    public int LanguageCount => Generation switch
+    {
+        6 => 8,
+        7 => 10,
+        _ => 0,
+    };
+
+    public void UpdateTMDescriptionsAllLanguages(ushort[] tmlist, ushort[] hmlist = null)
+    {
+        var gametextRef = GetGARCReference("gametext");
+        if (gametextRef == null)
+            return;
+
+        int itemFlavorIdx = GetGameTextIndex(TextName.ItemFlavor);
+        int moveFlavorIdx = GetGameTextIndex(TextName.MoveFlavor);
+
+        void ApplyDescriptions(string[] itemDescriptions, string[] moveDescriptions)
+        {
+            for (int i = 0; i < 92 && i < tmlist.Length; i++) // TM01 - TM92
+                itemDescriptions[328 + i] = moveDescriptions[tmlist[i]];
+            for (int i = 92; i < 95 && i < tmlist.Length; i++) // TM93 - TM95
+                itemDescriptions[618 + i - 92] = moveDescriptions[tmlist[i]];
+            for (int i = 95; i < 100 && i < tmlist.Length; i++) // TM96 - TM100
+                itemDescriptions[690 + i - 95] = moveDescriptions[tmlist[i]];
+
+            if (hmlist != null)
+            {
+                for (int i = 0; i < 5 && i < hmlist.Length; i++) // HM01 - HM05
+                    itemDescriptions[420 + i] = moveDescriptions[hmlist[i]];
+                if (ORAS && hmlist.Length >= 7)
+                {
+                    itemDescriptions[425] = moveDescriptions[hmlist[5]]; // HM06
+                    itemDescriptions[737] = moveDescriptions[hmlist[6]]; // HM07
+                }
+            }
+        }
+
+        int langCount = LanguageCount;
+        for (int lang = 0; lang < langCount; lang++)
+        {
+            if (lang == Language && GARCGameText != null && GameTextStrings != null)
+            {
+                string[] itemDescriptions = GetText(TextName.ItemFlavor);
+                string[] moveDescriptions = GetText(TextName.MoveFlavor);
+                ApplyDescriptions(itemDescriptions, moveDescriptions);
+                SetText(TextName.ItemFlavor, itemDescriptions);
+
+                byte[][] files = GARCGameText.Files;
+                files[itemFlavorIdx] = TextFile.GetBytes(this, itemDescriptions, RemapCharacters);
+                GARCGameText.Files = files;
+                GARCGameText.Save();
+                continue;
+            }
+
+            var langRef = gametextRef.GetRelativeGARC(lang, gametextRef.Name);
+            string garcPath = Path.Combine(RomFS, langRef.Reference);
+            if (!File.Exists(garcPath))
+                continue;
+
+            var g = GetGARCByReference(langRef);
+            byte[][] filesOther = g.Files;
+            string[] itemDescOther = new TextFile(this, filesOther[itemFlavorIdx], RemapCharacters).Lines;
+            string[] moveDescOther = new TextFile(this, filesOther[moveFlavorIdx], RemapCharacters).Lines;
+            ApplyDescriptions(itemDescOther, moveDescOther);
+            filesOther[itemFlavorIdx] = TextFile.GetBytes(this, itemDescOther, RemapCharacters);
+            g.Files = filesOther;
+            g.Save();
+        }
     }
 
     public string GetGARCFileName(string requestedGARC)

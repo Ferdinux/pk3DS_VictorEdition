@@ -12,15 +12,14 @@ public partial class TMEditor7 : Form
     public TMEditor7()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        data = File.ReadAllBytes(files[0]);
-        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
+        data = File.ReadAllBytes(codebin);
+        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
         offset = Util.IndexOfBytes(data, Signature, 0x400000, 0) + Signature.Length;
         if (Main.Config.USUM)
             offset += 0x22;
-        codebin = files[0];
         movelist[0] = "";
         SetupDGV();
         GetList();
@@ -93,20 +92,14 @@ public partial class TMEditor7 : Form
         for (int i = 0; i < 100; i++)
             Array.Copy(BitConverter.GetBytes(tmlist[i]), 0, data, offset + (2 * i), 2);
 
-        // Set Move Text Descriptions back into Item Text File
-        string[] itemDescriptions = Main.Config.GetText(TextName.ItemFlavor);
-        string[] moveDescriptions = Main.Config.GetText(TextName.MoveFlavor);
-        for (int i = 1 - 1; i <= 92 - 1; i++) // TM01 - TM92
-            itemDescriptions[328 + i] = moveDescriptions[tmlist[i]];
-        for (int i = 93 - 1; i <= 95 - 1; i++) // TM92 - TM95
-            itemDescriptions[618 + i - 92] = moveDescriptions[tmlist[i]];
-        for (int i = 96 - 1; i <= 100 - 1; i++) // TM96 - TM100
-            itemDescriptions[690 + i - 95] = moveDescriptions[tmlist[i]];
-        Main.Config.SetText(TextName.ItemFlavor, itemDescriptions);
+        // Set Move Text Descriptions back into Item Text Files for all ROM languages
+        Main.Config.UpdateTMDescriptionsAllLanguages(tmlist);
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
+        if (codebin == null || data == null || data.Length % 0x200 != 0)
+            return;
         SetList();
         File.WriteAllBytes(codebin, data);
     }
@@ -136,10 +129,10 @@ public partial class TMEditor7 : Form
     {
         if (Main.ExeFSPath == null)
             return [];
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code"))
+        string codePath = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codePath == null)
             return [];
-        byte[] data = File.ReadAllBytes(files[0]);
+        byte[] data = File.ReadAllBytes(codePath);
         int dataoffset = Util.IndexOfBytes(data, Signature, 0x400000, 0) + Signature.Length;
         if (data.Length % 0x200 != 0)
             return [];

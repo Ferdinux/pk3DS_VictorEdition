@@ -18,10 +18,10 @@ public class MoveRandomizer : IRandomizer
     public MoveRandomizer(GameConfig config)
     {
         //Config = config;
-        var MaxMoveID = config.Info.MaxMoveID;
+        var MaxMoveID = Math.Min(config.Info.MaxMoveID, config.Moves.Length - 1);
         MoveData = config.Moves;
         SpeciesStat = config.Personal.Table;
-        RandMove = new GenericRandomizer(Enumerable.Range(1, MaxMoveID - 1).ToArray());
+        RandMove = new GenericRandomizer(Enumerable.Range(1, MaxMoveID).ToArray());
     }
 
     public void Execute()

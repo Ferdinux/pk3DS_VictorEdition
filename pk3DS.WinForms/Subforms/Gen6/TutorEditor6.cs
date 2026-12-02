@@ -10,13 +10,12 @@ public partial class TutorEditor6 : Form
     public TutorEditor6()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        data = File.ReadAllBytes(files[0]);
-        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
+        data = File.ReadAllBytes(codebin);
+        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
         offset = GetDataOffset(data);
-        codebin = files[0];
         movelist[0] = "";
         SetupDGV();
         CB_Location.Items.AddRange(locations);
@@ -120,6 +119,8 @@ public partial class TutorEditor6 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
+        if (codebin == null || data == null || data.Length % 0x200 != 0)
+            return;
         if (entry > -1) SetList();
         File.WriteAllBytes(codebin, data);
     }

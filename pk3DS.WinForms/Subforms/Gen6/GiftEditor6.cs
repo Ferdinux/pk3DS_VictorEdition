@@ -57,7 +57,6 @@ public partial class GiftEditor6 : Form
     private readonly string[] specieslist = Main.Config.GetText(TextName.SpeciesNames);
     private readonly string[] natureslist = Main.Config.GetText(TextName.Natures);
     private readonly Dictionary<int, int[]> MegaDictionary;
-    private static int[] FinalEvo = Legal.FinalEvolutions_6;
     private static readonly int[] Legendary = Legal.Legendary_6;
     private static readonly int[] Mythical = Legal.Mythical_6;
 
@@ -222,9 +221,10 @@ public partial class GiftEditor6 : Form
         };
         specrand.Initialize();
 
-        // add Legendary/Mythical to final evolutions if checked
-        if (CHK_L.Checked) FinalEvo = [.. FinalEvo, .. Legendary];
-        if (CHK_E.Checked) FinalEvo = [.. FinalEvo, .. Mythical];
+        // add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        int[] finalEvo = Legal.FinalEvolutions_6;
+        if (CHK_L.Checked) finalEvo = [.. finalEvo, .. Legendary];
+        if (CHK_E.Checked) finalEvo = [.. finalEvo, .. Mythical];
 
         var helditems = Randomizer.GetRandomItemList();
         for (int i = 0; i < LB_Gifts.Items.Count; i++)
@@ -259,10 +259,10 @@ public partial class GiftEditor6 : Form
             if (CHK_RandomAbility.Checked)
                 CB_Ability.SelectedIndex = (Util.Rand.Next(1, 4)); // 1, 2 , or H
 
-            if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(species))
+            if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !finalEvo.Contains(species))
             {
-                static int randFinalEvo() => (int)(Util.Random32() % FinalEvo.Length);
-                species = FinalEvo[randFinalEvo()];
+                int randFinalEvo() => (int)(Util.Random32() % finalEvo.Length);
+                species = finalEvo[randFinalEvo()];
             }
 
             CB_Species.SelectedIndex = species;
@@ -279,7 +279,7 @@ public partial class GiftEditor6 : Form
 
     private int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

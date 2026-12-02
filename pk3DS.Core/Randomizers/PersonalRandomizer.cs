@@ -54,11 +54,16 @@ public class PersonalRandomizer : IRandomizer
     {
         Game = game;
         Table = table;
-        if (File.Exists("bannedabilites.txt"))
+        const string bannedPath = "bannedabilities.txt";
+        if (File.Exists(bannedPath))
         {
-            var data = File.ReadAllLines("bannedabilities.txt");
+            var data = File.ReadAllLines(bannedPath);
             var list = new List<int>(BannedAbilities);
-            list.AddRange(data.Select(z => Convert.ToInt32(z)));
+            foreach (var line in data)
+            {
+                if (int.TryParse(line.Trim(), out int abilityId))
+                    list.Add(abilityId);
+            }
             BannedAbilities = list;
         }
     }

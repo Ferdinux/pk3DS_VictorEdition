@@ -210,7 +210,7 @@ public partial class MartEditor7 : Form
                 if (BannedItems.Contains(currentItem))
                     continue;
                 dgv.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-                if (ctr <= validItems.Length) continue;
+                if (ctr < validItems.Length) continue;
                 Util.Shuffle(validItems); ctr = 0;
             }
         }
@@ -278,7 +278,7 @@ public partial class MartEditor7 : Form
             for (int r = 0; r < dgvbp.Rows.Count; r++)
             {
                 dgvbp.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-                if (ctr <= validItems.Length) continue;
+                if (ctr < validItems.Length) continue;
                 Util.Shuffle(validItems); ctr = 0;
             }
         }

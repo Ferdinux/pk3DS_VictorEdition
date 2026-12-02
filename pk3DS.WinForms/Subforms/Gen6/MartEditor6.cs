@@ -10,13 +10,12 @@ public partial class MartEditor6 : Form
     public MartEditor6()
     {
         InitializeComponent();
-        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); }
-        string[] files = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(files[0]) || !Path.GetFileNameWithoutExtension(files[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); Close(); }
-        data = File.ReadAllBytes(files[0]);
-        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); }
+        if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); Close(); return; }
+        codebin = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codebin == null) { WinFormsUtil.Alert("No .code.bin detected."); Close(); return; }
+        data = File.ReadAllBytes(codebin);
+        if (data.Length % 0x200 != 0) { WinFormsUtil.Alert(".code.bin not decompressed. Aborting."); Close(); return; }
         offset = GetDataOffset(data);
-        codebin = files[0];
         itemlist[0] = "";
         SetupDGV();
         CB_Location.Items.AddRange(locations);
@@ -197,7 +196,7 @@ public partial class MartEditor6 : Form
                 if (MartEditor7.BannedItems.Contains(currentItem))
                     continue;
                 dgv.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-                if (ctr <= validItems.Length) continue;
+                if (ctr < validItems.Length) continue;
                 Util.Shuffle(validItems); ctr = 0;
             }
         }

@@ -405,12 +405,12 @@ public partial class PersonalEditor6 : Form
 
             if (CHK_NoTutor.Checked)
             {
-                // preserve HM compatiblity to ensure story progression
-                for (int tm = 0; tm <= 100; tm++)
+                // preserve HM compatibility to ensure story progression
+                for (int tm = 0; tm < 100; tm++)
                     CLB_TMHM.SetItemCheckState(tm, CheckState.Unchecked);
-                foreach (int mt in CLB_MoveTutors.CheckedIndices)
+                for (int mt = 0; mt < CLB_MoveTutors.Items.Count; mt++)
                     CLB_MoveTutors.SetItemCheckState(mt, CheckState.Unchecked);
-                foreach (int ao in CLB_ORASTutors.CheckedIndices)
+                for (int ao = 0; ao < CLB_ORASTutors.Items.Count; ao++)
                     CLB_ORASTutors.SetItemCheckState(ao, CheckState.Unchecked);
             }
 
@@ -430,6 +430,8 @@ public partial class PersonalEditor6 : Form
             {
                 for (int m = 0; m < CLB_MoveTutors.Items.Count; m++)
                     CLB_MoveTutors.SetItemCheckState(m, CheckState.Checked);
+                for (int ao = 0; ao < CLB_ORASTutors.Items.Count; ao++)
+                    CLB_ORASTutors.SetItemCheckState(ao, CheckState.Checked);
             }
 
             if (CHK_QuickHatch.Checked)

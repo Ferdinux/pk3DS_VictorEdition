@@ -60,9 +60,9 @@ public partial class ItemEditor6 : Form
     public static int GetItemMapOffset()
     {
         if (Main.ExeFSPath == null) { WinFormsUtil.Alert("No exeFS code to load."); return -1; }
-        string[] exefsFiles = Directory.GetFiles(Main.ExeFSPath);
-        if (!File.Exists(exefsFiles[0]) || !Path.GetFileNameWithoutExtension(exefsFiles[0]).Contains("code")) { WinFormsUtil.Alert("No .code.bin detected."); return -1; }
-        byte[] data = File.ReadAllBytes(exefsFiles[0]);
+        string codePath = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+        if (codePath == null) { WinFormsUtil.Alert("No .code.bin detected."); return -1; }
+        byte[] data = File.ReadAllBytes(codePath);
 
         byte[] reference = Main.Config.ORAS
             ? [0x92, 0x0A, 0x06, 0x3F, 0x75, 0x02] // ORAS (vanilla @ 47C640)

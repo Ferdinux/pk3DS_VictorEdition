@@ -18,12 +18,11 @@ public partial class SMTE : Form
     private readonly LearnsetRandomizer learn = new(Main.Config, Main.Config.Learnsets);
     private readonly TrainerData7[] Trainers;
     private string[][] AltForms;
-    private static int[] SpecialClasses;
-    private static readonly int[] ImportantTrainers = Main.Config.USUM ? Legal.ImportantTrainers_USUM : Legal.ImportantTrainers_SM;
-    private static int[] FinalEvo = Legal.FinalEvolutions_7;
-    private static readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
-    private static readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
-    private static Dictionary<int, int[]> MegaDictionary;
+    private readonly int[] SpecialClasses = Main.Config.USUM ? Legal.SpecialClasses_USUM : Legal.SpecialClasses_SM;
+    private readonly int[] ImportantTrainers = Main.Config.USUM ? Legal.ImportantTrainers_USUM : Legal.ImportantTrainers_SM;
+    private readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
+    private readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
+    private readonly Dictionary<int, int[]> MegaDictionary;
     private int index = -1;
     private PictureBox[] pba;
     private CheckBox[] AIBits;
@@ -62,15 +61,6 @@ public partial class SMTE : Form
         CB_TrainerID.SelectedIndex = 0;
         CB_Moves.SelectedIndex = 0;
         MegaDictionary = GiftEditor6.GetMegaDictionary(Main.Config);
-
-        if (CHK_RandomClass.Checked)
-        {
-            SpecialClasses = CHK_IgnoreSpecialClass.Checked
-                ? Main.Config.USUM
-                    ? Legal.SpecialClasses_USUM
-                    : Legal.SpecialClasses_SM
-                : [];
-        }
 
         RandSettings.GetFormSettings(this, Tab_Rand.Controls);
     }
@@ -649,9 +639,10 @@ public partial class SMTE : Form
         };
         rnd.Initialize();
 
-        // add Legendary/Mythical to final evolutions if checked
-        if (CHK_L.Checked) FinalEvo = [.. FinalEvo, .. Legendary];
-        if (CHK_E.Checked) FinalEvo = [.. FinalEvo, .. Mythical];
+        // add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        int[] finalEvo = Legal.FinalEvolutions_7;
+        if (CHK_L.Checked) finalEvo = [.. finalEvo, .. Legendary];
+        if (CHK_E.Checked) finalEvo = [.. finalEvo, .. Mythical];
 
         var banned = new List<int>(usualBan.Concat(Legal.Z_Moves)); // Struggle, Hyperspace Fury, Dark Void
         if (CHK_NoFixedDamage.Checked)
@@ -736,15 +727,17 @@ public partial class SMTE : Form
             if (royal.Contains(tr.ID))
                 tr.NumPokemon = 1;
 
+            // Pick one type theme per trainer across all 18 types (including Fairy)
+            int Type = CHK_TypeTheme.Checked ? (int)(Util.Random32() % types.Length) : -1;
+
             // PKM Properties
             foreach (var pk in tr.Pokemon)
             {
+                bool preserveMegaStone = CHK_ReplaceMega.Checked && MegaDictionary.Values.Any(z => z.Contains(pk.Item));
                 if (CHK_RandomPKM.Checked)
                 {
-                    int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
-
                     // replaces Megas with another Mega (Dexio and Lysandre in USUM)
-                    if (MegaDictionary.Values.Any(z => z.Contains(pk.Item)))
+                    if (preserveMegaStone)
                     {
                         int[] mega = GetRandomMega(out int species);
                         pk.Species = species;
@@ -756,13 +749,14 @@ public partial class SMTE : Form
                     else
                     {
                         pk.Species = rnd.GetRandomSpeciesType(pk.Species, Type);
-                        pk.Item = items[Util.Random32() % items.Length];
                         pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
                     }
 
                     pk.Gender = 0; // random
                     pk.Nature = (int)(Util.Random32() % CB_Nature.Items.Count); // random
                 }
+                if (CHK_RandomItems.Checked && !preserveMegaStone)
+                    pk.Item = items[Util.Random32() % items.Length];
                 if (CHK_Level.Checked)
                     pk.Level = Randomizer.GetModifiedLevel(pk.Level, NUD_LevelBoost.Value);
                 if (CHK_RandomShiny.Checked)
@@ -774,10 +768,14 @@ public partial class SMTE : Form
                 if (CHK_MaxAI.Checked)
                     tr.AI |= (int)(TrainerAI.Basic | TrainerAI.Strong | TrainerAI.Expert | TrainerAI.PokeChange);
 
-                if (CHK_ForceFullyEvolved.Checked && pk.Level >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(pk.Species))
+                if (CHK_ForceFullyEvolved.Checked && !preserveMegaStone && pk.Level >= NUD_ForceFullyEvolved.Value && !finalEvo.Contains(pk.Species))
                 {
-                    int randFinalEvo() => (int)(Util.Random32() % FinalEvo.Length);
-                    pk.Species = FinalEvo[randFinalEvo()];
+                    int[] evoPool = Type != -1
+                        ? finalEvo.Where(s => Main.SpeciesStat[s].Types.Contains(Type)).ToArray()
+                        : finalEvo;
+                    if (evoPool.Length == 0)
+                        evoPool = finalEvo;
+                    pk.Species = evoPool[Util.Random32() % evoPool.Length];
                     pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
                 }
 
@@ -884,9 +882,9 @@ public partial class SMTE : Form
         NUD_LevelBoost.Enabled = CHK_Level.Checked;
     }
 
-    private static int[] GetRandomMega(out int species)
+    private int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

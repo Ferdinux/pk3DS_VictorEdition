@@ -505,7 +505,7 @@ public partial class XYWE : Form
         Enabled = false;
 
         // Calculate % diff we will apply to each level
-        decimal leveldiff = (100 + NUD_LevelAmp.Value) / 100;
+        decimal leveldiff = NUD_LevelAmp.Value;
 
         var rand = new SpeciesRandomizer(Main.Config)
         {

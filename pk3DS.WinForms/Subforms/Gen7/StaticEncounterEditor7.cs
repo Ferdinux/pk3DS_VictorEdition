@@ -22,10 +22,11 @@ public partial class StaticEncounterEditor7 : Form
     private readonly string[] natures = Main.Config.GetText(TextName.Natures);
     private readonly string[] types = Main.Config.GetText(TextName.Types);
     private readonly int[] oldStarters;
-    private static int[] FinalEvo = Legal.FinalEvolutions_7;
-    private static readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
-    private static readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
-    private static readonly int[] ReplaceLegend = [.. Legendary, .. Mythical];
+    private readonly int[] oldStarterForms;
+    private int[] FinalEvo = Legal.FinalEvolutions_7;
+    private readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
+    private readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
+    private readonly int[] ReplaceLegend;
     private static readonly int[] BasicStarter = Legal.BasicStarters_7;
 
     private readonly string[] gender =
@@ -66,12 +67,17 @@ public partial class StaticEncounterEditor7 : Form
         "All Stats (+3)",
     ];
 
-    private static readonly int[] Totem = [020, 105, 735, 738, 743, 746, 752, 754, 758, 777, 778, 784]; // Totem battles
+    // Totem encounter slot indices in File 1 (Encounters)
+    private static readonly int[] TotemSlots_SM = [4, 9, 14, 19, 24, 33, 39, 45];
+    private static readonly int[] TotemSlots_USUM = [4, 9, 14, 19, 24, 33, 39, 45, 137, 146, 162, 229, 231, 249];
+    private readonly int[] TotemSlots;
     private static readonly int[] UnevolvedLegend = [772, 789, 803]; // Type: Null, Cosmog, Poipole gifts
 
     public StaticEncounterEditor7(byte[][] infiles)
     {
         InitializeComponent();
+        ReplaceLegend = [.. Legendary, .. Mythical];
+        TotemSlots = Main.Config.USUM ? TotemSlots_USUM : TotemSlots_SM;
         files = infiles;
 
         // File 0: Gifts
@@ -86,6 +92,7 @@ public partial class StaticEncounterEditor7 : Form
             }
         }
         oldStarters = Gifts.Take(3).Select(gift => gift.Species).ToArray();
+        oldStarterForms = Gifts.Take(3).Select(gift => gift.Form).ToArray();
 
         // File 1: Encounters
         {
@@ -210,7 +217,7 @@ public partial class StaticEncounterEditor7 : Form
         if (Gifts.Take(3).Select(gift => gift.Species).SequenceEqual(oldStarters))
             return;
 
-        var dr = WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Starters have been changed. Update text references?", "Note that this only updates text references for the current language set in pk3DS.", "This can be changed from Options -> Language on the main window.");
+        var dr = WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Starters have been changed. Update text references for all languages?");
         if (dr == DialogResult.Yes)
             UpdateStarterText();
     }
@@ -499,7 +506,8 @@ public partial class StaticEncounterEditor7 : Form
         };
         specrand.Initialize();
 
-        // add Legendary/Mythical to final evolutions if checked
+        // add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        FinalEvo = Legal.FinalEvolutions_7;
         if (CHK_L.Checked) FinalEvo = [.. FinalEvo, .. Legendary];
         if (CHK_E.Checked) FinalEvo = [.. FinalEvo, .. Mythical];
 
@@ -589,7 +597,7 @@ public partial class StaticEncounterEditor7 : Form
             var t = Gifts[i];
 
             // Legendary-for-Legendary
-            if ((CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(t.Species)) || UnevolvedLegend.Contains(t.Species))
+            if (CHK_ReplaceLegend.Checked && (ReplaceLegend.Contains(t.Species) || UnevolvedLegend.Contains(t.Species)))
                 t.Species = ReplaceLegend[randLegend()];
 
             // every other entry
@@ -632,14 +640,15 @@ public partial class StaticEncounterEditor7 : Form
             t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
             t.Nature = -1; // random
         }
-        foreach (EncounterStatic7 t in Encounters)
+        for (int i = 0; i < Encounters.Length; i++)
         {
+            EncounterStatic7 t = Encounters[i];
             // Legendary-for-Legendary
             if (CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(t.Species))
                 t.Species = ReplaceLegend[randLegend()];
 
-            // fully evolved Totems
-            else if (CHK_ForceTotem.Checked && Totem.Contains(t.Species))
+            // fully evolved Totems (matched by Totem encounter slot index)
+            else if (CHK_ForceTotem.Checked && TotemSlots.Contains(i))
                 t.Species = FinalEvo[randFinalEvo()];
 
             // every other entry
@@ -717,42 +726,76 @@ public partial class StaticEncounterEditor7 : Form
     // Mirror Changes
     private void UpdateStarterText()
     {
-        var gr = Main.Config.GetGARCReference("storytext");
-        int file = Main.Config.USUM ? 39 : 41;
-        for (int i = 0; i < 10; i++)
+        UpdateStarterText(Main.Config, oldStarters, oldStarterForms, Gifts);
+    }
+
+    public static void UpdateStarterText(GameConfig config, int[] oldStarterSpecies, int[] oldStarterForms, EncounterGift7[] gifts)
+    {
+        var storyRef = config.GetGARCReference("storytext");
+        var gameRef = config.GetGARCReference("gametext");
+        int file = config.USUM ? 39 : 41;
+        int speciesTextIdx = config.GetGameTextIndex(TextName.SpeciesNames);
+        int typesTextIdx = config.GetGameTextIndex(TextName.Types);
+        int langCount = config.LanguageCount;
+
+        for (int i = 0; i < langCount; i++)
         {
+            var sr = storyRef.GetRelativeGARC(i, storyRef.Name);
+            string storyPath = System.IO.Path.Combine(config.RomFS, sr.Reference);
+            if (!System.IO.File.Exists(storyPath))
+                continue;
+
+            var gr = gameRef.GetRelativeGARC(i, gameRef.Name);
+            string gamePath = System.IO.Path.Combine(config.RomFS, gr.Reference);
+            string[] langSpecies;
+            string[] langTypes;
+            if (System.IO.File.Exists(gamePath))
+            {
+                var g = config.GetGARCByReference(gr);
+                byte[][] gFiles = g.Files;
+                langSpecies = TextFile.GetStrings(config, gFiles[speciesTextIdx]);
+                langTypes = TextFile.GetStrings(config, gFiles[typesTextIdx]);
+            }
+            else
+            {
+                langSpecies = config.GetText(TextName.SpeciesNames);
+                langTypes = config.GetText(TextName.Types);
+            }
+
             // get Story Text
-            var sr = gr.GetRelativeGARC(i, gr.Name);
-            var s = Main.Config.GetGARCByReference(sr);
+            var s = config.GetGARCByReference(sr);
             byte[][] storytextdata = s.Files;
 
-            string[] storyText = TextFile.GetStrings(Main.Config, storytextdata[file]);
+            string[] storyText = TextFile.GetStrings(config, storytextdata[file]);
 
             for (int j = 0; j < 3; j++)
             {
-                int oldSpecies = oldStarters[j];
-                int species = Gifts[j].Species;
+                int oldSpecies = oldStarterSpecies[j];
+                int species = gifts[j].Species;
+                int oldForm = oldStarterForms != null && j < oldStarterForms.Length ? oldStarterForms[j] : 0;
+                int oldIndex = config.Personal.GetFormIndex(oldSpecies, oldForm);
+                int oldtype0 = config.Personal[oldIndex].Types[0];
+                int newIndex = config.Personal.GetFormIndex(species, gifts[j].Form);
+                int newtype0 = config.Personal[newIndex].Types[0];
+
                 // Replace Story Text
                 string line = storyText[1 + j];
                 // Replace Species
-                line = line.Replace(specieslist[oldSpecies], specieslist[species]);
+                line = line.Replace(langSpecies[oldSpecies], langSpecies[species]);
 
-                if (Main.Config.SM) // replace type text
+                if (config.SM) // replace type text
                 {
-                    int oldIndex = Main.Config.Personal.GetFormIndex(oldSpecies, Gifts[j].Form);
-                    int oldtype0 = Main.Config.Personal[oldIndex].Types[0];
-                    int newIndex = Main.Config.Personal.GetFormIndex(species, Gifts[j].Form);
-                    int newtype0 = Main.Config.Personal[newIndex].Types[0];
-                    line = line.Replace(types[oldtype0], types[newtype0]);
+                    line = line.Replace(langTypes[oldtype0], langTypes[newtype0]);
                 }
-                else if (Main.Config.USUM)
+                else if (config.USUM)
                 {
-                    storyText[14 + j] = specieslist[species];
+                    storyText[7 + j] = storyText[7 + j].Replace(langTypes[oldtype0], langTypes[newtype0]);
+                    storyText[14 + j] = langSpecies[species];
                 }
 
                 storyText[1 + j] = line;
             }
-            storytextdata[file] = TextFile.GetBytes(Main.Config, storyText);
+            storytextdata[file] = TextFile.GetBytes(config, storyText);
             s.Files = storytextdata;
             s.Save();
         }

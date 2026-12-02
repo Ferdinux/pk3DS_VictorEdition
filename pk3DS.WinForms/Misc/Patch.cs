@@ -100,8 +100,8 @@ public partial class Patch : Form
                 newPaths[i] = posA == -1 ? null : newPaths[i].Remove(posA, oldA.Length).Insert(posA, newA);
             }
             string result = "";
-            string ExeFS = Directory.GetFiles(Main.ExeFSPath)[0];
-            if (!File.Exists(ExeFS) || !Path.GetFileNameWithoutExtension(ExeFS).Contains("code")) { throw new Exception("No .code.bin detected."); }
+            string ExeFS = Core.CTR.ExeFS.FindCodeBin(Main.ExeFSPath);
+            if (ExeFS == null) { throw new Exception("No .code.bin detected."); }
             if (!PatchExeFS(ExeFS, garcPaths, newPaths, oldROM, newROM, ref result, Path.Combine(patchFolder, ".code.bin")))
                 throw new Exception(result);
 
