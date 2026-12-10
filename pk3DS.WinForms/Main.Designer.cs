@@ -96,6 +96,18 @@ sealed partial class Main
         this.B_Starter = new System.Windows.Forms.Button();
         this.B_Gift = new System.Windows.Forms.Button();
         this.B_Static = new System.Windows.Forms.Button();
+        this.Tab_Tools = new System.Windows.Forms.TabPage();
+        this.GB_WorkflowExport = new System.Windows.Forms.GroupBox();
+        this.B_ExportLayeredFS = new System.Windows.Forms.Button();
+        this.B_SpoilerAudit = new System.Windows.Forms.Button();
+        this.B_WorkflowGuide = new System.Windows.Forms.Button();
+        this.GB_Presets = new System.Windows.Forms.GroupBox();
+        this.B_PresetExport = new System.Windows.Forms.Button();
+        this.B_PresetImport = new System.Windows.Forms.Button();
+        this.B_PresetDelete = new System.Windows.Forms.Button();
+        this.B_PresetSave = new System.Windows.Forms.Button();
+        this.B_PresetLoad = new System.Windows.Forms.Button();
+        this.CB_Presets = new System.Windows.Forms.ComboBox();
         this.Tab_Output = new System.Windows.Forms.TabPage();
         this.L_Status = new System.Windows.Forms.Label();
         this.Menu_Extract_3DS = new System.Windows.Forms.ToolStripMenuItem();
@@ -107,6 +119,9 @@ sealed partial class Main
         this.FLP_ExeFS.SuspendLayout();
         this.Tab_CRO.SuspendLayout();
         this.FLP_CRO.SuspendLayout();
+        this.Tab_Tools.SuspendLayout();
+        this.GB_WorkflowExport.SuspendLayout();
+        this.GB_Presets.SuspendLayout();
         this.Tab_Output.SuspendLayout();
         this.SuspendLayout();
         // 
@@ -460,6 +475,7 @@ sealed partial class Main
         this.TC_RomFS.Controls.Add(this.Tab_RomFS);
         this.TC_RomFS.Controls.Add(this.Tab_ExeFS);
         this.TC_RomFS.Controls.Add(this.Tab_CRO);
+        this.TC_RomFS.Controls.Add(this.Tab_Tools);
         this.TC_RomFS.Controls.Add(this.Tab_Output);
         this.TC_RomFS.Location = new System.Drawing.Point(12, 39);
         this.TC_RomFS.Name = "TC_RomFS";
@@ -795,6 +811,133 @@ sealed partial class Main
         this.B_Static.UseVisualStyleBackColor = true;
         this.B_Static.Click += new System.EventHandler(this.B_Static_Click);
         // 
+        // Tab_Tools
+        // 
+        this.Tab_Tools.Controls.Add(this.GB_WorkflowExport);
+        this.Tab_Tools.Controls.Add(this.GB_Presets);
+        this.Tab_Tools.Location = new System.Drawing.Point(4, 22);
+        this.Tab_Tools.Name = "Tab_Tools";
+        this.Tab_Tools.Size = new System.Drawing.Size(352, 154);
+        this.Tab_Tools.TabIndex = 4;
+        this.Tab_Tools.Text = "Tools / Export";
+        this.Tab_Tools.UseVisualStyleBackColor = true;
+        // 
+        // GB_Presets
+        // 
+        this.GB_Presets.Controls.Add(this.B_PresetExport);
+        this.GB_Presets.Controls.Add(this.B_PresetImport);
+        this.GB_Presets.Controls.Add(this.B_PresetDelete);
+        this.GB_Presets.Controls.Add(this.B_PresetSave);
+        this.GB_Presets.Controls.Add(this.B_PresetLoad);
+        this.GB_Presets.Controls.Add(this.CB_Presets);
+        this.GB_Presets.Location = new System.Drawing.Point(6, 4);
+        this.GB_Presets.Name = "GB_Presets";
+        this.GB_Presets.Size = new System.Drawing.Size(340, 80);
+        this.GB_Presets.TabIndex = 0;
+        this.GB_Presets.TabStop = false;
+        this.GB_Presets.Text = "Modular Presets / Profiles";
+        // 
+        // CB_Presets
+        // 
+        this.CB_Presets.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_Presets.FormattingEnabled = true;
+        this.CB_Presets.Location = new System.Drawing.Point(8, 18);
+        this.CB_Presets.Name = "CB_Presets";
+        this.CB_Presets.Size = new System.Drawing.Size(198, 21);
+        this.CB_Presets.TabIndex = 0;
+        // 
+        // B_PresetLoad
+        // 
+        this.B_PresetLoad.Location = new System.Drawing.Point(212, 17);
+        this.B_PresetLoad.Name = "B_PresetLoad";
+        this.B_PresetLoad.Size = new System.Drawing.Size(60, 23);
+        this.B_PresetLoad.TabIndex = 1;
+        this.B_PresetLoad.Text = "Load";
+        this.B_PresetLoad.UseVisualStyleBackColor = true;
+        this.B_PresetLoad.Click += new System.EventHandler(this.B_PresetLoad_Click);
+        // 
+        // B_PresetSave
+        // 
+        this.B_PresetSave.Location = new System.Drawing.Point(276, 17);
+        this.B_PresetSave.Name = "B_PresetSave";
+        this.B_PresetSave.Size = new System.Drawing.Size(56, 23);
+        this.B_PresetSave.TabIndex = 2;
+        this.B_PresetSave.Text = "Save...";
+        this.B_PresetSave.UseVisualStyleBackColor = true;
+        this.B_PresetSave.Click += new System.EventHandler(this.B_PresetSave_Click);
+        // 
+        // B_PresetDelete
+        // 
+        this.B_PresetDelete.Location = new System.Drawing.Point(8, 47);
+        this.B_PresetDelete.Name = "B_PresetDelete";
+        this.B_PresetDelete.Size = new System.Drawing.Size(70, 23);
+        this.B_PresetDelete.TabIndex = 3;
+        this.B_PresetDelete.Text = "Delete";
+        this.B_PresetDelete.UseVisualStyleBackColor = true;
+        this.B_PresetDelete.Click += new System.EventHandler(this.B_PresetDelete_Click);
+        // 
+        // B_PresetImport
+        // 
+        this.B_PresetImport.Location = new System.Drawing.Point(192, 47);
+        this.B_PresetImport.Name = "B_PresetImport";
+        this.B_PresetImport.Size = new System.Drawing.Size(68, 23);
+        this.B_PresetImport.TabIndex = 4;
+        this.B_PresetImport.Text = "Import...";
+        this.B_PresetImport.UseVisualStyleBackColor = true;
+        this.B_PresetImport.Click += new System.EventHandler(this.B_PresetImport_Click);
+        // 
+        // B_PresetExport
+        // 
+        this.B_PresetExport.Location = new System.Drawing.Point(264, 47);
+        this.B_PresetExport.Name = "B_PresetExport";
+        this.B_PresetExport.Size = new System.Drawing.Size(68, 23);
+        this.B_PresetExport.TabIndex = 5;
+        this.B_PresetExport.Text = "Export...";
+        this.B_PresetExport.UseVisualStyleBackColor = true;
+        this.B_PresetExport.Click += new System.EventHandler(this.B_PresetExport_Click);
+        // 
+        // GB_WorkflowExport
+        // 
+        this.GB_WorkflowExport.Controls.Add(this.B_ExportLayeredFS);
+        this.GB_WorkflowExport.Controls.Add(this.B_SpoilerAudit);
+        this.GB_WorkflowExport.Controls.Add(this.B_WorkflowGuide);
+        this.GB_WorkflowExport.Location = new System.Drawing.Point(6, 88);
+        this.GB_WorkflowExport.Name = "GB_WorkflowExport";
+        this.GB_WorkflowExport.Size = new System.Drawing.Size(340, 60);
+        this.GB_WorkflowExport.TabIndex = 1;
+        this.GB_WorkflowExport.TabStop = false;
+        this.GB_WorkflowExport.Text = "Workflow, Spoiler Log && LayeredFS";
+        // 
+        // B_WorkflowGuide
+        // 
+        this.B_WorkflowGuide.Location = new System.Drawing.Point(8, 22);
+        this.B_WorkflowGuide.Name = "B_WorkflowGuide";
+        this.B_WorkflowGuide.Size = new System.Drawing.Size(102, 26);
+        this.B_WorkflowGuide.TabIndex = 0;
+        this.B_WorkflowGuide.Text = "Workflow Guide";
+        this.B_WorkflowGuide.UseVisualStyleBackColor = true;
+        this.B_WorkflowGuide.Click += new System.EventHandler(this.B_WorkflowGuide_Click);
+        // 
+        // B_SpoilerAudit
+        // 
+        this.B_SpoilerAudit.Location = new System.Drawing.Point(116, 22);
+        this.B_SpoilerAudit.Name = "B_SpoilerAudit";
+        this.B_SpoilerAudit.Size = new System.Drawing.Size(108, 26);
+        this.B_SpoilerAudit.TabIndex = 1;
+        this.B_SpoilerAudit.Text = "Spoiler && Audit";
+        this.B_SpoilerAudit.UseVisualStyleBackColor = true;
+        this.B_SpoilerAudit.Click += new System.EventHandler(this.B_SpoilerAudit_Click);
+        // 
+        // B_ExportLayeredFS
+        // 
+        this.B_ExportLayeredFS.Location = new System.Drawing.Point(230, 22);
+        this.B_ExportLayeredFS.Name = "B_ExportLayeredFS";
+        this.B_ExportLayeredFS.Size = new System.Drawing.Size(102, 26);
+        this.B_ExportLayeredFS.TabIndex = 2;
+        this.B_ExportLayeredFS.Text = "Export LayeredFS";
+        this.B_ExportLayeredFS.UseVisualStyleBackColor = true;
+        this.B_ExportLayeredFS.Click += new System.EventHandler(this.B_ExportLayeredFS_Click);
+        // 
         // Tab_Output
         // 
         this.Tab_Output.Controls.Add(this.RTB_Status);
@@ -846,6 +989,11 @@ sealed partial class Main
         this.FLP_ExeFS.ResumeLayout(false);
         this.Tab_CRO.ResumeLayout(false);
         this.FLP_CRO.ResumeLayout(false);
+        this.Tab_Tools.ResumeLayout(false);
+        this.GB_WorkflowExport.ResumeLayout(false);
+        this.GB_WorkflowExport.PerformLayout();
+        this.GB_Presets.ResumeLayout(false);
+        this.GB_Presets.PerformLayout();
         this.Tab_Output.ResumeLayout(false);
         this.ResumeLayout(false);
         this.PerformLayout();
@@ -891,6 +1039,18 @@ sealed partial class Main
     private System.Windows.Forms.TabPage Tab_ExeFS;
     private System.Windows.Forms.TabPage Tab_CRO;
     private System.Windows.Forms.FlowLayoutPanel FLP_ExeFS;
+    private System.Windows.Forms.TabPage Tab_Tools;
+    private System.Windows.Forms.GroupBox GB_WorkflowExport;
+    private System.Windows.Forms.Button B_ExportLayeredFS;
+    private System.Windows.Forms.Button B_SpoilerAudit;
+    private System.Windows.Forms.Button B_WorkflowGuide;
+    private System.Windows.Forms.GroupBox GB_Presets;
+    private System.Windows.Forms.Button B_PresetExport;
+    private System.Windows.Forms.Button B_PresetImport;
+    private System.Windows.Forms.Button B_PresetDelete;
+    private System.Windows.Forms.Button B_PresetSave;
+    private System.Windows.Forms.Button B_PresetLoad;
+    private System.Windows.Forms.ComboBox CB_Presets;
     private System.Windows.Forms.TabPage Tab_Output;
     private System.Windows.Forms.Button B_Static;
     private System.Windows.Forms.Button B_Gift;

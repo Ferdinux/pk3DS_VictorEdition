@@ -131,14 +131,24 @@ public partial class PersonalEditor6 : Form
         else if (mode == "ORAS")
         {
             CLB_MoveTutors.Items.Add(moves[tutormoves[^1]]); //Dragon's Ascent
-            foreach (ushort tm in tutor1)
-                CLB_ORASTutors.Items.Add(moves[tm]);
-            foreach (ushort tm in tutor2)
-                CLB_ORASTutors.Items.Add(moves[tm]);
-            foreach (ushort tm in tutor3)
-                CLB_ORASTutors.Items.Add(moves[tm]);
-            foreach (ushort tm in tutor4)
-                CLB_ORASTutors.Items.Add(moves[tm]);
+            ushort[] liveTutors = MoveTutorHandler.GetCurrentCompatTutorMoves(Main.Config, Main.ExeFSPath);
+            int expectedCount = tutor1.Length + tutor2.Length + tutor3.Length + tutor4.Length;
+            if (liveTutors.Length == expectedCount)
+            {
+                foreach (ushort tm in liveTutors)
+                    CLB_ORASTutors.Items.Add(tm < moves.Length ? moves[tm] : $"Move #{tm}");
+            }
+            else
+            {
+                foreach (ushort tm in tutor1)
+                    CLB_ORASTutors.Items.Add(moves[tm]);
+                foreach (ushort tm in tutor2)
+                    CLB_ORASTutors.Items.Add(moves[tm]);
+                foreach (ushort tm in tutor3)
+                    CLB_ORASTutors.Items.Add(moves[tm]);
+                foreach (ushort tm in tutor4)
+                    CLB_ORASTutors.Items.Add(moves[tm]);
+            }
 
             CLB_ORASTutors.Visible =
                 CLB_ORASTutors.Enabled =

@@ -15,6 +15,8 @@ public sealed class PatchesAndTweaksEditor : Form
     private readonly Dictionary<BinaryPatchKind, bool> initialPatchStates = [];
     private readonly ToolTip toolTip = new() { AutoPopDelay = 12000, InitialDelay = 250 };
 
+    private GroupBox gbEconomy = null!;
+    private GroupBox gbUpdaters = null!;
     private CheckBox CHK_BalanceShops = null!;
     private CheckBox CHK_CheapRareCandies = null!;
     private ComboBox CB_TargetGen = null!;
@@ -33,11 +35,19 @@ public sealed class PatchesAndTweaksEditor : Form
 
         InitializeLayout();
         RefreshPatchStatuses();
+        RandSettings.GetFormSettings(this, gbEconomy.Controls);
+        RandSettings.GetFormSettings(this, gbUpdaters.Controls);
     }
 
     private void InitializeLayout()
     {
+        Name = "PatchesAndTweaksEditor";
         Text = $"Patches & Tweaks ({patchManager.GameKey})";
+        FormClosing += (_, _) =>
+        {
+            RandSettings.SetFormSettings(this, gbEconomy.Controls);
+            RandSettings.SetFormSettings(this, gbUpdaters.Controls);
+        };
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -84,7 +94,7 @@ public sealed class PatchesAndTweaksEditor : Form
         Controls.Add(gbPatches);
 
         // Section 2: Shop Economy
-        var gbEconomy = new GroupBox
+        gbEconomy = new GroupBox
         {
             Text = "Shop Economy",
             Location = new Point(12, 190),
@@ -93,6 +103,7 @@ public sealed class PatchesAndTweaksEditor : Form
 
         CHK_BalanceShops = new CheckBox
         {
+            Name = "CHK_BalanceShops",
             Text = "Apply Balanced Shop Prices (Poké Balls, Healing, Held/Vitamins)",
             Location = new Point(14, 26),
             AutoSize = true,
@@ -103,6 +114,7 @@ public sealed class PatchesAndTweaksEditor : Form
             : "Add Cheap Rare Candies (10 ₽) to main Poké Marts";
         CHK_CheapRareCandies = new CheckBox
         {
+            Name = "CHK_CheapRareCandies",
             Text = rareCandyLabel,
             Location = new Point(14, 54),
             AutoSize = true,
@@ -113,7 +125,7 @@ public sealed class PatchesAndTweaksEditor : Form
         Controls.Add(gbEconomy);
 
         // Section 3: Modern Generation Updaters
-        var gbUpdaters = new GroupBox
+        gbUpdaters = new GroupBox
         {
             Text = "Modern Generation Updaters",
             Location = new Point(12, 284),
@@ -128,6 +140,7 @@ public sealed class PatchesAndTweaksEditor : Form
         };
         CB_TargetGen = new ComboBox
         {
+            Name = "CB_TargetGen",
             DropDownStyle = ComboBoxStyle.DropDownList,
             Location = new Point(168, 22),
             Size = new Size(200, 21),
@@ -145,18 +158,21 @@ public sealed class PatchesAndTweaksEditor : Form
 
         CHK_UpdateStats = new CheckBox
         {
+            Name = "CHK_UpdateStats",
             Text = "Update Pokémon Base Stats",
             Location = new Point(14, 54),
             AutoSize = true,
         };
         CHK_UpdateMoves = new CheckBox
         {
+            Name = "CHK_UpdateMoves",
             Text = "Update Move Data (Power, Accuracy, PP, Category)",
             Location = new Point(14, 80),
             AutoSize = true,
         };
         CHK_KeepRecoveryPP = new CheckBox
         {
+            Name = "CHK_KeepRecoveryPP",
             Text = "Keep original Recovery move PP (Roost, Recover, Slack Off, etc.)",
             Location = new Point(32, 104),
             AutoSize = true,
@@ -292,6 +308,8 @@ public sealed class PatchesAndTweaksEditor : Form
         }
 
         RefreshPatchStatuses();
+        RandSettings.SetFormSettings(this, gbEconomy.Controls);
+        RandSettings.SetFormSettings(this, gbUpdaters.Controls);
 
         if (log.Count == 0)
         {

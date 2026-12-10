@@ -266,6 +266,75 @@ public sealed class MoveTutorHandler
         return Util.IndexOfBytes(data, OrasCompatLocator, 0x400000, 0);
     }
 
+    /// <summary>
+    /// Reads the live Move Tutor compatibility move IDs from <c>code.bin</c> in exact
+    /// Personal compatibility bit order (63 moves for ORAS, 67 for USUM).
+    /// Returns an empty array if <c>code.bin</c> is missing, compressed, or unsupported.
+    /// </summary>
+    public static ushort[] GetCurrentCompatTutorMoves(GameConfig config, string exeFSPath)
+    {
+        if (config == null || (!config.ORAS && !config.USUM) || string.IsNullOrEmpty(exeFSPath))
+            return [];
+
+        string codeBinPath = ExeFS.FindCodeBin(exeFSPath);
+        if (string.IsNullOrEmpty(codeBinPath) || !File.Exists(codeBinPath))
+            return [];
+
+        try
+        {
+            byte[] data = File.ReadAllBytes(codeBinPath);
+            if (data.Length % 0x200 != 0)
+                return [];
+
+            if (config.ORAS)
+            {
+                int offset = FindOrasCompatOffset(data);
+                if (offset < 0)
+                    return [];
+
+                var result = new ushort[OrasCompatCounts.Sum()];
+                int idx = 0;
+                int pos = offset;
+                for (int g = 0; g < OrasCompatCounts.Length; g++)
+                {
+                    int count = OrasCompatCounts[g];
+                    for (int bit = 0; bit < count; bit++)
+                    {
+                        if (pos + 2 > data.Length)
+                            return [];
+                        result[idx++] = BitConverter.ToUInt16(data, pos);
+                        pos += 2;
+                    }
+                    pos += 2; // 0x026E end-cap between groups
+                }
+                return result;
+            }
+
+            if (config.USUM)
+            {
+                int pos = Util.IndexOfBytes(data, UsumCompatPrefix, 0x400000, 0);
+                if (pos < 0)
+                    return [];
+
+                int start = pos + UsumCompatPrefix.Length;
+                const int usumCompatCount = 67;
+                if (start + (usumCompatCount * 2) > data.Length)
+                    return [];
+
+                var result = new ushort[usumCompatCount];
+                for (int i = 0; i < usumCompatCount; i++)
+                    result[i] = BitConverter.ToUInt16(data, start + (i * 2));
+                return result;
+            }
+        }
+        catch
+        {
+            return [];
+        }
+
+        return [];
+    }
+
     private void LoadOrasTMs()
     {
         int pos = Util.IndexOfBytes(codeData, OrasTMSignature, 0x400000, 0);

@@ -47,7 +47,6 @@ partial class MartEditor7UU
         this.tabControl1 = new System.Windows.Forms.TabControl();
         this.tabPage1 = new System.Windows.Forms.TabPage();
         this.tabPage2 = new System.Windows.Forms.TabPage();
-        this.B_BalancePrices = new System.Windows.Forms.Button();
         this.CHK_XItems = new System.Windows.Forms.CheckBox();
         ((System.ComponentModel.ISupportInitialize)(this.dgv)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.dgvbp)).BeginInit();
@@ -247,17 +246,6 @@ partial class MartEditor7UU
         this.tabPage2.Text = "BP Items";
         this.tabPage2.UseVisualStyleBackColor = true;
         // 
-        // B_BalancePrices
-        // 
-        this.B_BalancePrices.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-        this.B_BalancePrices.Location = new System.Drawing.Point(225, 360);
-        this.B_BalancePrices.Name = "B_BalancePrices";
-        this.B_BalancePrices.Size = new System.Drawing.Size(108, 23);
-        this.B_BalancePrices.TabIndex = 305;
-        this.B_BalancePrices.Text = "Balance Prices";
-        this.B_BalancePrices.UseVisualStyleBackColor = true;
-        this.B_BalancePrices.Click += new System.EventHandler(this.B_BalancePrices_Click);
-        // 
         // CHK_XItems
         // 
         this.CHK_XItems.AutoSize = true;
@@ -275,7 +263,6 @@ partial class MartEditor7UU
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.ClientSize = new System.Drawing.Size(344, 387);
-        this.Controls.Add(this.B_BalancePrices);
         this.Controls.Add(this.CHK_XItems);
         this.Controls.Add(this.tabControl1);
         this.Controls.Add(this.B_Cancel);
@@ -317,6 +304,5 @@ partial class MartEditor7UU
     private System.Windows.Forms.TabControl tabControl1;
     private System.Windows.Forms.TabPage tabPage1;
     private System.Windows.Forms.TabPage tabPage2;
-    private System.Windows.Forms.Button B_BalancePrices;
     private System.Windows.Forms.CheckBox CHK_XItems;
 }

@@ -202,13 +202,4 @@ public partial class MartEditor6 : Form
         }
         WinFormsUtil.Alert("Randomized!");
     }
-
-    private void B_BalancePrices_Click(object sender, EventArgs e)
-    {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Apply Balanced Shop Prices to item prices (Poké Balls, Healing, Held/Vitamins)?"))
-            return;
-
-        int updated = pk3DS.Core.Randomizers.ShopEconomyPatcher.BalanceShopPrices(Main.Config);
-        WinFormsUtil.Alert($"Balanced Shop Prices applied! Updated {updated} item prices.");
-    }
 }

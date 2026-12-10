@@ -129,8 +129,17 @@ public partial class PersonalEditor7 : Form
 
         if (Main.Config.USUM)
         {
-            foreach (var tutor in Tutors_USUM)
-                CLB_BeachTutors.Items.Add(moves[tutor]);
+            ushort[] liveTutors = MoveTutorHandler.GetCurrentCompatTutorMoves(Main.Config, Main.ExeFSPath);
+            if (liveTutors.Length == Tutors_USUM.Length)
+            {
+                foreach (ushort tm in liveTutors)
+                    CLB_BeachTutors.Items.Add(tm < moves.Length ? moves[tm] : $"Move #{tm}");
+            }
+            else
+            {
+                foreach (var tutor in Tutors_USUM)
+                    CLB_BeachTutors.Items.Add(moves[tutor]);
+            }
         }
 
         // toggle usum content

@@ -16,12 +16,14 @@
 using pk3DS.Core;
 using pk3DS.Core.CTR;
 using pk3DS.Core.Structures.PersonalInfo;
+using pk3DS.Core.Tools;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace pk3DS.WinForms;
@@ -70,6 +72,9 @@ public sealed partial class Main : Form
         const string randset = RandSettings.FileName;
         if (File.Exists(randset))
             RandSettings.Load(File.ReadAllLines(randset));
+
+        RefreshPresetList();
+        UpdateToolsTabAvailability();
     }
 
     internal static GameConfig Config;
@@ -81,6 +86,9 @@ public sealed partial class Main : Form
     internal static SMDH SMDH;
     private uint HANSgameID; // for exporting RomFS/ExeFS with correct X8 gameID
     private readonly bool skipBoth;
+    private RomFileSnapshot sessionSnapshot;
+    private readonly HashSet<string> workflowCompletedSteps = [];
+    private WorkflowGuideForm workflowGuideForm;
     public static PersonalInfo[] SpeciesStat => Config.Personal.Table;
 
     // Main Form Methods
@@ -271,6 +279,9 @@ public sealed partial class Main : Form
         // Check for ROMFS/EXEFS/EXHEADER
         RomFSPath = ExeFSPath = null; // Reset
         Config = null;
+        sessionSnapshot = null;
+        workflowCompletedSteps.Clear();
+        workflowGuideForm?.RefreshStates();
 
         string[] folders = Directory.GetDirectories(path);
         int count = folders.Length;
@@ -325,6 +336,16 @@ public sealed partial class Main : Form
                     if (ExeFSPath is not null)
                         Config.Initialize(RomFSPath, ExeFSPath, Language);
                     Config.BackupFiles();
+
+                    var cfgRef = Config;
+                    string romRef = RomFSPath;
+                    string exeRef = ExeFSPath;
+                    _ = Task.Run(() =>
+                    {
+                        var snap = LayeredFsExporter.CaptureEditableSnapshot(cfgRef, romRef, exeRef);
+                        if (ReferenceEquals(Config, cfgRef))
+                            sessionSnapshot = snap;
+                    });
                 }
             }
             catch (Exception ex)
@@ -344,6 +365,7 @@ public sealed partial class Main : Form
         Menu_Patch.Enabled = RomFSPath != null && ExeFSPath != null;
         Menu_3DS.Enabled = RomFSPath != null && ExeFSPath != null && ExHeaderPath != null;
         Menu_Trimmed3DS.Enabled = RomFSPath != null && ExeFSPath != null && ExHeaderPath != null;
+        UpdateToolsTabAvailability();
 
         // Change L_Game if RomFS and ExeFS exists to a better descriptor
         SMDH = ExeFSPath != null
@@ -763,6 +785,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("PersonalEvo");
         new Thread(() =>
         {
             byte[][] d = Config.GARCPersonal.Files;
@@ -789,6 +812,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("Trainers");
         new Thread(() =>
         {
             var trclass = Config.GetGARCData("trclass");
@@ -820,6 +844,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("Wild");
         new Thread(() =>
         {
             string[] files;
@@ -935,6 +960,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("PersonalEvo");
         new Thread(() =>
         {
             var g = Config.GetGARCData("evolution");
@@ -1002,6 +1028,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("ItemsTrades");
         new FieldItemsEditor().ShowDialog();
     }
 
@@ -1014,6 +1041,7 @@ public sealed partial class Main : Form
             WinFormsUtil.Alert("No exeFS code to load.");
             return;
         }
+        MarkWorkflowStep("ItemsTrades");
         ShowIfOpen(new InGameTradesEditor(), dialog: true);
     }
 
@@ -1021,6 +1049,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("Patches");
         ShowIfOpen(new PatchesAndTweaksEditor(), dialog: true);
     }
 
@@ -1028,6 +1057,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("MovesLearn");
         new Thread(() =>
         {
             var g = Config.GARCMoves;
@@ -1055,6 +1085,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("MovesLearn");
         new Thread(() =>
         {
             byte[][] d = Config.GARCLearnsets.Files;
@@ -1204,6 +1235,7 @@ public sealed partial class Main : Form
             return;
         if (ExeFSPath == null)
             return;
+        MarkWorkflowStep("MovesLearn");
         switch (Config.Generation)
         {
             case 6: ShowIfOpen(new TMHMEditor6()); break;
@@ -1215,6 +1247,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("ItemsTrades");
         switch (Config.Generation)
         {
             case 6:
@@ -1235,6 +1268,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("MovesLearn");
         switch (Config.Generation)
         {
             case 6:
@@ -1296,6 +1330,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("ItemsTrades");
         if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "CRO Editing causes crashes if you do not patch the RO module.", "In order to patch the RO module, your device must be running Custom Firmware (for example, Luma3DS).", "Continue anyway?"))
             return;
         string CRO = Path.Combine(RomFSPath, "DllPoke3Select.cro");
@@ -1356,6 +1391,7 @@ public sealed partial class Main : Form
     {
         if (ThreadActive())
             return;
+        MarkWorkflowStep("ItemsTrades");
 
         if (Config.Generation == 7)
         {
@@ -1625,5 +1661,247 @@ public sealed partial class Main : Form
             return;
         }
         WinFormsUtil.Alert("Unable to set seed.");
+    }
+
+    // Tools / Export Tab Methods
+    private void UpdateToolsTabAvailability()
+    {
+        bool romLoaded = RomFSPath != null && Config != null;
+        B_WorkflowGuide.Enabled = romLoaded;
+        B_SpoilerAudit.Enabled = romLoaded;
+        B_ExportLayeredFS.Enabled = romLoaded;
+        workflowGuideForm?.RefreshStates();
+    }
+
+    private void MarkWorkflowStep(string stepKey)
+    {
+        workflowCompletedSteps.Add(stepKey);
+        workflowGuideForm?.RefreshStates();
+    }
+
+    private void RefreshPresetList(string selectName = null)
+    {
+        var presets = PresetManager.ListPresets();
+        CB_Presets.Items.Clear();
+        foreach (string p in presets)
+            CB_Presets.Items.Add(p);
+
+        if (!string.IsNullOrEmpty(selectName))
+        {
+            int idx = presets.FindIndex(p => p.Equals(selectName, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+                CB_Presets.SelectedIndex = idx;
+        }
+        else if (CB_Presets.Items.Count > 0)
+        {
+            CB_Presets.SelectedIndex = 0;
+        }
+
+        bool hasSelection = CB_Presets.SelectedItem != null;
+        B_PresetLoad.Enabled = hasSelection;
+        B_PresetDelete.Enabled = hasSelection;
+    }
+
+    private void B_PresetLoad_Click(object sender, EventArgs e)
+    {
+        if (CB_Presets.SelectedItem is not string name)
+            return;
+        try
+        {
+            PresetManager.LoadPreset(name);
+            WinFormsUtil.Alert($"Preset '{name}' loaded!", "Editors you open from now on will automatically apply these saved settings.");
+        }
+        catch (Exception ex)
+        {
+            WinFormsUtil.Error("Failed to load preset.", ex.Message);
+        }
+    }
+
+    private void B_PresetSave_Click(object sender, EventArgs e)
+    {
+        string suggestion = CB_Presets.SelectedItem as string
+            ?? (Config != null ? $"{Config.Version}_Preset" : "My_Preset");
+        string name = PromptPresetName("Save Modular Preset", "Preset Name:", suggestion);
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        try
+        {
+            string saved = PresetManager.SavePreset(name);
+            RefreshPresetList(saved);
+            WinFormsUtil.Alert($"Preset '{saved}' saved to Presets\\{saved}.preset.");
+        }
+        catch (Exception ex)
+        {
+            WinFormsUtil.Error("Failed to save preset.", ex.Message);
+        }
+    }
+
+    private void B_PresetDelete_Click(object sender, EventArgs e)
+    {
+        if (CB_Presets.SelectedItem is not string name)
+            return;
+        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, $"Delete preset '{name}'?"))
+            return;
+
+        PresetManager.DeletePreset(name);
+        RefreshPresetList();
+    }
+
+    private void B_PresetImport_Click(object sender, EventArgs e)
+    {
+        using var ofd = new OpenFileDialog
+        {
+            Title = "Import Preset File",
+            Filter = "pk3DS Preset (*.preset;*.txt)|*.preset;*.txt|All Files (*.*)|*.*",
+        };
+        if (ofd.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        try
+        {
+            string imported = PresetManager.ImportPresetFromFile(ofd.FileName);
+            RefreshPresetList(imported);
+            WinFormsUtil.Alert($"Imported and loaded preset '{imported}'!");
+        }
+        catch (Exception ex)
+        {
+            WinFormsUtil.Error("Failed to import preset.", ex.Message);
+        }
+    }
+
+    private void B_PresetExport_Click(object sender, EventArgs e)
+    {
+        string defaultName = CB_Presets.SelectedItem as string
+            ?? (Config != null ? $"{Config.Version}_Preset" : "pk3ds_preset");
+        using var sfd = new SaveFileDialog
+        {
+            Title = "Export Current Settings Preset",
+            Filter = "pk3DS Preset (*.preset)|*.preset|Text File (*.txt)|*.txt",
+            FileName = PresetManager.SanitizeName(defaultName) + ".preset",
+        };
+        if (sfd.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        try
+        {
+            PresetManager.ExportPresetToFile(sfd.FileName);
+            WinFormsUtil.Alert("Preset exported!", sfd.FileName);
+        }
+        catch (Exception ex)
+        {
+            WinFormsUtil.Error("Failed to export preset.", ex.Message);
+        }
+    }
+
+    private void B_WorkflowGuide_Click(object sender, EventArgs e)
+    {
+        if (Config == null || RomFSPath == null)
+            return;
+
+        if (workflowGuideForm != null && !workflowGuideForm.IsDisposed)
+        {
+            workflowGuideForm.RefreshStates();
+            workflowGuideForm.BringToFront();
+            return;
+        }
+
+        workflowGuideForm = new WorkflowGuideForm(
+            ExecuteWorkflowCommand,
+            IsWorkflowCommandEnabled,
+            workflowCompletedSteps,
+            (key, done) =>
+            {
+                if (done) workflowCompletedSteps.Add(key);
+                else workflowCompletedSteps.Remove(key);
+            });
+        workflowGuideForm.Show(this);
+    }
+
+    private bool IsWorkflowCommandEnabled(string commandKey)
+    {
+        if (RomFSPath == null || Config == null)
+            return false;
+
+        return commandKey switch
+        {
+            "B_TMHM" => ExeFSPath != null,
+            "B_MoveTutor" => Config.ORAS || (Config.USUM && ExeFSPath != null),
+            "B_InGameTrades" => Config.Generation == 7 || ExeFSPath != null,
+            "B_Mart" => Config.Generation == 7 || ExeFSPath != null,
+            _ => true,
+        };
+    }
+
+    private void ExecuteWorkflowCommand(string commandKey)
+    {
+        switch (commandKey)
+        {
+            case "B_Personal": B_Personal_Click(this, EventArgs.Empty); break;
+            case "B_Evolution": B_Evolution_Click(this, EventArgs.Empty); break;
+            case "B_Move": B_Move_Click(this, EventArgs.Empty); break;
+            case "B_LevelUp": B_LevelUp_Click(this, EventArgs.Empty); break;
+            case "B_TMHM": B_TMHM_Click(this, EventArgs.Empty); break;
+            case "B_MoveTutor": B_MoveTutor_Click(this, EventArgs.Empty); break;
+            case "B_Starter":
+                if (Config.Generation == 7) B_Static_Click(this, EventArgs.Empty);
+                else B_Starter_Click(this, EventArgs.Empty);
+                break;
+            case "B_FieldItems": B_FieldItems_Click(this, EventArgs.Empty); break;
+            case "B_InGameTrades": B_InGameTrades_Click(this, EventArgs.Empty); break;
+            case "B_Mart": B_Mart_Click(this, EventArgs.Empty); break;
+            case "B_Wild": B_Wild_Click(this, EventArgs.Empty); break;
+            case "B_Trainer": B_Trainer_Click(this, EventArgs.Empty); break;
+            case "B_PatchesTweaks": B_PatchesTweaks_Click(this, EventArgs.Empty); break;
+            case "B_SpoilerAudit": B_SpoilerAudit_Click(this, EventArgs.Empty); break;
+            case "B_ExportLayeredFS": B_ExportLayeredFS_Click(this, EventArgs.Empty); break;
+        }
+    }
+
+    private void B_SpoilerAudit_Click(object sender, EventArgs e)
+    {
+        if (ThreadActive())
+            return;
+        if (RomFSPath == null || Config == null)
+        {
+            WinFormsUtil.Alert("Load a ROM folder first.");
+            return;
+        }
+        MarkWorkflowStep("Output");
+        ShowIfOpen(new SpoilerAuditDialog(sessionSnapshot), dialog: true);
+    }
+
+    private void B_ExportLayeredFS_Click(object sender, EventArgs e)
+    {
+        if (ThreadActive())
+            return;
+        if (RomFSPath == null || Config == null)
+        {
+            WinFormsUtil.Alert("Load a ROM folder first.");
+            return;
+        }
+        MarkWorkflowStep("Output");
+        ShowIfOpen(new LayeredFsExportDialog(ExHeaderPath, () => sessionSnapshot), dialog: true);
+    }
+
+    private static string PromptPresetName(string title, string prompt, string defaultText)
+    {
+        using var form = new Form
+        {
+            Text = title,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent,
+            ClientSize = new System.Drawing.Size(340, 115),
+        };
+        var lbl = new Label { Text = prompt, Location = new System.Drawing.Point(12, 12), AutoSize = true };
+        var tb = new TextBox { Text = defaultText, Location = new System.Drawing.Point(12, 34), Size = new System.Drawing.Size(316, 22) };
+        var ok = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new System.Drawing.Point(168, 72), Size = new System.Drawing.Size(76, 26) };
+        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new System.Drawing.Point(252, 72), Size = new System.Drawing.Size(76, 26) };
+        form.Controls.AddRange([lbl, tb, ok, cancel]);
+        form.AcceptButton = ok;
+        form.CancelButton = cancel;
+        return form.ShowDialog() == DialogResult.OK ? tb.Text : null;
     }
 }

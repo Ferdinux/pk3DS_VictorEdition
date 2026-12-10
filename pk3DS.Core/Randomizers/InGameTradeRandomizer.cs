@@ -124,6 +124,8 @@ public sealed class InGameTradeRandomizerOptions
     public TradeIVMode IVMode { get; set; } = TradeIVMode.Unchanged;
     public bool RandomizeNature { get; set; }
     public bool RandomizeAbility { get; set; }
+    public bool ExcludeSelectedItems { get; set; } = true;
+    public HashSet<int> CustomExcludedItems { get; set; }
 }
 
 /// <summary>
@@ -405,16 +407,18 @@ public sealed class InGameTradeHandler
             SyncCurrentFromOriginal(entry);
     }
 
-    public List<ushort> GetAllowedHeldItemPool()
+    public List<ushort> GetAllowedHeldItemPool(bool excludeSelectedItems = true, ISet<int> customExcludedItems = null)
     {
         if (config.Generation is 6 or 7)
         {
             var itemHandler = new FieldItemHandler(config, exeFSPath);
             if (itemHandler.IsSupported)
             {
-                var bad = itemHandler.GetDefaultBadItems();
+                ISet<int> excluded = excludeSelectedItems
+                    ? (customExcludedItems ?? itemHandler.GetDefaultBadItems())
+                    : null;
                 var pool = itemHandler.GetValidNonTMItems()
-                    .Where(x => x.Id > 0 && !bad.Contains(x.Id))
+                    .Where(x => x.Id > 0 && (excluded == null || !excluded.Contains(x.Id)))
                     .Select(x => x.Id)
                     .ToList();
                 if (pool.Count > 0)
@@ -422,7 +426,14 @@ public sealed class InGameTradeHandler
             }
         }
 
-        return config.Info.HeldItems.Where(id => id > 0).Distinct().ToList();
+        var fallback = config.Info.HeldItems.Where(id => id > 0).Distinct().ToList();
+        if (excludeSelectedItems && customExcludedItems != null)
+        {
+            var filtered = fallback.Where(id => !customExcludedItems.Contains(id)).ToList();
+            if (filtered.Count > 0)
+                return filtered;
+        }
+        return fallback;
     }
 
     public void Randomize(List<InGameTradeEntry> entries, InGameTradeRandomizerOptions opts, Random rng = null)
@@ -460,7 +471,9 @@ public sealed class InGameTradeHandler
         var usedNicknames = new HashSet<string>(entries.Where(e => e.IsLocked).Select(e => e.CurrentNickname), StringComparer.OrdinalIgnoreCase);
         var usedOTs = new HashSet<string>(entries.Where(e => e.IsLocked).Select(e => e.CurrentOTName), StringComparer.OrdinalIgnoreCase);
 
-        List<ushort> itemPool = opts.RandomizeHeldItems ? GetAllowedHeldItemPool() : [];
+        List<ushort> itemPool = opts.RandomizeHeldItems
+            ? GetAllowedHeldItemPool(opts.ExcludeSelectedItems, opts.CustomExcludedItems)
+            : [];
         var availableNicknames = BuiltInNicknames.Where(n => !usedNicknames.Contains(n)).ToList();
         var availableOTs = BuiltInOTNames.Where(n => !usedOTs.Contains(n)).ToList();
         Shuffle(availableNicknames, rng);

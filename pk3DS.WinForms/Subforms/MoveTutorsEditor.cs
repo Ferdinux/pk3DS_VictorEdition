@@ -208,6 +208,7 @@ public sealed class MoveTutorsEditor : Form
 
         RB_CompatUnchanged = new RadioButton
         {
+            Name = "RB_CompatUnchanged",
             Text = "Unchanged (keep current Pokémon compatibility)",
             AutoSize = true,
             Location = new Point(12, 22),
@@ -215,18 +216,21 @@ public sealed class MoveTutorsEditor : Form
         };
         RB_CompatSameType = new RadioButton
         {
+            Name = "RB_CompatSameType",
             Text = "Random (Prefer Same Type)",
             AutoSize = true,
             Location = new Point(12, 44),
         };
         RB_CompatRandom = new RadioButton
         {
+            Name = "RB_CompatRandom",
             Text = "Random (Completely)",
             AutoSize = true,
             Location = new Point(12, 66),
         };
         RB_CompatFull = new RadioButton
         {
+            Name = "RB_CompatFull",
             Text = "Full Compatibility (all Pokémon learn all)",
             AutoSize = true,
             Location = new Point(12, 88),
@@ -367,6 +371,7 @@ public sealed class MoveTutorsEditor : Form
         ]);
 
         RandSettings.GetFormSettings(this, GB_Randomizer.Controls);
+        RandSettings.GetFormSettings(this, GB_Compat.Controls);
         UpdateExclusionLabel();
         UpdateSummary();
         PopulateGrid();
@@ -587,6 +592,7 @@ public sealed class MoveTutorsEditor : Form
             handler.Save(slots, compatMode, followEvos);
             MoveTutorsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedMoves, validMoves);
             RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
+            RandSettings.SetFormSettings(this, GB_Compat.Controls);
 
             string compatMsg = compatMode == MoveTutorCompatibilityMode.Unchanged
                 ? "Personal compatibility was kept unchanged."

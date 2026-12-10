@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using pk3DS.Core;
@@ -17,10 +18,17 @@ public sealed class InGameTradesEditor : Form
     }
 
     private readonly InGameTradeHandler handler;
+    private readonly FieldItemHandler fieldItemHandler;
     private readonly List<InGameTradeEntry> entries;
+    private readonly List<(ushort Id, string Name)> validNonTMItems = [];
+    private readonly HashSet<int> validNonTMIds = [];
+    private HashSet<int> excludedItems = [];
     private readonly string[] speciesNames;
     private readonly string[] itemNames;
     private readonly string[] natureNames;
+
+    private string FieldItemPresetsDirectory => Path.Combine(Application.StartupPath, "FieldItemPresets");
+    private string LastExcludedPath => Path.Combine(FieldItemPresetsDirectory, $"last_excluded_{fieldItemHandler.GameKey}.txt");
 
     private readonly Label L_Summary;
     private readonly GroupBox GB_SpeciesMode;
@@ -35,6 +43,8 @@ public sealed class InGameTradesEditor : Form
     private readonly CheckBox CHK_RandomNicknames;
     private readonly CheckBox CHK_RandomOT;
     private readonly CheckBox CHK_RandomItems;
+    private readonly CheckBox CHK_BanBadItems;
+    private readonly Button B_ConfigureExcluded;
     private readonly CheckBox CHK_RandomNature;
     private readonly CheckBox CHK_RandomAbility;
     private readonly ComboBox CB_IVMode;
@@ -89,6 +99,16 @@ public sealed class InGameTradesEditor : Form
             return;
         }
 
+        fieldItemHandler = new FieldItemHandler(Main.Config, Main.ExeFSPath);
+        if (fieldItemHandler.IsSupported)
+        {
+            validNonTMItems = fieldItemHandler.GetValidNonTMItems();
+            validNonTMIds = new HashSet<int>(validNonTMItems.Select(x => (int)x.Id));
+            excludedItems = File.Exists(LastExcludedPath)
+                ? FieldItemsExclusionForm.ReadExcludedFile(LastExcludedPath, validNonTMIds)
+                : fieldItemHandler.GetDefaultBadItems();
+        }
+
         L_Summary = new Label
         {
             AutoSize = true,
@@ -103,15 +123,15 @@ public sealed class InGameTradesEditor : Form
         // Left GroupBox: Species & Mode
         GB_SpeciesMode = new GroupBox
         {
-            Text = "Species & Mode",
+            Text = "Species && Mode",
             Location = new Point(12, 36),
-            Size = new Size(468, 146),
+            Size = new Size(468, 154),
         };
 
         RB_GivenOnly = new RadioButton
         {
             Name = "RB_GivenOnly",
-            Text = "Randomize Given Pokémon only (Recommended)",
+            Text = "Randomize Given Pokémon only",
             AutoSize = true,
             Location = new Point(12, 22),
             Checked = true,
@@ -119,7 +139,7 @@ public sealed class InGameTradesEditor : Form
         RB_GivenAndReq = new RadioButton
         {
             Name = "RB_GivenAndReq",
-            Text = "Randomize Both (Given & Requested)",
+            Text = "Randomize Both (Given && Requested)",
             AutoSize = true,
             Location = new Point(12, 44),
         };
@@ -168,7 +188,7 @@ public sealed class InGameTradesEditor : Form
         {
             Text = "Received Pokémon Attributes",
             Location = new Point(488, 36),
-            Size = new Size(464, 146),
+            Size = new Size(464, 154),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
 
@@ -182,42 +202,60 @@ public sealed class InGameTradesEditor : Form
         CHK_RandomOT = new CheckBox
         {
             Name = "CHK_RandomOT",
-            Text = "Randomize OT Names & IDs",
+            Text = "Randomize OT Names && IDs",
             AutoSize = true,
             Location = new Point(216, 22),
         };
         CHK_RandomItems = new CheckBox
         {
             Name = "CHK_RandomItems",
-            Text = "Randomize Held Items (no bad/key items)",
+            Text = "Randomize Held Items",
             AutoSize = true,
             Location = new Point(12, 46),
         };
+        CHK_BanBadItems = new CheckBox
+        {
+            Name = "CHK_BanBadItems",
+            AutoSize = true,
+            Location = new Point(28, 69),
+            Checked = true,
+        };
+        B_ConfigureExcluded = new Button
+        {
+            Text = "Configure...",
+            Location = new Point(364, 65),
+            Size = new Size(88, 23),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+        };
+        B_ConfigureExcluded.Click += B_ConfigureExcluded_Click;
+        CHK_RandomItems.CheckedChanged += (_, _) => UpdateHeldItemControls();
+        CHK_BanBadItems.CheckedChanged += (_, _) => UpdateHeldItemControls();
+
         CHK_RandomNature = new CheckBox
         {
             Name = "CHK_RandomNature",
             Text = "Randomize Nature",
             AutoSize = true,
-            Location = new Point(12, 70),
+            Location = new Point(12, 95),
         };
         CHK_RandomAbility = new CheckBox
         {
             Name = "CHK_RandomAbility",
             Text = "Randomize Ability",
             AutoSize = true,
-            Location = new Point(216, 70),
+            Location = new Point(216, 95),
         };
 
         var lblIVMode = new Label
         {
             Text = "IVs:",
             AutoSize = true,
-            Location = new Point(12, 102),
+            Location = new Point(12, 123),
         };
         CB_IVMode = new ComboBox
         {
             Name = "CB_IVMode",
-            Location = new Point(48, 98),
+            Location = new Point(48, 119),
             Size = new Size(250, 23),
             DropDownStyle = ComboBoxStyle.DropDownList,
         };
@@ -232,15 +270,16 @@ public sealed class InGameTradesEditor : Form
         GB_Attributes.Controls.AddRange(
         [
             CHK_RandomNicknames, CHK_RandomOT,
-            CHK_RandomItems, CHK_RandomNature, CHK_RandomAbility,
+            CHK_RandomItems, CHK_BanBadItems, B_ConfigureExcluded,
+            CHK_RandomNature, CHK_RandomAbility,
             lblIVMode, CB_IVMode,
         ]);
 
         // Overview DataGridView
         DGV_Trades = new DataGridView
         {
-            Location = new Point(12, 190),
-            Size = new Size(940, 236),
+            Location = new Point(12, 198),
+            Size = new Size(940, 228),
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             AllowUserToAddRows = false,
             AllowUserToDeleteRows = false,
@@ -511,6 +550,8 @@ public sealed class InGameTradesEditor : Form
 
         RandSettings.GetFormSettings(this, GB_SpeciesMode.Controls);
         RandSettings.GetFormSettings(this, GB_Attributes.Controls);
+        UpdateExclusionLabel();
+        UpdateHeldItemControls();
         CHK_AllowAltForms.Enabled = handler.SupportsAltForms;
         if (!handler.SupportsAltForms)
             CHK_AllowAltForms.Checked = false;
@@ -804,6 +845,32 @@ public sealed class InGameTradesEditor : Form
         };
     }
 
+    private void UpdateExclusionLabel()
+    {
+        CHK_BanBadItems.Text = $"Exclude Selected Items ({excludedItems.Count})";
+    }
+
+    private void UpdateHeldItemControls()
+    {
+        bool canFilter = fieldItemHandler.IsSupported && validNonTMItems.Count > 0;
+        CHK_BanBadItems.Enabled = canFilter && CHK_RandomItems.Checked;
+        B_ConfigureExcluded.Enabled = canFilter && CHK_RandomItems.Checked && CHK_BanBadItems.Checked;
+    }
+
+    private void B_ConfigureExcluded_Click(object sender, EventArgs e)
+    {
+        if (!fieldItemHandler.IsSupported || validNonTMItems.Count == 0)
+            return;
+
+        using var dlg = new FieldItemsExclusionForm(validNonTMItems, excludedItems, fieldItemHandler.GetDefaultBadItems(), FieldItemPresetsDirectory);
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            excludedItems = dlg.ExcludedItems;
+            FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
+            UpdateExclusionLabel();
+        }
+    }
+
     private void B_Randomize_Click(object sender, EventArgs e)
     {
         var opts = new InGameTradeRandomizerOptions
@@ -816,6 +883,8 @@ public sealed class InGameTradesEditor : Form
             RandomizeNicknames = CHK_RandomNicknames.Checked,
             RandomizeOTNames = CHK_RandomOT.Checked,
             RandomizeHeldItems = CHK_RandomItems.Checked,
+            ExcludeSelectedItems = CHK_BanBadItems.Checked,
+            CustomExcludedItems = excludedItems,
             IVMode = GetSelectedIVMode(),
             RandomizeNature = CHK_RandomNature.Checked,
             RandomizeAbility = CHK_RandomAbility.Checked,
@@ -844,6 +913,8 @@ public sealed class InGameTradesEditor : Form
         {
             bool updateDialogues = CHK_UpdateDialogues.Checked;
             handler.Save(entries, updateDialogues);
+            if (fieldItemHandler.IsSupported && validNonTMItems.Count > 0)
+                FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
             RandSettings.SetFormSettings(this, GB_SpeciesMode.Controls);
             RandSettings.SetFormSettings(this, GB_Attributes.Controls);
 
