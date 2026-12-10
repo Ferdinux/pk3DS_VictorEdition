@@ -690,37 +690,12 @@ public partial class StaticEncounterEditor7 : Form
                 ? [118, 0, 0, 0]
                 : move.GetCurrentMoves(t.Species, t.Form, t.Level, 4);
         }
-        foreach (EncounterTrade7 t in Trades)
-        {
-            t.Species = specrand.GetRandomSpecies(t.Species);
-            t.TradeRequestSpecies = specrand.GetRandomSpecies(t.TradeRequestSpecies);
-
-            if (CHK_AllowMega.Checked)
-                formrand.AllowMega = true;
-
-            if (CHK_Item.Checked)
-                t.HeldItem = items[Util.Random32() % items.Length];
-
-            if (CHK_Level.Checked)
-                t.Level = Randomizer.GetModifiedLevel(t.Level, NUD_LevelBoost.Value);
-
-            if (CHK_RandomAbility.Checked)
-                t.Ability = (sbyte)(Util.Rand.Next(0, 3)); // 1, 2, or H
-
-            if (CHK_ForceFullyEvolved.Checked && t.Level >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(t.Species))
-                t.Species = FinalEvo[randFinalEvo()]; // only do offered species to be fair
-
-            t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
-            t.Nature = (int)(Util.Random32() % CB_TNature.Items.Count); // randomly selected
-            t.IVs = [-1, -1, -1, -1, -1, -1]; // random
-        }
-
         GetListBoxEntries();
         GetGift();
         GetEncounter();
         GetTrade();
 
-        WinFormsUtil.Alert("Randomized Static Encounters according to specification!");
+        WinFormsUtil.Alert("Randomized Static Encounters according to specification!", "In-Game Trades are managed in the dedicated In-Game Trades editor.");
     }
 
     // Mirror Changes
@@ -823,11 +798,6 @@ public partial class StaticEncounterEditor7 : Form
         {
             LB_Gift.SelectedIndex = i;
             NUD_GLevel.Value = Randomizer.GetModifiedLevel((int)NUD_GLevel.Value, NUD_LevelBoost.Value);
-        }
-        for (int i = 0; i < LB_Trade.Items.Count; i++)
-        {
-            LB_Trade.SelectedIndex = i;
-            NUD_TLevel.Value = Randomizer.GetModifiedLevel((int)NUD_TLevel.Value, NUD_LevelBoost.Value);
         }
         WinFormsUtil.Alert("Modified all Levels according to specification!");
     }

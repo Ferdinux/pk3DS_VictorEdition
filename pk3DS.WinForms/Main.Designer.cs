@@ -81,6 +81,7 @@ sealed partial class Main
         this.B_Royal = new System.Windows.Forms.Button();
         this.B_Item = new System.Windows.Forms.Button();
         this.B_FieldItems = new System.Windows.Forms.Button();
+        this.B_InGameTrades = new System.Windows.Forms.Button();
         this.B_Move = new System.Windows.Forms.Button();
         this.B_TitleScreen = new System.Windows.Forms.Button();
         this.B_OWSE = new System.Windows.Forms.Button();
@@ -492,6 +493,7 @@ sealed partial class Main
         this.FLP_RomFS.Controls.Add(this.B_Royal);
         this.FLP_RomFS.Controls.Add(this.B_Item);
         this.FLP_RomFS.Controls.Add(this.B_FieldItems);
+        this.FLP_RomFS.Controls.Add(this.B_InGameTrades);
         this.FLP_RomFS.Controls.Add(this.B_Move);
         this.FLP_RomFS.Controls.Add(this.B_TitleScreen);
         this.FLP_RomFS.Controls.Add(this.B_OWSE);
@@ -630,6 +632,16 @@ sealed partial class Main
         this.B_FieldItems.Text = "Field Items";
         this.B_FieldItems.UseVisualStyleBackColor = true;
         this.B_FieldItems.Click += new System.EventHandler(this.B_FieldItems_Click);
+        // 
+        // B_InGameTrades
+        // 
+        this.B_InGameTrades.Location = new System.Drawing.Point(215, 119);
+        this.B_InGameTrades.Name = "B_InGameTrades";
+        this.B_InGameTrades.Size = new System.Drawing.Size(100, 23);
+        this.B_InGameTrades.TabIndex = 17;
+        this.B_InGameTrades.Text = "In-Game Trades";
+        this.B_InGameTrades.UseVisualStyleBackColor = true;
+        this.B_InGameTrades.Click += new System.EventHandler(this.B_InGameTrades_Click);
         // 
         // B_Move
         // 
@@ -877,6 +889,7 @@ sealed partial class Main
     private System.Windows.Forms.Button B_Move;
     private System.Windows.Forms.Button B_Item;
     private System.Windows.Forms.Button B_FieldItems;
+    private System.Windows.Forms.Button B_InGameTrades;
     private System.Windows.Forms.Button B_Maison;
     private System.Windows.Forms.Button B_Trainer;
     private System.Windows.Forms.Button B_EggMove;

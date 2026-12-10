@@ -453,6 +453,8 @@ public sealed partial class Main : Form
                 if (Config.Version != GameVersion.ORASDEMO)
                     romfs = [.. romfs, .. new[] { B_FieldItems }];
                 exefs = [B_MoveTutor, B_TMHM, B_Mart, B_Pickup, B_OPower, B_ShinyRate];
+                if (Config.Version != GameVersion.ORASDEMO)
+                    exefs = [.. exefs, .. new[] { B_InGameTrades }];
                 cro = [B_TypeChart, B_Starter, B_Gift, B_Static];
                 B_MoveTutor.Visible = Config.ORAS; // Default false unless loaded
                 break;
@@ -464,7 +466,7 @@ public sealed partial class Main : Form
                 B_MoveTutor.Visible = Config.USUM;
 
                 if (Config.Version != GameVersion.SMDEMO)
-                    romfs = [.. romfs, .. new[] { B_Static, B_FieldItems }];
+                    romfs = [.. romfs, .. new[] { B_Static, B_FieldItems, B_InGameTrades }];
                 break;
             default:
                 romfs = exefs = cro = [new Label { Text = "No editors available." }];
@@ -1003,6 +1005,18 @@ public sealed partial class Main : Form
         new FieldItemsEditor().ShowDialog();
     }
 
+    private void B_InGameTrades_Click(object sender, EventArgs e)
+    {
+        if (ThreadActive())
+            return;
+        if (Config.Generation == 6 && ExeFSPath == null)
+        {
+            WinFormsUtil.Alert("No exeFS code to load.");
+            return;
+        }
+        ShowIfOpen(new InGameTradesEditor(), dialog: true);
+    }
+
     private void B_Move_Click(object sender, EventArgs e)
     {
         if (ThreadActive())
@@ -1217,12 +1231,22 @@ public sealed partial class Main : Form
         switch (Config.Generation)
         {
             case 6:
-                if (ExeFSPath != null) ShowIfOpen(new TutorEditor6());
+                if (ExeFSPath == null)
+                {
+                    WinFormsUtil.Alert("No exeFS code to load.");
+                    return;
+                }
+                ShowIfOpen(new MoveTutorsEditor());
                 break;
             case 7:
                 if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "CRO Editing causes crashes if you do not patch the RO module.", "In order to patch the RO module, your device must be running Custom Firmware (for example, Luma3DS).", "Continue anyway?"))
                     return;
-                if (RomFSPath != null) ShowIfOpen(new TutorEditor7());
+                if (RomFSPath == null || ExeFSPath == null)
+                {
+                    WinFormsUtil.Alert("Both RomFS (Shop.cro) and ExeFS (code.bin) are required for USUM Move Tutors.");
+                    return;
+                }
+                ShowIfOpen(new MoveTutorsEditor());
                 break;
         }
     }
