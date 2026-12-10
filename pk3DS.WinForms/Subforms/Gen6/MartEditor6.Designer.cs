@@ -34,6 +34,7 @@ partial class MartEditor6
         this.B_Randomize = new System.Windows.Forms.Button();
         this.B_Save = new System.Windows.Forms.Button();
         this.B_Cancel = new System.Windows.Forms.Button();
+        this.B_BalancePrices = new System.Windows.Forms.Button();
         this.CHK_XItems = new System.Windows.Forms.CheckBox();
         ((System.ComponentModel.ISupportInitialize)(this.dgv)).BeginInit();
         this.SuspendLayout();
@@ -104,6 +105,16 @@ partial class MartEditor6
         this.B_Cancel.UseVisualStyleBackColor = true;
         this.B_Cancel.Click += new System.EventHandler(this.B_Cancel_Click);
         // 
+        // B_BalancePrices
+        // 
+        this.B_BalancePrices.Location = new System.Drawing.Point(220, 353);
+        this.B_BalancePrices.Name = "B_BalancePrices";
+        this.B_BalancePrices.Size = new System.Drawing.Size(92, 23);
+        this.B_BalancePrices.TabIndex = 305;
+        this.B_BalancePrices.Text = "Balance Prices";
+        this.B_BalancePrices.UseVisualStyleBackColor = true;
+        this.B_BalancePrices.Click += new System.EventHandler(this.B_BalancePrices_Click);
+        // 
         // CHK_XItems
         // 
         this.CHK_XItems.AutoSize = true;
@@ -121,6 +132,7 @@ partial class MartEditor6
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.ClientSize = new System.Drawing.Size(324, 381);
+        this.Controls.Add(this.B_BalancePrices);
         this.Controls.Add(this.CHK_XItems);
         this.Controls.Add(this.B_Cancel);
         this.Controls.Add(this.B_Save);
@@ -148,5 +160,6 @@ partial class MartEditor6
     private System.Windows.Forms.Button B_Randomize;
     private System.Windows.Forms.Button B_Save;
     private System.Windows.Forms.Button B_Cancel;
+    private System.Windows.Forms.Button B_BalancePrices;
     private System.Windows.Forms.CheckBox CHK_XItems;
 }

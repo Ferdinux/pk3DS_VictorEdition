@@ -79,6 +79,7 @@ public partial class TrainerRand : Form
         RSTE.rRandomMegas = CHK_RandomMegaForm.Checked;
         RSTE.rForceFullyEvolved = CHK_ForceFullyEvolved.Checked;
         RSTE.rForceFullyEvolvedLevel = NUD_ForceFullyEvolved.Value;
+        RSTE.rRivalCarriesStarter = CHK_RivalCarriesStarter.Checked;
         RSTE.rForceHighPower = CHK_ForceHighPower.Checked;
         RSTE.rForceHighPowerLevel = NUD_ForceHighPower.Value;
 

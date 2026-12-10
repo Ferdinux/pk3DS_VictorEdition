@@ -186,6 +186,7 @@ partial class SMTE
         this.NUD_RMin = new System.Windows.Forms.NumericUpDown();
         this.NUD_RMax = new System.Windows.Forms.NumericUpDown();
         this.CHK_RandomMegaForm = new System.Windows.Forms.CheckBox();
+        this.CHK_RivalCarriesStarter = new System.Windows.Forms.CheckBox();
         this.CHK_TypeTheme = new System.Windows.Forms.CheckBox();
         this.CHK_IgnoreSpecialClass = new System.Windows.Forms.CheckBox();
         this.CHK_RandomClass = new System.Windows.Forms.CheckBox();
@@ -1989,6 +1990,7 @@ partial class SMTE
         // 
         // Tab_Trainer1
         // 
+        this.Tab_Trainer1.Controls.Add(this.CHK_RivalCarriesStarter);
         this.Tab_Trainer1.Controls.Add(this.CHK_ReplaceMega);
         this.Tab_Trainer1.Controls.Add(this.CHK_6PKM);
         this.Tab_Trainer1.Controls.Add(this.NUD_ForceFullyEvolved);
@@ -2121,6 +2123,17 @@ partial class SMTE
         this.CHK_RandomMegaForm.TabIndex = 333;
         this.CHK_RandomMegaForm.Text = "Random Mega Forms";
         this.CHK_RandomMegaForm.UseVisualStyleBackColor = true;
+        // 
+        // CHK_RivalCarriesStarter
+        // 
+        this.CHK_RivalCarriesStarter.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+        this.CHK_RivalCarriesStarter.AutoSize = true;
+        this.CHK_RivalCarriesStarter.Location = new System.Drawing.Point(206, 98);
+        this.CHK_RivalCarriesStarter.Name = "CHK_RivalCarriesStarter";
+        this.CHK_RivalCarriesStarter.Size = new System.Drawing.Size(130, 17);
+        this.CHK_RivalCarriesStarter.TabIndex = 344;
+        this.CHK_RivalCarriesStarter.Text = "Rival Carries Starter";
+        this.CHK_RivalCarriesStarter.UseVisualStyleBackColor = true;
         // 
         // CHK_TypeTheme
         // 
@@ -2470,6 +2483,7 @@ partial class SMTE
     private System.Windows.Forms.CheckBox CHK_IgnoreSpecialClass;
     private System.Windows.Forms.CheckBox CHK_TypeTheme;
     private System.Windows.Forms.CheckBox CHK_RandomMegaForm;
+    private System.Windows.Forms.CheckBox CHK_RivalCarriesStarter;
     private System.Windows.Forms.NumericUpDown NUD_RMax;
     private System.Windows.Forms.NumericUpDown NUD_RMin;
     private System.Windows.Forms.Label L_MaxPKM;

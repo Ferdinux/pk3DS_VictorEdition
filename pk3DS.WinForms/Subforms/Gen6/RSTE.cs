@@ -452,7 +452,7 @@ public partial class RSTE : Form
 
     public static bool rPKM, rSmart, rLevel, rMove, rMetronome, rNoMove, rForceHighPower, rAbility, rDiffAI,
         rDiffIV, rClass, rGift, rItem, rDoRand, rRandomMegas, rGymE4Only,
-        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, r6PKM, rForceFullyEvolved;
+        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, r6PKM, rForceFullyEvolved, rRivalCarriesStarter;
 
     public static bool rNoFixedDamage;
     internal static bool[] rThemedClasses = [];
@@ -552,6 +552,7 @@ public partial class RSTE : Form
         CB_TrainerID.SelectedIndex = 0; // fake a writeback
         ushort[] itemvals = Main.Config.ORAS ? Legal.Pouch_Items_AO : Legal.Pouch_Items_XY;
         itemvals = [.. itemvals, .. Legal.Pouch_Berry_XY];
+        RivalStarterHandler rivalHandler = rRivalCarriesStarter ? new RivalStarterHandler(Main.Config, Main.RomFSPath) : null;
 
         for (int i = 1; i < CB_TrainerID.Items.Count; i++)
         {
@@ -571,11 +572,27 @@ public partial class RSTE : Form
                 Item = rItem || checkBox_Item.Checked,
             };
 
+            int originalTeamLen = t.Team.Length;
+            bool originalStarterHadMega = mevo || (originalTeamLen > 0 && RivalStarterHandler.IsMegaStone(t.Team[originalTeamLen - 1].Item));
+
             SetMinMaxPKM(t);
             SetFullParties(t, rImportant[i] == null);
             RandomizeTrainerAIClass(t, trClass);
             RandomizeTrainerPrizeItem(t);
             RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand);
+
+            rivalHandler?.ApplyToGen6Trainer(
+                i,
+                t,
+                originalTeamLen,
+                originalStarterHadMega,
+                move,
+                learn,
+                rMove,
+                rNoMove,
+                rMetronome,
+                rForceHighPower,
+                (int)rForceHighPowerLevel);
 
             trdata[i] = t.Write();
             trpoke[i] = t.WriteTeam();

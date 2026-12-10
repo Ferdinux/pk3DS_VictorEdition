@@ -451,7 +451,7 @@ public sealed partial class Main : Form
                 romfs = [B_GameText, B_StoryText, B_Personal, B_Evolution, B_LevelUp, B_Wild, B_MegaEvo, B_EggMove, B_Trainer, B_Item, B_Move, B_Maison, B_TitleScreen, B_OWSE,
                 ];
                 if (Config.Version != GameVersion.ORASDEMO)
-                    romfs = [.. romfs, .. new[] { B_FieldItems }];
+                    romfs = [.. romfs, .. new[] { B_FieldItems, B_PatchesTweaks }];
                 exefs = [B_MoveTutor, B_TMHM, B_Mart, B_Pickup, B_OPower, B_ShinyRate];
                 if (Config.Version != GameVersion.ORASDEMO)
                     exefs = [.. exefs, .. new[] { B_InGameTrades }];
@@ -466,7 +466,7 @@ public sealed partial class Main : Form
                 B_MoveTutor.Visible = Config.USUM;
 
                 if (Config.Version != GameVersion.SMDEMO)
-                    romfs = [.. romfs, .. new[] { B_Static, B_FieldItems, B_InGameTrades }];
+                    romfs = [.. romfs, .. new[] { B_Static, B_FieldItems, B_InGameTrades, B_PatchesTweaks }];
                 break;
             default:
                 romfs = exefs = cro = [new Label { Text = "No editors available." }];
@@ -1015,6 +1015,13 @@ public sealed partial class Main : Form
             return;
         }
         ShowIfOpen(new InGameTradesEditor(), dialog: true);
+    }
+
+    private void B_PatchesTweaks_Click(object sender, EventArgs e)
+    {
+        if (ThreadActive())
+            return;
+        ShowIfOpen(new PatchesAndTweaksEditor(), dialog: true);
     }
 
     private void B_Move_Click(object sender, EventArgs e)

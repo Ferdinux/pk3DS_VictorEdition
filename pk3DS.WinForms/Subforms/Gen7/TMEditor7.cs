@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.Linq;
 using pk3DS.Core;
+using pk3DS.Core.Randomizers;
 
 namespace pk3DS.WinForms;
 
@@ -23,7 +25,18 @@ public partial class TMEditor7 : Form
         movelist[0] = "";
         SetupDGV();
         GetList();
+        CHK_UpdateTMPalettes = new CheckBox
+        {
+            Name = "CHK_UpdateTMPalettes",
+            Text = "Update icon colors",
+            AutoSize = true,
+            Checked = true,
+            Location = new Point(122, 5),
+        };
+        Controls.Add(CHK_UpdateTMPalettes);
     }
+
+    private readonly CheckBox CHK_UpdateTMPalettes;
 
     private static readonly byte[] Signature = [0x03, 0x40, 0x03, 0x41, 0x03, 0x42, 0x03, 0x43, 0x03]; // tail end of item::ITEM_CheckBeads
     private readonly string codebin;
@@ -94,6 +107,8 @@ public partial class TMEditor7 : Form
 
         // Set Move Text Descriptions back into Item Text Files for all ROM languages
         Main.Config.UpdateTMDescriptionsAllLanguages(tmlist);
+        if (CHK_UpdateTMPalettes.Checked)
+            TMPaletteUpdater.UpdateTMPalettes(Main.Config, data, tmlist);
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)

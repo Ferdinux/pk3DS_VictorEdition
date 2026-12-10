@@ -74,6 +74,7 @@ partial class TrainerRand
         this.L_MaxPKM = new System.Windows.Forms.Label();
         this.NUD_RMin = new System.Windows.Forms.NumericUpDown();
         this.NUD_RMax = new System.Windows.Forms.NumericUpDown();
+        this.CHK_RivalCarriesStarter = new System.Windows.Forms.CheckBox();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_GiftPercent)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_Level)).BeginInit();
         this.GB_Tweak.SuspendLayout();
@@ -711,11 +712,22 @@ partial class TrainerRand
             0,
             0});
         // 
+        // CHK_RivalCarriesStarter
+        // 
+        this.CHK_RivalCarriesStarter.AutoSize = true;
+        this.CHK_RivalCarriesStarter.Location = new System.Drawing.Point(122, 234);
+        this.CHK_RivalCarriesStarter.Name = "CHK_RivalCarriesStarter";
+        this.CHK_RivalCarriesStarter.Size = new System.Drawing.Size(130, 17);
+        this.CHK_RivalCarriesStarter.TabIndex = 349;
+        this.CHK_RivalCarriesStarter.Text = "Rival Carries Starter";
+        this.CHK_RivalCarriesStarter.UseVisualStyleBackColor = true;
+        // 
         // TrainerRand
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.ClientSize = new System.Drawing.Size(304, 513);
+        this.Controls.Add(this.CHK_RivalCarriesStarter);
         this.Controls.Add(this.L_MinPKM);
         this.Controls.Add(this.L_MaxPKM);
         this.Controls.Add(this.NUD_RMin);
@@ -816,4 +828,5 @@ partial class TrainerRand
     private System.Windows.Forms.Label L_MaxPKM;
     private System.Windows.Forms.NumericUpDown NUD_RMin;
     private System.Windows.Forms.NumericUpDown NUD_RMax;
+    private System.Windows.Forms.CheckBox CHK_RivalCarriesStarter;
 }

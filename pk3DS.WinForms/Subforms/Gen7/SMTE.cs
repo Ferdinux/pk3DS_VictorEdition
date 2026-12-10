@@ -657,11 +657,18 @@ public partial class SMTE : Form
         };
 
         var items = Randomizer.GetRandomItemList();
+        RivalStarterHandler rivalHandler = CHK_RivalCarriesStarter.Checked ? new RivalStarterHandler(Main.Config, Main.RomFSPath) : null;
         for (int i = 0; i < Trainers.Length; i++)
         {
             var tr = Trainers[i];
             if (tr.Pokemon.Count == 0)
                 continue;
+
+            int originalTeamLen = tr.Pokemon.Count;
+            int origStarterSlot = originalTeamLen > 0
+                ? (i is 12 or 13 or 14 or 76 or 77 or 78 or 217 or 218 or 219 ? 0 : originalTeamLen - 1)
+                : 0;
+            bool originalStarterHadMega = originalTeamLen > 0 && CHK_ReplaceMega.Checked && RivalStarterHandler.IsMegaStone(tr.Pokemon[origStarterSlot].Item);
 
             // Trainer Properties
             if (CHK_RandomClass.Checked)
@@ -803,6 +810,16 @@ public partial class SMTE : Form
                         pk.Moves = moves;
                 }
             }
+            rivalHandler?.ApplyToGen7Trainer(
+                i,
+                tr,
+                originalTeamLen,
+                originalStarterHadMega,
+                move,
+                learn,
+                CB_Moves.SelectedIndex,
+                CHK_ForceHighPower.Checked,
+                (int)NUD_ForceHighPower.Value);
             SaveData(tr, i);
         }
         WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
