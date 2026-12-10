@@ -35,6 +35,7 @@ partial class TMHMEditor6
         this.B_RTM = new System.Windows.Forms.Button();
         this.CHK_RandomizeHM = new System.Windows.Forms.CheckBox();
         this.CHK_RandomizeField = new System.Windows.Forms.CheckBox();
+        this.CHK_UpdateTMPalettes = new System.Windows.Forms.CheckBox();
         this.groupBox1 = new System.Windows.Forms.GroupBox();
         ((System.ComponentModel.ISupportInitialize)(this.dgvTM)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.dgvHM)).BeginInit();
@@ -75,7 +76,7 @@ partial class TMHMEditor6
         this.dgvHM.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         this.dgvHM.Location = new System.Drawing.Point(256, 25);
         this.dgvHM.Name = "dgvHM";
-        this.dgvHM.Size = new System.Drawing.Size(240, 231);
+        this.dgvHM.Size = new System.Drawing.Size(240, 213);
         this.dgvHM.TabIndex = 3;
         // 
         // L_HM
@@ -117,13 +118,27 @@ partial class TMHMEditor6
         this.CHK_RandomizeField.Text = "Randomize Field Moves";
         this.CHK_RandomizeField.UseVisualStyleBackColor = true;
         // 
+        // CHK_UpdateTMPalettes
+        // 
+        this.CHK_UpdateTMPalettes.AutoSize = true;
+        this.CHK_UpdateTMPalettes.Checked = true;
+        this.CHK_UpdateTMPalettes.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_UpdateTMPalettes.Location = new System.Drawing.Point(13, 53);
+        this.CHK_UpdateTMPalettes.Name = "CHK_UpdateTMPalettes";
+        this.CHK_UpdateTMPalettes.Size = new System.Drawing.Size(118, 17);
+        this.CHK_UpdateTMPalettes.TabIndex = 282;
+        this.CHK_UpdateTMPalettes.Text = "Update icon colors";
+        this.CHK_UpdateTMPalettes.UseVisualStyleBackColor = true;
+        // 
         // groupBox1
         // 
+        this.groupBox1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+        this.groupBox1.Controls.Add(this.CHK_UpdateTMPalettes);
         this.groupBox1.Controls.Add(this.CHK_RandomizeHM);
         this.groupBox1.Controls.Add(this.CHK_RandomizeField);
-        this.groupBox1.Location = new System.Drawing.Point(256, 262);
+        this.groupBox1.Location = new System.Drawing.Point(256, 244);
         this.groupBox1.Name = "groupBox1";
-        this.groupBox1.Size = new System.Drawing.Size(240, 63);
+        this.groupBox1.Size = new System.Drawing.Size(240, 81);
         this.groupBox1.TabIndex = 282;
         this.groupBox1.TabStop = false;
         this.groupBox1.Text = "Randomization Settings";
@@ -164,5 +179,6 @@ partial class TMHMEditor6
     private System.Windows.Forms.Button B_RTM;
     private System.Windows.Forms.CheckBox CHK_RandomizeHM;
     private System.Windows.Forms.CheckBox CHK_RandomizeField;
+    private System.Windows.Forms.CheckBox CHK_UpdateTMPalettes;
     private System.Windows.Forms.GroupBox groupBox1;
 }

@@ -23,19 +23,8 @@ public partial class TMHMEditor6 : Form
         movelist[0] = "";
         SetupDGV();
         GetList();
-        CHK_UpdateTMPalettes = new CheckBox
-        {
-            Name = "CHK_UpdateTMPalettes",
-            Text = "Update icon colors",
-            AutoSize = true,
-            Checked = true,
-            Location = new Point(122, 5),
-        };
-        Controls.Add(CHK_UpdateTMPalettes);
         RandSettings.GetFormSettings(this, groupBox1.Controls);
     }
-
-    private readonly CheckBox CHK_UpdateTMPalettes;
 
     private static readonly byte[] Signature = [0xD4, 0x00, 0xAE, 0x02, 0xAF, 0x02, 0xB0, 0x02];
     private readonly string codebin;

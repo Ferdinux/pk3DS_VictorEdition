@@ -25,18 +25,7 @@ public partial class TMEditor7 : Form
         movelist[0] = "";
         SetupDGV();
         GetList();
-        CHK_UpdateTMPalettes = new CheckBox
-        {
-            Name = "CHK_UpdateTMPalettes",
-            Text = "Update icon colors",
-            AutoSize = true,
-            Checked = true,
-            Location = new Point(122, 5),
-        };
-        Controls.Add(CHK_UpdateTMPalettes);
     }
-
-    private readonly CheckBox CHK_UpdateTMPalettes;
 
     private static readonly byte[] Signature = [0x03, 0x40, 0x03, 0x41, 0x03, 0x42, 0x03, 0x43, 0x03]; // tail end of item::ITEM_CheckBeads
     private readonly string codebin;

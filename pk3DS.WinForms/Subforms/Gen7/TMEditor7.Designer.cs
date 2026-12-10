@@ -31,6 +31,7 @@ partial class TMEditor7
         this.dgvTM = new System.Windows.Forms.DataGridView();
         this.L_TM = new System.Windows.Forms.Label();
         this.B_RTM = new System.Windows.Forms.Button();
+        this.CHK_UpdateTMPalettes = new System.Windows.Forms.CheckBox();
         ((System.ComponentModel.ISupportInitialize)(this.dgvTM)).BeginInit();
         this.SuspendLayout();
         // 
@@ -46,7 +47,7 @@ partial class TMEditor7
         this.dgvTM.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         this.dgvTM.Location = new System.Drawing.Point(9, 25);
         this.dgvTM.Name = "dgvTM";
-        this.dgvTM.Size = new System.Drawing.Size(240, 299);
+        this.dgvTM.Size = new System.Drawing.Size(240, 278);
         this.dgvTM.TabIndex = 1;
         // 
         // L_TM
@@ -68,11 +69,25 @@ partial class TMEditor7
         this.B_RTM.UseVisualStyleBackColor = true;
         this.B_RTM.Click += new System.EventHandler(this.B_RandomTM_Click);
         // 
+        // CHK_UpdateTMPalettes
+        // 
+        this.CHK_UpdateTMPalettes.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+        this.CHK_UpdateTMPalettes.AutoSize = true;
+        this.CHK_UpdateTMPalettes.Checked = true;
+        this.CHK_UpdateTMPalettes.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_UpdateTMPalettes.Location = new System.Drawing.Point(12, 309);
+        this.CHK_UpdateTMPalettes.Name = "CHK_UpdateTMPalettes";
+        this.CHK_UpdateTMPalettes.Size = new System.Drawing.Size(118, 17);
+        this.CHK_UpdateTMPalettes.TabIndex = 6;
+        this.CHK_UpdateTMPalettes.Text = "Update icon colors";
+        this.CHK_UpdateTMPalettes.UseVisualStyleBackColor = true;
+        // 
         // TMEditor7
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.ClientSize = new System.Drawing.Size(259, 331);
+        this.Controls.Add(this.CHK_UpdateTMPalettes);
         this.Controls.Add(this.B_RTM);
         this.Controls.Add(this.L_TM);
         this.Controls.Add(this.dgvTM);
@@ -94,4 +109,5 @@ partial class TMEditor7
     private System.Windows.Forms.DataGridView dgvTM;
     private System.Windows.Forms.Label L_TM;
     private System.Windows.Forms.Button B_RTM;
+    private System.Windows.Forms.CheckBox CHK_UpdateTMPalettes;
 }
