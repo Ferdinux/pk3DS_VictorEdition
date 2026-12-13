@@ -55,7 +55,99 @@ public partial class RSTE : Form
         #endregion
         string[] species = Main.Config.GetText(TextName.SpeciesNames);
         AltForms = Main.Config.Personal.GetFormList(species, Main.Config.MaxSpeciesID);
+        LoadProtectedTrainers();
         Setup();
+    }
+
+    private HashSet<int> protectedTrainers = [];
+    private byte[] loadedTrdSnapshot, loadedTrpSnapshot;
+
+    private string ProtectedTrainersDirectory => Path.Combine(Application.StartupPath, "ProtectedTrainers");
+    private string LastProtectedPath => TrainerProtectionStore.GetDefaultPath(ProtectedTrainersDirectory, Main.Config);
+
+    private void LoadProtectedTrainers()
+    {
+        protectedTrainers = TrainerProtectionStore.ReadProtectedFile(LastProtectedPath, trdata.Length - 1);
+        UpdateProtectedCountButton();
+    }
+
+    private void SaveProtectedTrainers()
+    {
+        var labels = BuildTrainerLabels();
+        TrainerProtectionStore.WriteProtectedFile(LastProtectedPath, protectedTrainers, labels);
+        UpdateProtectedCountButton();
+    }
+
+    private string[] BuildTrainerLabels()
+    {
+        var labels = new string[trdata.Length];
+        for (int i = 1; i < trdata.Length; i++)
+        {
+            var td = new TrainerData6(trdata[i], trpoke[i], Main.Config.ORAS);
+            string cls = td.Class >= 0 && td.Class < trClass.Length ? trClass[td.Class] : $"Class {td.Class}";
+            string name = i < trName.Length ? (trName[i] ?? $"Trainer {i}") : $"Trainer {i}";
+            labels[i] = $"{cls} {name}".Trim();
+        }
+        return labels;
+    }
+
+    private List<(int Id, string DisplayName, TrainerTier Tier)> BuildTrainerList()
+    {
+        var list = new List<(int, string, TrainerTier)>(trdata.Length);
+        var labels = BuildTrainerLabels();
+        for (int i = 1; i < trdata.Length; i++)
+            list.Add((i, labels[i], TrainerTierClassifier.GetTier(Main.Config, i)));
+        return list;
+    }
+
+    private void UpdateProtectedCountButton()
+    {
+        if (B_ProtectedList != null)
+            B_ProtectedList.Text = $"Protected ({protectedTrainers.Count})";
+    }
+
+    private void CHK_ProtectTrainer_CheckedChanged(object sender, EventArgs e)
+    {
+        if (loading || start || index <= 0)
+            return;
+
+        if (CHK_ProtectTrainer.Checked)
+            protectedTrainers.Add(index);
+        else
+            protectedTrainers.Remove(index);
+
+        SaveProtectedTrainers();
+    }
+
+    private void B_ProtectedList_Click(object sender, EventArgs e)
+    {
+        OpenProtectedTrainersDialog(rProtectionOptions);
+    }
+
+    internal TrainerProtectionOptions OpenProtectedTrainersDialog(TrainerProtectionOptions currentOpts)
+    {
+        using var dlg = new ProtectedTrainersForm(
+            Main.Config,
+            BuildTrainerList(),
+            protectedTrainers,
+            currentOpts ?? rProtectionOptions,
+            trdata,
+            trpoke,
+            ProtectedTrainersDirectory);
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            protectedTrainers = dlg.ProtectedIds;
+            rProtectionOptions = dlg.ProtectionOptions.Clone();
+            SaveProtectedTrainers();
+            if (index > 0)
+            {
+                bool prevLoading = loading;
+                loading = true;
+                CHK_ProtectTrainer.Checked = protectedTrainers.Contains(index);
+                loading = prevLoading;
+            }
+        }
+        return rProtectionOptions;
     }
 
     private readonly string[][] AltForms;
@@ -288,6 +380,12 @@ public partial class RSTE : Form
         ChangeTrainerType(null, null); // Prompt cleaning update of PKM fields
 
         // Refresh Team View
+        loading = true;
+        CHK_ProtectTrainer.Checked = protectedTrainers.Contains(index);
+        loading = false;
+        loadedTrdSnapshot = tr.Write();
+        loadedTrpSnapshot = tr.WriteTeam();
+
         if (!loading)
         {
             for (int i = 0; i < 6; i++) ShowTeams(i);
@@ -297,6 +395,8 @@ public partial class RSTE : Form
 
     private void WriteFile()
     {
+        if (index <= 0 || tr == null)
+            return;
         // Set Trainer Data
         tr.Moves = checkBox_Moves.Checked;
         tr.Item = checkBox_Item.Checked;
@@ -334,6 +434,19 @@ public partial class RSTE : Form
         }
         trdata[index] = tr.Write();
         trpoke[index] = tr.WriteTeam();
+
+        if (loadedTrdSnapshot != null && loadedTrpSnapshot != null &&
+            (!trdata[index].AsSpan().SequenceEqual(loadedTrdSnapshot) || !trpoke[index].AsSpan().SequenceEqual(loadedTrpSnapshot)))
+        {
+            if (protectedTrainers.Add(index))
+            {
+                SaveProtectedTrainers();
+                bool prevLoading = loading;
+                loading = true;
+                CHK_ProtectTrainer.Checked = true;
+                loading = prevLoading;
+            }
+        }
     }
 
     // Image Displays
@@ -452,9 +565,12 @@ public partial class RSTE : Form
 
     public static bool rPKM, rSmart, rLevel, rMove, rMetronome, rNoMove, rForceHighPower, rAbility, rDiffAI,
         rDiffIV, rClass, rGift, rItem, rDoRand, rRandomMegas, rGymE4Only,
-        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, r6PKM, rForceFullyEvolved, rRivalCarriesStarter;
+        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, rForceFullyEvolved, rRivalCarriesStarter;
 
     public static bool rNoFixedDamage;
+    public static TrainerProtectionOptions rProtectionOptions = new();
+    public static TrainerHeldItemOptions rHeldItemOptions = new();
+    public static TrainerTeamRulesOptions rTeamRules = new();
     internal static bool[] rThemedClasses = [];
     private static string[] rTags;
     private static int[] megaEvos;
@@ -471,10 +587,12 @@ public partial class RSTE : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
+        WriteFile();
         rPKM = rMove = rMetronome = rAbility = rDiffAI = rDiffIV = rClass = rGift = rItem = rDoRand = false; // init to false
         rGiftPercent = 0;
         rForceFullyEvolvedLevel = 0;
-        new TrainerRand().ShowDialog(); // Open Randomizer Config to get config vals
+        using var cfg = new TrainerRand(() => protectedTrainers.Count, opts => OpenProtectedTrainersDialog(opts));
+        cfg.ShowDialog(this);
         if (rDoRand)
             Randomize();
     }
@@ -550,13 +668,62 @@ public partial class RSTE : Form
         }
 
         CB_TrainerID.SelectedIndex = 0; // fake a writeback
-        ushort[] itemvals = Main.Config.ORAS ? Legal.Pouch_Items_AO : Legal.Pouch_Items_XY;
-        itemvals = [.. itemvals, .. Legal.Pouch_Berry_XY];
         RivalStarterHandler rivalHandler = rRivalCarriesStarter ? new RivalStarterHandler(Main.Config, Main.RomFSPath) : null;
 
-        for (int i = 1; i < CB_TrainerID.Items.Count; i++)
+        var evoValidator = new TrainerEvolutionValidator(Main.Config);
+        var speciesSelector = new TrainerSpeciesSelector(Main.Config, rSpeciesRand.GetAllowedSpecies(), evoValidator);
+        var finalEvoSet = new HashSet<int>(rFinalEvo ?? Legal.FinalEvolutions_6);
+        var e4Indices = TrainerTierClassifier.GetEliteFourIndices(Main.Config);
+        var e4ReservedSpecies = new HashSet<int>();
+
+        // Process Elite Four first when reserving exclusive E4 Pokemon.
+        var processingOrder = new List<int>(CB_TrainerID.Items.Count - 1);
+        if (rTeamRules.EliteFourUniqueCount > 0)
         {
-            // Trainer Type/Mega Evo
+            for (int i = 1; i < CB_TrainerID.Items.Count; i++)
+            {
+                if (e4Indices.Contains(i))
+                    processingOrder.Add(i);
+            }
+            for (int i = 1; i < CB_TrainerID.Items.Count; i++)
+            {
+                if (!e4Indices.Contains(i))
+                    processingOrder.Add(i);
+            }
+        }
+        else
+        {
+            for (int i = 1; i < CB_TrainerID.Items.Count; i++)
+                processingOrder.Add(i);
+        }
+
+        var starterFamiliesBannedFromE4 = new HashSet<int>();
+        if (rivalHandler != null)
+        {
+            foreach (var (sp, _) in rivalHandler.Starters)
+            {
+                if (sp > 0)
+                    starterFamiliesBannedFromE4.Add(sp);
+            }
+        }
+
+        foreach (int i in processingOrder)
+        {
+            bool isLocked = rProtectionOptions.Enabled && protectedTrainers.Contains(i);
+            if (isLocked && rProtectionOptions.IsFullyProtected)
+                continue;
+
+            bool canSpecies = !isLocked || !rProtectionOptions.ProtectSpecies;
+            bool canMoves = !isLocked || !rProtectionOptions.ProtectMoves;
+            bool canItems = !isLocked || !rProtectionOptions.ProtectItems;
+            bool canLevels = !isLocked || !rProtectionOptions.ProtectLevels;
+            bool canTeamSize = !isLocked || !rProtectionOptions.ProtectTeamSize;
+            bool canOther = !isLocked || !rProtectionOptions.ProtectOther;
+
+            TrainerTier tier = TrainerTierClassifier.GetTier(Main.Config, i);
+            bool noBuff = TrainerTierClassifier.IsNoBuffTrainer(Main.Config, i);
+            int teamCap = TrainerTierClassifier.IsMultiBattleTrainer(Main.Config, i) ? 3 : 6;
+
             int type = GetRandomType(i);
             bool mevo = rEnsureMEvo.Contains(i);
             bool isImportantClass = rImportant[i] != null && (rImportant[i].Contains("GYM") || rImportant[i].Contains("ELITE") || rImportant[i].Contains("CHAMPION"));
@@ -566,33 +733,49 @@ public partial class RSTE : Form
 
             byte[] trd = trdata[i];
             byte[] trp = trpoke[i];
-            var t = new TrainerData6(trd, trp, Main.Config.ORAS)
-            {
-                Moves = rMove || (!rNoMove && checkBox_Moves.Checked),
-                Item = rItem || checkBox_Item.Checked,
-            };
+            var t = new TrainerData6(trd, trp, Main.Config.ORAS);
+            if (canMoves && (rMove || rNoMove || rMetronome || rForceHighPower))
+                t.Moves = true;
+            if (canItems && rHeldItemOptions.Mode != TrainerHeldItemMode.Unchanged && rHeldItemOptions.AppliesToTier(tier) && !noBuff)
+                t.Item = true;
 
             int originalTeamLen = t.Team.Length;
             bool originalStarterHadMega = mevo || (originalTeamLen > 0 && RivalStarterHandler.IsMegaStone(t.Team[originalTeamLen - 1].Item));
 
-            SetMinMaxPKM(t);
-            SetFullParties(t, rImportant[i] == null);
-            RandomizeTrainerAIClass(t, trClass);
-            RandomizeTrainerPrizeItem(t);
-            RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand);
+            if (canTeamSize)
+            {
+                AddIndependentPokemonGen6(t, rTeamRules.GetAdditionalCount(tier), teamCap, noBuff, speciesSelector, evoValidator, typerand ? type : -1);
+                SetMinMaxPKM(t, teamCap);
+            }
+            if (canOther)
+            {
+                RandomizeTrainerAIClass(t, trClass);
+                RandomizeTrainerPrizeItem(t);
+            }
 
-            rivalHandler?.ApplyToGen6Trainer(
-                i,
-                t,
-                originalTeamLen,
-                originalStarterHadMega,
-                move,
-                learn,
-                rMove,
-                rNoMove,
-                rMetronome,
-                rForceHighPower,
-                (int)rForceHighPowerLevel);
+            bool isE4 = e4Indices.Contains(i);
+            RandomizeTeam(
+                t, i, tier, isE4, noBuff,
+                canSpecies, canMoves, canItems, canLevels, canOther,
+                move, learn, type, mevo, typerand,
+                evoValidator, speciesSelector, finalEvoSet,
+                e4ReservedSpecies, starterFamiliesBannedFromE4);
+
+            if (rivalHandler != null && (canSpecies || canMoves))
+            {
+                rivalHandler.ApplyToGen6Trainer(
+                    i,
+                    t,
+                    originalTeamLen,
+                    originalStarterHadMega,
+                    move,
+                    learn,
+                    canMoves && rMove,
+                    canMoves && rNoMove,
+                    canMoves && rMetronome,
+                    canMoves && rForceHighPower,
+                    (int)rForceHighPowerLevel);
+            }
 
             trdata[i] = t.Write();
             trpoke[i] = t.WriteTeam();
@@ -601,96 +784,265 @@ public partial class RSTE : Form
         WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
     }
 
-    private static void RandomizeTeam(TrainerData6 t, MoveRandomizer move, LearnsetRandomizer learn, ushort[] itemvals, int type, bool mevo, bool typerand)
+    private static void AddIndependentPokemonGen6(
+        TrainerData6 t,
+        int additional,
+        int teamCap,
+        bool noBuff,
+        TrainerSpeciesSelector speciesSelector,
+        TrainerEvolutionValidator evoValidator,
+        int requiredType)
+    {
+        if (additional <= 0 || noBuff || t.BattleType == 4 || t.NumPokemon == 0 || t.Team.Length >= teamCap)
+            return;
+
+        int lowest = 100;
+        int highest = 1;
+        bool duplicateHighest = false;
+        foreach (var pk in t.Team)
+        {
+            if (pk.Level == highest) duplicateHighest = true;
+            if (pk.Level < lowest) lowest = pk.Level;
+            if (pk.Level > highest) { highest = pk.Level; duplicateHighest = false; }
+        }
+
+        int avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
+        var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
+        int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
+        int upperBound = duplicateHighest ? highest : Math.Max(lowest, highest - 1);
+
+        var teamList = t.Team.ToList();
+        for (int a = 0; a < additional && teamList.Count < teamCap; a++)
+        {
+            int insertIdx = Math.Max(0, teamList.Count - 1); // preserve ace / starter at last slot
+            int newLvl = Util.Rand.Next(lowest, Math.Max(lowest, upperBound) + 1);
+            int pickedSpecies = rPKM
+                ? speciesSelector.PickSpecies(
+                    avgSpec, newLvl, rSmart, requiredType,
+                    rForceFullyEvolved && newLvl >= rForceFullyEvolvedLevel,
+                    new HashSet<int>(rFinalEvo ?? Legal.FinalEvolutions_6),
+                    rTeamRules.NoPrematureEvolutions,
+                    rTeamRules.NoEarlyWonderGuard && newLvl < rTeamRules.EarlyWonderGuardMaxLevel,
+                    null, null, null, Util.Rand)
+                : avgSpec;
+
+            var cloned = new TrainerData6.Pokemon(teamList[insertIdx].Write(t.Item, t.Moves), t.Item, t.Moves)
+            {
+                Species = (ushort)pickedSpecies,
+                Form = 0,
+                Level = (ushort)newLvl,
+                Item = 0,
+                Moves = [0, 0, 0, 0],
+            };
+            teamList.Insert(insertIdx, cloned);
+        }
+
+        t.Team = [.. teamList];
+        t.NumPokemon = (byte)t.Team.Length;
+    }
+
+    private static void RandomizeTeam(
+        TrainerData6 t,
+        int trainerId,
+        TrainerTier tier,
+        bool isE4,
+        bool noBuff,
+        bool canSpecies,
+        bool canMoves,
+        bool canItems,
+        bool canLevels,
+        bool canOther,
+        MoveRandomizer move,
+        LearnsetRandomizer learn,
+        int type,
+        bool mevo,
+        bool typerand,
+        TrainerEvolutionValidator evoValidator,
+        TrainerSpeciesSelector speciesSelector,
+        HashSet<int> finalEvoSet,
+        HashSet<int> e4ReservedSpecies,
+        HashSet<int> starterFamiliesBannedFromE4)
     {
         int last = t.Team.Length - 1;
-        for (int p = 0; p < t.Team.Length; p++)
+        bool reserveE4 = isE4 && rTeamRules.EliteFourUniqueCount > 0;
+
+        // Order slots descending by level for E4 reservation priority while updating t.Team[p] in place.
+        var slotOrder = Enumerable.Range(0, t.Team.Length).ToList();
+        if (reserveE4)
+            slotOrder = slotOrder.OrderByDescending(idx => t.Team[idx].Level).ThenByDescending(idx => idx).ToList();
+
+        var e4UniqueSlots = reserveE4
+            ? new HashSet<int>(slotOrder.Take(rTeamRules.EliteFourUniqueCount))
+            : [];
+
+        var alreadyPlaced = new HashSet<int>();
+        var usedTypes = new HashSet<int>();
+        var megaSlotIndices = new HashSet<int>();
+
+        foreach (int p in slotOrder)
         {
             var pk = t.Team[p];
+
+            if (rLevel && canLevels)
+                pk.Level = (ushort)Randomizer.GetModifiedLevel(pk.Level, rLevelMultiplier);
+
             int[] stones = null;
-            if (rPKM)
+            bool allowMegaHere = mevo && p == last && !noBuff;
+            if (rPKM && canSpecies)
             {
-                // randomize pokemon
-                int species;
-                if (typerand)
+                bool isE4UniqueSlot = e4UniqueSlots.Contains(p);
+                var bannedSpecies = new HashSet<int>(e4ReservedSpecies);
+                if (isE4UniqueSlot)
                 {
-                    species = rSpeciesRand.GetRandomSpeciesType(pk.Species, type);
-                    if (p == last && mevo)
-                    {
-                        int tries = 0;
-                        do { stones = GetRandomMega(out species); }
-                        while (Main.Config.Personal[species].Types.All(z => z != type) && tries++ < 100);
-                    }
+                    foreach (int s in starterFamiliesBannedFromE4)
+                        bannedSpecies.Add(s);
                 }
-                else if (p == last && mevo)
+
+                bool forceFinal = rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel;
+                bool blockWG = rTeamRules.NoEarlyWonderGuard && pk.Level < rTeamRules.EarlyWonderGuardMaxLevel;
+                HashSet<int> avoidDup = rTeamRules.AvoidDuplicates ? alreadyPlaced : null;
+                HashSet<int> bannedTypes = (!typerand && rTeamRules.DiverseTypes) ? usedTypes : null;
+
+                int species;
+                if (allowMegaHere)
                 {
-                    stones = GetRandomMega(out species);
+                    int tries = 0;
+                    do
+                    {
+                        stones = GetRandomMega(out species);
+                        tries++;
+                    }
+                    while (tries < 150 &&
+                           ((typerand && Main.Config.Personal[species].Types.All(z => z != type)) ||
+                            (rTeamRules.AvoidDuplicates && alreadyPlaced.Contains(species)) ||
+                            (e4ReservedSpecies.Contains(species))));
+                    megaSlotIndices.Add(p);
                 }
                 else
                 {
-                    species = rSpeciesRand.GetRandomSpecies(pk.Species);
+                    species = speciesSelector.PickSpecies(
+                        pk.Species,
+                        pk.Level,
+                        rSmart,
+                        typerand ? type : -1,
+                        forceFinal,
+                        finalEvoSet,
+                        rTeamRules.NoPrematureEvolutions,
+                        blockWG,
+                        bannedSpecies,
+                        avoidDup,
+                        bannedTypes,
+                        Util.Rand);
                 }
 
                 pk.Species = (ushort)species;
-                pk.Gender = 0; // Set Gender to Random
-                bool mega = rRandomMegas && !(mevo && p == last); // except if mega evolution is forced for the last slot
+                pk.Gender = 0;
+                bool mega = rRandomMegas && !allowMegaHere;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, mega, true, Main.SpeciesStat);
             }
-            if (rLevel)
-                pk.Level = (ushort)Randomizer.GetModifiedLevel(pk.Level, rLevelMultiplier);
-            if (rAbility)
-                pk.Ability = (int)(1 + (Rand() % 3));
-            if (rDiffIV)
-                pk.IVs = 255;
-
-            if (mevo && p == last && stones != null)
-                pk.Item = (ushort)stones[Rand() % stones.Length];
-            else if (rItem)
-                pk.Item = itemvals[Rand() % itemvals.Length];
-
-            if (rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel && !rFinalEvo.Contains(pk.Species))
+            else if (rForceFullyEvolved && canSpecies && pk.Level >= rForceFullyEvolvedLevel && !finalEvoSet.Contains(pk.Species))
             {
-                static int randFinalEvo() => (int)(Util.Random32() % rFinalEvo.Length);
-                pk.Species = (ushort)rFinalEvo[randFinalEvo()];
+                int fallbackFinal = speciesSelector.PickSpecies(
+                    pk.Species, pk.Level, rSmart, typerand ? type : -1, true, finalEvoSet,
+                    false, rTeamRules.NoEarlyWonderGuard && pk.Level < rTeamRules.EarlyWonderGuardMaxLevel,
+                    null, null, null, Util.Rand);
+                pk.Species = (ushort)fallbackFinal;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
             }
 
-            // random
-            if (rMove)
+            if (rTeamRules.AvoidDuplicates)
+                alreadyPlaced.Add(pk.Species);
+
+            if (!typerand && rTeamRules.DiverseTypes && pk.Species > 0 && pk.Species < Main.SpeciesStat.Length)
             {
-                var pkMoves = move.GetRandomMoveset(pk.Species, 4);
-                for (int m = 0; m < 4; m++)
-                    pk.Moves[m] = (ushort)pkMoves[m];
+                var spTypes = Main.SpeciesStat[pk.Species].Types;
+                usedTypes.Add(spTypes[0]);
+                usedTypes.Add(spTypes[1]);
             }
 
-            // levelup
-            if (rNoMove)
+            if (e4UniqueSlots.Contains(p))
+                e4ReservedSpecies.Add(pk.Species);
+
+            if (rAbility && canOther)
+                pk.Ability = (int)(1 + (Rand() % 3));
+            if (rDiffIV && canOther)
+                pk.IVs = 255;
+
+            if (allowMegaHere && stones != null && canItems)
             {
-                t.Moves = true;
-                var pkMoves = learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
-                for (int m = 0; m < 4; m++)
-                    pk.Moves[m] = (ushort)pkMoves[m];
+                t.Item = true;
+                pk.Item = (ushort)stones[Rand() % stones.Length];
             }
 
-            if (rMetronome)
+            if (canMoves)
             {
-                t.Moves = true;
-                var pkMoves = new[] { 118, 0, 0, 0 };
-                for (int m = 0; m < 4; m++)
-                    pk.Moves[m] = (ushort)pkMoves[m];
+                if (rMove)
+                {
+                    var pkMoves = move.GetRandomMoveset(pk.Species, 4);
+                    for (int m = 0; m < 4; m++)
+                        pk.Moves[m] = (ushort)pkMoves[m];
+                }
+
+                if (rNoMove)
+                {
+                    t.Moves = true;
+                    var pkMoves = learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
+                    for (int m = 0; m < 4; m++)
+                        pk.Moves[m] = (ushort)pkMoves[m];
+                }
+
+                if (rMetronome)
+                {
+                    t.Moves = true;
+                    var pkMoves = new[] { 118, 0, 0, 0 };
+                    for (int m = 0; m < 4; m++)
+                        pk.Moves[m] = (ushort)pkMoves[m];
+                }
+
+                if (rForceHighPower && pk.Level >= rForceHighPowerLevel)
+                {
+                    t.Moves = true;
+                    var pkMoves = learn.GetHighPoweredMoves(pk.Species, pk.Form, 4);
+                    for (int m = 0; m < 4; m++)
+                        pk.Moves[m] = (ushort)pkMoves[m];
+                }
+            }
+        }
+
+        // Apply Held Items after movesets are finalized so Sensible items match actual moves.
+        if (canItems && rHeldItemOptions.Mode != TrainerHeldItemMode.Unchanged && rHeldItemOptions.AppliesToTier(tier) && !noBuff)
+        {
+            t.Item = true;
+            int highestIdx = -1;
+            if (rHeldItemOptions.HighestLevelOnly && t.Team.Length > 0)
+            {
+                int maxLvl = -1;
+                for (int idx = 0; idx < t.Team.Length; idx++)
+                {
+                    if (t.Team[idx].Level >= maxLvl)
+                    {
+                        maxLvl = t.Team[idx].Level;
+                        highestIdx = idx;
+                    }
+                }
             }
 
-            // high-power attacks
-            if (rForceHighPower && pk.Level >= rForceHighPowerLevel)
+            for (int p = 0; p < t.Team.Length; p++)
             {
-                var pkMoves = learn.GetHighPoweredMoves(pk.Species, pk.Form, 4);
-                for (int m = 0; m < 4; m++)
-                    pk.Moves[m] = (ushort)pkMoves[m];
+                if (megaSlotIndices.Contains(p))
+                    continue;
+                if (rHeldItemOptions.HighestLevelOnly && p != highestIdx)
+                    continue;
+
+                var pk = t.Team[p];
+                int[] pkMoves = pk.Moves.Select(m => (int)m).ToArray();
+                pk.Item = SensibleHeldItemPicker.PickHeldItem(
+                    Main.Config, evoValidator, pk.Species, pk.Form, pk.Level, pk.Ability, pkMoves, rHeldItemOptions, Util.Rand);
             }
         }
     }
 
-    private static void SetMinMaxPKM(TrainerData6 t)
+    private static void SetMinMaxPKM(TrainerData6 t, int teamCap)
     {
         int lastPKM = Math.Max(t.NumPokemon - 1, 0); // 0,1-6 => 0-5 (never is 0)
         var avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
@@ -698,18 +1050,21 @@ public partial class RSTE : Form
         var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
         int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
 
-        // set minimum pkm, don't modify hordes
-        if (t.NumPokemon < rMinPKM && t.BattleType != 4)
+        // set minimum pkm, don't modify hordes, respect multi-battle cap
+        int effectiveMin = Math.Min((int)rMinPKM, teamCap);
+        if (t.NumPokemon < effectiveMin && t.BattleType != 4)
         {
-            t.NumPokemon = (byte)rMinPKM;
+            t.NumPokemon = (byte)effectiveMin;
             for (int f = lastPKM + 1; f < t.NumPokemon; f++)
             {
-                Array.Resize(ref t.Team, (int)rMinPKM);
+                Array.Resize(ref t.Team, effectiveMin);
                 t.Team[f] = // clone last pkm, keeping an average level for all new pkm
                     new TrainerData6.Pokemon(t.Team[lastPKM].Write(t.Item, t.Moves), t.Item, t.Moves)
                     {
                         Species = (ushort)rSpeciesRand.GetRandomSpecies(avgSpec),
                         Level = (ushort)avgLevel,
+                        Item = 0,
+                        Moves = [0, 0, 0, 0],
                     };
             }
         }
@@ -719,31 +1074,6 @@ public partial class RSTE : Form
         {
             Array.Resize(ref t.Team, (int)rMaxPKM);
             t.NumPokemon = (byte)rMaxPKM;
-        }
-    }
-
-    private static void SetFullParties(TrainerData6 t, bool important)
-    {
-        int lastPKM = Math.Max(t.NumPokemon - 1, 0); // 0,1-6 => 0-5 (never is 0)
-        var avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
-        int avgLevel = (int)t.Team.Average(pk => pk.Level);
-        var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
-        int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
-
-        // 6 pkm for important trainers, skip the first rival battles
-        if (!r6PKM || important)
-            return;
-
-        t.NumPokemon = 6;
-        for (int f = lastPKM + 1; f < t.NumPokemon; f++)
-        {
-            Array.Resize(ref t.Team, t.NumPokemon);
-            t.Team[f] = // clone last pkm, keeping an average level for all new pkm
-                new TrainerData6.Pokemon(t.Team[lastPKM].Write(t.Item, t.Moves), t.Item, t.Moves)
-                {
-                    Species = (ushort)rSpeciesRand.GetRandomSpecies(avgSpec),
-                    Level = (ushort)avgLevel,
-                };
         }
     }
 

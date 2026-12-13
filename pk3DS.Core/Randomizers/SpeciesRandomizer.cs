@@ -129,6 +129,8 @@ public class SpeciesRandomizer
         return lo > pkm.BST || pkm.BST > hi;
     }
 
+    public int[] GetAllowedSpecies() => InitializeSpeciesList();
+
     private int[] InitializeSpeciesList()
     {
         var list = new List<int>();

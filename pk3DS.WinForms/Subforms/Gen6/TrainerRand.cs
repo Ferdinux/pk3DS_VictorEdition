@@ -9,14 +9,65 @@ namespace pk3DS.WinForms;
 
 public partial class TrainerRand : Form
 {
-    public TrainerRand()
+    private readonly Func<int> getProtectedCount;
+    private readonly Func<TrainerProtectionOptions, TrainerProtectionOptions> configureProtectedCallback;
+
+    public TrainerRand(
+        Func<int> getProtectedCount = null,
+        Func<TrainerProtectionOptions, TrainerProtectionOptions> configureProtectedCallback = null)
     {
+        this.getProtectedCount = getProtectedCount;
+        this.configureProtectedCallback = configureProtectedCallback;
+
         InitializeComponent();
         CB_Moves.SelectedIndex = 1;
+        CB_HeldItemMode.SelectedIndex = 2; // Sensible (Competitive) default on fresh config
         var trClassnorep = new List<string>();
         trClassnorep.AddRange(trClass.Where(tclass => !trClassnorep.Contains(tclass) && !tclass.StartsWith("[~")));
         trClassnorep.Sort();
         RandSettings.GetFormSettings(this, Controls);
+        UpdateProtectedSummaryText();
+        UpdateTeamRulesEnabled();
+        UpdateHeldItemControls();
+        UpdateProtectionControls();
+        InitQualityRulesToolTips();
+    }
+
+    private ToolTip rulesToolTip;
+
+    private void InitQualityRulesToolTips()
+    {
+        rulesToolTip = new ToolTip
+        {
+            AutoPopDelay = 12000,
+            InitialDelay = 300,
+            ReshowDelay = 150,
+            ShowAlways = true,
+        };
+        Disposed += (_, _) => rulesToolTip.Dispose();
+
+        const string tipExtra = "Adds extra Pokémon (+0 to +5) by trainer tier, up to 6 max (capped at 3 in Multi-Battles; skips early tutorial/no-buff fights and keeps the Ace/starter last).";
+        const string tipBoss = "Extra Pokémon added to Boss trainers (Gym Leaders, Elite Four, Champion, Evil Team Bosses). Capped at 6 (3 in Multi-Battles).";
+        const string tipImp = "Extra Pokémon added to Important trainers (Rivals, Evil Team Admins, notable story battles). Skips early tutorial/no-buff battles.";
+        const string tipReg = "Extra Pokémon added to Regular NPC trainers (capped at 6, or 3 in Multi-Battles).";
+        const string tipWg = "Prevents trainers below this level from receiving Pokémon that currently have Wonder Guard (checks live Personal stats, including randomized abilities).";
+        const string tipDiv = "Tries to avoid repeating Pokémon types within the same trainer's team. Automatically ignored when Type Theme Trainers is active for that trainer.";
+        const string tipPreEvo = "Prevents evolved Pokémon from appearing below their minimum legal level-up evolution level (e.g., no Lv. 10 Charizard).";
+        const string tipE4 = "Reserves the top N highest-level Pokémon of each Elite Four member first and bans those species from appearing on any other trainer.";
+
+        rulesToolTip.SetToolTip(L_AddPKM, tipExtra);
+        rulesToolTip.SetToolTip(L_AddBoss, tipBoss);
+        rulesToolTip.SetToolTip(NUD_AddBoss, tipBoss);
+        rulesToolTip.SetToolTip(L_AddImp, tipImp);
+        rulesToolTip.SetToolTip(NUD_AddImportant, tipImp);
+        rulesToolTip.SetToolTip(L_AddReg, tipReg);
+        rulesToolTip.SetToolTip(NUD_AddRegular, tipReg);
+        rulesToolTip.SetToolTip(CHK_NoEarlyWG, tipWg);
+        rulesToolTip.SetToolTip(NUD_EarlyWGLevel, tipWg);
+        rulesToolTip.SetToolTip(CHK_DiverseTypes, tipDiv);
+        rulesToolTip.SetToolTip(CHK_NoPrematureEvos, tipPreEvo);
+        rulesToolTip.SetToolTip(L_E4Unique, tipE4);
+        rulesToolTip.SetToolTip(NUD_E4Unique, tipE4);
     }
 
     //private readonly string[] trName = Main.Config.GetText(TextName.TrainerNames);
@@ -53,7 +104,34 @@ public partial class TrainerRand : Form
             if (RSTE.rSTAB)
                 RSTE.rSTABCount = (int)NUD_STAB.Value;
         }
-        RSTE.rItem = CHK_RandomItems.Checked;
+        RSTE.rItem = CB_HeldItemMode.SelectedIndex > 0;
+        RSTE.rHeldItemOptions = new TrainerHeldItemOptions
+        {
+            Mode = CB_HeldItemMode.SelectedIndex switch
+            {
+                1 => TrainerHeldItemMode.RandomAll,
+                2 => TrainerHeldItemMode.Sensible,
+                _ => TrainerHeldItemMode.Unchanged,
+            },
+            ForBosses = CHK_ItemsBoss.Checked,
+            ForImportant = CHK_ItemsImportant.Checked,
+            ForRegular = CHK_ItemsRegular.Checked,
+            ConsumablesOnly = CHK_ItemsConsumable.Checked,
+            HighestLevelOnly = CHK_ItemsHighestOnly.Checked,
+        };
+        RSTE.rTeamRules = new TrainerTeamRulesOptions
+        {
+            AdditionalBossPokemon = (int)NUD_AddBoss.Value,
+            AdditionalImportantPokemon = (int)NUD_AddImportant.Value,
+            AdditionalRegularPokemon = (int)NUD_AddRegular.Value,
+            NoEarlyWonderGuard = CHK_NoEarlyWG.Checked,
+            EarlyWonderGuardMaxLevel = (int)NUD_EarlyWGLevel.Value,
+            AvoidDuplicates = CHK_AvoidDuplicates.Checked,
+            DiverseTypes = CHK_DiverseTypes.Checked,
+            EliteFourUniqueCount = (int)NUD_E4Unique.Value,
+            NoPrematureEvolutions = CHK_NoPrematureEvos.Checked,
+        };
+        RSTE.rProtectionOptions = GetProtectionOptionsFromUI();
         RSTE.rAbility = CHK_RandomAbilities.Checked;
         RSTE.rDiffIV = CHK_MaxDiffPKM.Checked;
 
@@ -75,7 +153,6 @@ public partial class TrainerRand : Form
         RSTE.rGymE4Only = CHK_GymE4Only.Checked;
         RSTE.rMinPKM = NUD_RMin.Value;
         RSTE.rMaxPKM = NUD_RMax.Value;
-        RSTE.r6PKM = CHK_6PKM.Checked;
         RSTE.rRandomMegas = CHK_RandomMegaForm.Checked;
         RSTE.rForceFullyEvolved = CHK_ForceFullyEvolved.Checked;
         RSTE.rForceFullyEvolvedLevel = NUD_ForceFullyEvolved.Value;
@@ -133,7 +210,86 @@ public partial class TrainerRand : Form
                         CHK_RandomPKM.Checked;
 
         CHK_TypeTheme.Checked = CHK_GymTrainers.Checked = CHK_GymE4Only.Checked =
-            CHK_BST.Checked = CHK_6PKM.Checked = CHK_RandomMegaForm.Checked = false; // Off by default
+            CHK_BST.Checked = CHK_RandomMegaForm.Checked = false; // Off by default
+        UpdateTeamRulesEnabled();
+    }
+
+    private TrainerProtectionOptions GetProtectionOptionsFromUI() => new()
+    {
+        Enabled = CHK_ProtectEnabled.Checked,
+        ProtectSpecies = CHK_ProtSpecies.Checked,
+        ProtectMoves = CHK_ProtMoves.Checked,
+        ProtectItems = CHK_ProtItems.Checked,
+        ProtectLevels = CHK_ProtLevels.Checked,
+        ProtectTeamSize = CHK_ProtTeamSize.Checked,
+        ProtectOther = CHK_ProtOther.Checked,
+    };
+
+    private void ApplyProtectionOptionsToUI(TrainerProtectionOptions opts)
+    {
+        CHK_ProtectEnabled.Checked = opts.Enabled;
+        CHK_ProtSpecies.Checked = opts.ProtectSpecies;
+        CHK_ProtMoves.Checked = opts.ProtectMoves;
+        CHK_ProtItems.Checked = opts.ProtectItems;
+        CHK_ProtLevels.Checked = opts.ProtectLevels;
+        CHK_ProtTeamSize.Checked = opts.ProtectTeamSize;
+        CHK_ProtOther.Checked = opts.ProtectOther;
+        UpdateProtectionControls();
+    }
+
+    private void UpdateProtectedSummaryText()
+    {
+        int count = getProtectedCount?.Invoke() ?? 0;
+        CHK_ProtectEnabled.Text = $"Protect Locked Trainers ({count})";
+    }
+
+    private void UpdateTeamRulesEnabled()
+    {
+        bool pkmRand = CHK_RandomPKM.Checked;
+        CHK_NoEarlyWG.Enabled = pkmRand;
+        NUD_EarlyWGLevel.Enabled = pkmRand && CHK_NoEarlyWG.Checked;
+        CHK_AvoidDuplicates.Enabled = pkmRand;
+        CHK_DiverseTypes.Enabled = pkmRand;
+        CHK_NoPrematureEvos.Enabled = pkmRand;
+        NUD_E4Unique.Enabled = pkmRand;
+    }
+
+    private void UpdateHeldItemControls()
+    {
+        bool active = CB_HeldItemMode.SelectedIndex > 0;
+        CHK_ItemsBoss.Enabled = active;
+        CHK_ItemsImportant.Enabled = active;
+        CHK_ItemsRegular.Enabled = active;
+        CHK_ItemsConsumable.Enabled = active;
+        CHK_ItemsHighestOnly.Enabled = active;
+    }
+
+    private void UpdateProtectionControls()
+    {
+        bool active = CHK_ProtectEnabled.Checked;
+        CHK_ProtSpecies.Enabled = active;
+        CHK_ProtMoves.Enabled = active;
+        CHK_ProtItems.Enabled = active;
+        CHK_ProtLevels.Enabled = active;
+        CHK_ProtTeamSize.Enabled = active;
+        CHK_ProtOther.Enabled = active;
+    }
+
+    private void CHK_NoEarlyWG_CheckedChanged(object sender, EventArgs e) => UpdateTeamRulesEnabled();
+
+    private void CB_HeldItemMode_SelectedIndexChanged(object sender, EventArgs e) => UpdateHeldItemControls();
+
+    private void CHK_ProtectEnabled_CheckedChanged(object sender, EventArgs e) => UpdateProtectionControls();
+
+    private void B_ConfigProtected_Click(object sender, EventArgs e)
+    {
+        if (configureProtectedCallback == null)
+            return;
+
+        var updated = configureProtectedCallback(GetProtectionOptionsFromUI());
+        if (updated != null)
+            ApplyProtectionOptionsToUI(updated);
+        UpdateProtectedSummaryText();
     }
 
     private void CHK_Level_CheckedChanged(object sender, EventArgs e)
@@ -178,11 +334,5 @@ public partial class TrainerRand : Form
 
         CHK_ForceHighPower.Enabled = CHK_ForceHighPower.Checked = NUD_ForceHighPower.Enabled =
             CHK_NoFixedDamage.Enabled = CHK_NoFixedDamage.Checked = CB_Moves.SelectedIndex is 1 or 2;
-    }
-
-    private void CHK_6PKM_CheckedChanged(object sender, EventArgs e)
-    {
-        //if (CB_Moves.SelectedIndex == 0)
-        //    CHK_6PKM.Checked = false;
     }
 }

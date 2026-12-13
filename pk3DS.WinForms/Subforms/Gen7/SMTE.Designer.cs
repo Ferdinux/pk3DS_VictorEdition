@@ -144,6 +144,8 @@ partial class SMTE
         this.L_Mode = new System.Windows.Forms.Label();
         this.CB_Mode = new System.Windows.Forms.ComboBox();
         this.CHK_Flag = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtectTrainer = new System.Windows.Forms.CheckBox();
+        this.B_ProtectedList = new System.Windows.Forms.Button();
         this.Tab_Rand = new System.Windows.Forms.TabPage();
         this.TC_rand = new System.Windows.Forms.TabControl();
         this.Tab_PKM1 = new System.Windows.Forms.TabPage();
@@ -175,11 +177,44 @@ partial class SMTE
         this.CHK_RandomAbilities = new System.Windows.Forms.CheckBox();
         this.NUD_STAB = new System.Windows.Forms.NumericUpDown();
         this.CHK_Damage = new System.Windows.Forms.CheckBox();
-        this.CHK_RandomItems = new System.Windows.Forms.CheckBox();
         this.CHK_STAB = new System.Windows.Forms.CheckBox();
         this.Tab_Trainer1 = new System.Windows.Forms.TabPage();
+        this.Tab_Rules = new System.Windows.Forms.TabPage();
+        this.L_AddPKM = new System.Windows.Forms.Label();
+        this.L_AddBoss = new System.Windows.Forms.Label();
+        this.NUD_AddBoss = new System.Windows.Forms.NumericUpDown();
+        this.L_AddImp = new System.Windows.Forms.Label();
+        this.NUD_AddImportant = new System.Windows.Forms.NumericUpDown();
+        this.L_AddReg = new System.Windows.Forms.Label();
+        this.NUD_AddRegular = new System.Windows.Forms.NumericUpDown();
+        this.CHK_NoEarlyWG = new System.Windows.Forms.CheckBox();
+        this.NUD_EarlyWGLevel = new System.Windows.Forms.NumericUpDown();
+        this.CHK_AvoidDuplicates = new System.Windows.Forms.CheckBox();
+        this.CHK_DiverseTypes = new System.Windows.Forms.CheckBox();
+        this.CHK_NoPrematureEvos = new System.Windows.Forms.CheckBox();
+        this.L_E4Unique = new System.Windows.Forms.Label();
+        this.NUD_E4Unique = new System.Windows.Forms.NumericUpDown();
+        this.Tab_Items = new System.Windows.Forms.TabPage();
+        this.L_HeldItemMode = new System.Windows.Forms.Label();
+        this.CB_HeldItemMode = new System.Windows.Forms.ComboBox();
+        this.L_ItemTiers = new System.Windows.Forms.Label();
+        this.CHK_ItemsBoss = new System.Windows.Forms.CheckBox();
+        this.CHK_ItemsImportant = new System.Windows.Forms.CheckBox();
+        this.CHK_ItemsRegular = new System.Windows.Forms.CheckBox();
+        this.CHK_ItemsConsumable = new System.Windows.Forms.CheckBox();
+        this.CHK_ItemsHighestOnly = new System.Windows.Forms.CheckBox();
+        this.CHK_UsableZCrystals = new System.Windows.Forms.CheckBox();
+        this.Tab_Protect = new System.Windows.Forms.TabPage();
+        this.CHK_ProtectEnabled = new System.Windows.Forms.CheckBox();
+        this.B_ConfigProtected = new System.Windows.Forms.Button();
+        this.CHK_ProtSpecies = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtMoves = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtItems = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtLevels = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtTeamSize = new System.Windows.Forms.CheckBox();
+        this.CHK_ProtOther = new System.Windows.Forms.CheckBox();
+        this.L_ProtectNote = new System.Windows.Forms.Label();
         this.CHK_ReplaceMega = new System.Windows.Forms.CheckBox();
-        this.CHK_6PKM = new System.Windows.Forms.CheckBox();
         this.NUD_ForceFullyEvolved = new System.Windows.Forms.NumericUpDown();
         this.L_MinPKM = new System.Windows.Forms.Label();
         this.L_MaxPKM = new System.Windows.Forms.Label();
@@ -250,6 +285,14 @@ partial class SMTE
         ((System.ComponentModel.ISupportInitialize)(this.NUD_RMin)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_RMax)).BeginInit();
         this.GB_AIBits.SuspendLayout();
+        this.Tab_Rules.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddBoss)).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddImportant)).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddRegular)).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_EarlyWGLevel)).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_E4Unique)).BeginInit();
+        this.Tab_Items.SuspendLayout();
+        this.Tab_Protect.SuspendLayout();
         this.SuspendLayout();
         // 
         // CB_TrainerID
@@ -1464,6 +1507,8 @@ partial class SMTE
         // 
         // Tab_Trainer
         // 
+        this.Tab_Trainer.Controls.Add(this.B_ProtectedList);
+        this.Tab_Trainer.Controls.Add(this.CHK_ProtectTrainer);
         this.Tab_Trainer.Controls.Add(this.GB_AIBits);
         this.Tab_Trainer.Controls.Add(this.L_Mode);
         this.Tab_Trainer.Controls.Add(this.CB_Mode);
@@ -1528,6 +1573,27 @@ partial class SMTE
         this.CHK_Flag.Text = "Flag";
         this.CHK_Flag.UseVisualStyleBackColor = true;
         // 
+        // CHK_ProtectTrainer
+        // 
+        this.CHK_ProtectTrainer.AutoSize = true;
+        this.CHK_ProtectTrainer.Location = new System.Drawing.Point(156, 84);
+        this.CHK_ProtectTrainer.Name = "CHK_ProtectTrainer";
+        this.CHK_ProtectTrainer.Size = new System.Drawing.Size(60, 17);
+        this.CHK_ProtectTrainer.TabIndex = 460;
+        this.CHK_ProtectTrainer.Text = "Protect";
+        this.CHK_ProtectTrainer.UseVisualStyleBackColor = true;
+        this.CHK_ProtectTrainer.CheckedChanged += new System.EventHandler(this.CHK_ProtectTrainer_CheckedChanged);
+        // 
+        // B_ProtectedList
+        // 
+        this.B_ProtectedList.Location = new System.Drawing.Point(156, 108);
+        this.B_ProtectedList.Name = "B_ProtectedList";
+        this.B_ProtectedList.Size = new System.Drawing.Size(94, 24);
+        this.B_ProtectedList.TabIndex = 461;
+        this.B_ProtectedList.Text = "Protected (0)";
+        this.B_ProtectedList.UseVisualStyleBackColor = true;
+        this.B_ProtectedList.Click += new System.EventHandler(this.B_ConfigProtected_Click);
+        // 
         // Tab_Rand
         // 
         this.Tab_Rand.Controls.Add(this.TC_rand);
@@ -1545,6 +1611,9 @@ partial class SMTE
         this.TC_rand.Controls.Add(this.Tab_PKM1);
         this.TC_rand.Controls.Add(this.Tab_PKM2);
         this.TC_rand.Controls.Add(this.Tab_Trainer1);
+        this.TC_rand.Controls.Add(this.Tab_Rules);
+        this.TC_rand.Controls.Add(this.Tab_Items);
+        this.TC_rand.Controls.Add(this.Tab_Protect);
         this.TC_rand.Location = new System.Drawing.Point(3, 33);
         this.TC_rand.Name = "TC_rand";
         this.TC_rand.SelectedIndex = 0;
@@ -1795,7 +1864,6 @@ partial class SMTE
         this.Tab_PKM2.Controls.Add(this.CHK_RandomAbilities);
         this.Tab_PKM2.Controls.Add(this.NUD_STAB);
         this.Tab_PKM2.Controls.Add(this.CHK_Damage);
-        this.Tab_PKM2.Controls.Add(this.CHK_RandomItems);
         this.Tab_PKM2.Controls.Add(this.CHK_STAB);
         this.Tab_PKM2.Location = new System.Drawing.Point(4, 22);
         this.Tab_PKM2.Name = "Tab_PKM2";
@@ -1961,19 +2029,6 @@ partial class SMTE
         this.CHK_Damage.UseVisualStyleBackColor = true;
         this.CHK_Damage.CheckedChanged += new System.EventHandler(this.CHK_Damage_CheckedChanged);
         // 
-        // CHK_RandomItems
-        // 
-        this.CHK_RandomItems.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.CHK_RandomItems.AutoSize = true;
-        this.CHK_RandomItems.Checked = true;
-        this.CHK_RandomItems.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RandomItems.Location = new System.Drawing.Point(6, 104);
-        this.CHK_RandomItems.Name = "CHK_RandomItems";
-        this.CHK_RandomItems.Size = new System.Drawing.Size(119, 17);
-        this.CHK_RandomItems.TabIndex = 330;
-        this.CHK_RandomItems.Text = "Random Held Items";
-        this.CHK_RandomItems.UseVisualStyleBackColor = true;
-        // 
         // CHK_STAB
         // 
         this.CHK_STAB.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
@@ -1992,7 +2047,6 @@ partial class SMTE
         // 
         this.Tab_Trainer1.Controls.Add(this.CHK_RivalCarriesStarter);
         this.Tab_Trainer1.Controls.Add(this.CHK_ReplaceMega);
-        this.Tab_Trainer1.Controls.Add(this.CHK_6PKM);
         this.Tab_Trainer1.Controls.Add(this.NUD_ForceFullyEvolved);
         this.Tab_Trainer1.Controls.Add(this.L_MinPKM);
         this.Tab_Trainer1.Controls.Add(this.L_MaxPKM);
@@ -2010,29 +2064,367 @@ partial class SMTE
         this.Tab_Trainer1.Text = "Trainer";
         this.Tab_Trainer1.UseVisualStyleBackColor = true;
         // 
+        // Tab_Rules
+        // 
+        this.Tab_Rules.Controls.Add(this.NUD_E4Unique);
+        this.Tab_Rules.Controls.Add(this.L_E4Unique);
+        this.Tab_Rules.Controls.Add(this.CHK_NoPrematureEvos);
+        this.Tab_Rules.Controls.Add(this.CHK_DiverseTypes);
+        this.Tab_Rules.Controls.Add(this.CHK_AvoidDuplicates);
+        this.Tab_Rules.Controls.Add(this.NUD_EarlyWGLevel);
+        this.Tab_Rules.Controls.Add(this.CHK_NoEarlyWG);
+        this.Tab_Rules.Controls.Add(this.NUD_AddRegular);
+        this.Tab_Rules.Controls.Add(this.L_AddReg);
+        this.Tab_Rules.Controls.Add(this.NUD_AddImportant);
+        this.Tab_Rules.Controls.Add(this.L_AddImp);
+        this.Tab_Rules.Controls.Add(this.NUD_AddBoss);
+        this.Tab_Rules.Controls.Add(this.L_AddBoss);
+        this.Tab_Rules.Controls.Add(this.L_AddPKM);
+        this.Tab_Rules.Location = new System.Drawing.Point(4, 22);
+        this.Tab_Rules.Name = "Tab_Rules";
+        this.Tab_Rules.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Rules.TabIndex = 3;
+        this.Tab_Rules.Text = "Rules";
+        this.Tab_Rules.UseVisualStyleBackColor = true;
+        // 
+        // L_AddPKM
+        // 
+        this.L_AddPKM.AutoSize = true;
+        this.L_AddPKM.Location = new System.Drawing.Point(6, 11);
+        this.L_AddPKM.Name = "L_AddPKM";
+        this.L_AddPKM.Text = "Extra:";
+        // 
+        // L_AddBoss
+        // 
+        this.L_AddBoss.AutoSize = true;
+        this.L_AddBoss.Location = new System.Drawing.Point(46, 11);
+        this.L_AddBoss.Name = "L_AddBoss";
+        this.L_AddBoss.Text = "Boss:";
+        // 
+        // NUD_AddBoss
+        // 
+        this.NUD_AddBoss.Location = new System.Drawing.Point(78, 8);
+        this.NUD_AddBoss.Maximum = new decimal([5, 0, 0, 0]);
+        this.NUD_AddBoss.Name = "NUD_AddBoss";
+        this.NUD_AddBoss.Size = new System.Drawing.Size(36, 20);
+        this.NUD_AddBoss.TabIndex = 0;
+        // 
+        // L_AddImp
+        // 
+        this.L_AddImp.AutoSize = true;
+        this.L_AddImp.Location = new System.Drawing.Point(118, 11);
+        this.L_AddImp.Name = "L_AddImp";
+        this.L_AddImp.Text = "Imp:";
+        // 
+        // NUD_AddImportant
+        // 
+        this.NUD_AddImportant.Location = new System.Drawing.Point(146, 8);
+        this.NUD_AddImportant.Maximum = new decimal([5, 0, 0, 0]);
+        this.NUD_AddImportant.Name = "NUD_AddImportant";
+        this.NUD_AddImportant.Size = new System.Drawing.Size(36, 20);
+        this.NUD_AddImportant.TabIndex = 1;
+        // 
+        // L_AddReg
+        // 
+        this.L_AddReg.AutoSize = true;
+        this.L_AddReg.Location = new System.Drawing.Point(186, 11);
+        this.L_AddReg.Name = "L_AddReg";
+        this.L_AddReg.Text = "Reg:";
+        // 
+        // NUD_AddRegular
+        // 
+        this.NUD_AddRegular.Location = new System.Drawing.Point(214, 8);
+        this.NUD_AddRegular.Maximum = new decimal([5, 0, 0, 0]);
+        this.NUD_AddRegular.Name = "NUD_AddRegular";
+        this.NUD_AddRegular.Size = new System.Drawing.Size(36, 20);
+        this.NUD_AddRegular.TabIndex = 2;
+        // 
+        // CHK_NoEarlyWG
+        // 
+        this.CHK_NoEarlyWG.AutoSize = true;
+        this.CHK_NoEarlyWG.Location = new System.Drawing.Point(6, 36);
+        this.CHK_NoEarlyWG.Name = "CHK_NoEarlyWG";
+        this.CHK_NoEarlyWG.TabIndex = 3;
+        this.CHK_NoEarlyWG.Text = "No Wonder Guard below Lv";
+        this.CHK_NoEarlyWG.UseVisualStyleBackColor = true;
+        this.CHK_NoEarlyWG.CheckedChanged += new System.EventHandler(this.CHK_NoEarlyWG_CheckedChanged);
+        // 
+        // NUD_EarlyWGLevel
+        // 
+        this.NUD_EarlyWGLevel.Enabled = false;
+        this.NUD_EarlyWGLevel.Location = new System.Drawing.Point(182, 34);
+        this.NUD_EarlyWGLevel.Maximum = new decimal([100, 0, 0, 0]);
+        this.NUD_EarlyWGLevel.Minimum = new decimal([1, 0, 0, 0]);
+        this.NUD_EarlyWGLevel.Name = "NUD_EarlyWGLevel";
+        this.NUD_EarlyWGLevel.Size = new System.Drawing.Size(44, 20);
+        this.NUD_EarlyWGLevel.TabIndex = 4;
+        this.NUD_EarlyWGLevel.Value = new decimal([20, 0, 0, 0]);
+        // 
+        // CHK_AvoidDuplicates
+        // 
+        this.CHK_AvoidDuplicates.AutoSize = true;
+        this.CHK_AvoidDuplicates.Location = new System.Drawing.Point(6, 58);
+        this.CHK_AvoidDuplicates.Name = "CHK_AvoidDuplicates";
+        this.CHK_AvoidDuplicates.TabIndex = 5;
+        this.CHK_AvoidDuplicates.Text = "Avoid Duplicate Species";
+        this.CHK_AvoidDuplicates.UseVisualStyleBackColor = true;
+        // 
+        // CHK_DiverseTypes
+        // 
+        this.CHK_DiverseTypes.AutoSize = true;
+        this.CHK_DiverseTypes.Location = new System.Drawing.Point(182, 58);
+        this.CHK_DiverseTypes.Name = "CHK_DiverseTypes";
+        this.CHK_DiverseTypes.TabIndex = 6;
+        this.CHK_DiverseTypes.Text = "Diverse Types";
+        this.CHK_DiverseTypes.UseVisualStyleBackColor = true;
+        // 
+        // CHK_NoPrematureEvos
+        // 
+        this.CHK_NoPrematureEvos.AutoSize = true;
+        this.CHK_NoPrematureEvos.Location = new System.Drawing.Point(6, 82);
+        this.CHK_NoPrematureEvos.Name = "CHK_NoPrematureEvos";
+        this.CHK_NoPrematureEvos.TabIndex = 7;
+        this.CHK_NoPrematureEvos.Text = "No Premature Evolutions";
+        this.CHK_NoPrematureEvos.UseVisualStyleBackColor = true;
+        // 
+        // L_E4Unique
+        // 
+        this.L_E4Unique.AutoSize = true;
+        this.L_E4Unique.Location = new System.Drawing.Point(6, 109);
+        this.L_E4Unique.Name = "L_E4Unique";
+        this.L_E4Unique.Text = "Elite Four Exclusive PKM (0-6):";
+        // 
+        // NUD_E4Unique
+        // 
+        this.NUD_E4Unique.Location = new System.Drawing.Point(196, 106);
+        this.NUD_E4Unique.Maximum = new decimal([6, 0, 0, 0]);
+        this.NUD_E4Unique.Name = "NUD_E4Unique";
+        this.NUD_E4Unique.Size = new System.Drawing.Size(42, 20);
+        this.NUD_E4Unique.TabIndex = 8;
+        // 
+        // Tab_Items
+        // 
+        this.Tab_Items.Controls.Add(this.CHK_UsableZCrystals);
+        this.Tab_Items.Controls.Add(this.CHK_ItemsHighestOnly);
+        this.Tab_Items.Controls.Add(this.CHK_ItemsConsumable);
+        this.Tab_Items.Controls.Add(this.CHK_ItemsRegular);
+        this.Tab_Items.Controls.Add(this.CHK_ItemsImportant);
+        this.Tab_Items.Controls.Add(this.CHK_ItemsBoss);
+        this.Tab_Items.Controls.Add(this.L_ItemTiers);
+        this.Tab_Items.Controls.Add(this.CB_HeldItemMode);
+        this.Tab_Items.Controls.Add(this.L_HeldItemMode);
+        this.Tab_Items.Location = new System.Drawing.Point(4, 22);
+        this.Tab_Items.Name = "Tab_Items";
+        this.Tab_Items.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Items.TabIndex = 4;
+        this.Tab_Items.Text = "Items";
+        this.Tab_Items.UseVisualStyleBackColor = true;
+        // 
+        // L_HeldItemMode
+        // 
+        this.L_HeldItemMode.AutoSize = true;
+        this.L_HeldItemMode.Location = new System.Drawing.Point(6, 11);
+        this.L_HeldItemMode.Name = "L_HeldItemMode";
+        this.L_HeldItemMode.Text = "Held Items:";
+        // 
+        // CB_HeldItemMode
+        // 
+        this.CB_HeldItemMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_HeldItemMode.FormattingEnabled = true;
+        this.CB_HeldItemMode.Items.AddRange(new object[] {
+            "Unchanged",
+            "Random (All)",
+            "Sensible (Competitive)"});
+        this.CB_HeldItemMode.Location = new System.Drawing.Point(74, 8);
+        this.CB_HeldItemMode.Name = "CB_HeldItemMode";
+        this.CB_HeldItemMode.Size = new System.Drawing.Size(185, 21);
+        this.CB_HeldItemMode.TabIndex = 0;
+        this.CB_HeldItemMode.SelectedIndexChanged += new System.EventHandler(this.CB_HeldItemMode_SelectedIndexChanged);
+        // 
+        // L_ItemTiers
+        // 
+        this.L_ItemTiers.AutoSize = true;
+        this.L_ItemTiers.Location = new System.Drawing.Point(6, 38);
+        this.L_ItemTiers.Name = "L_ItemTiers";
+        this.L_ItemTiers.Text = "Apply to:";
+        // 
+        // CHK_ItemsBoss
+        // 
+        this.CHK_ItemsBoss.AutoSize = true;
+        this.CHK_ItemsBoss.Checked = true;
+        this.CHK_ItemsBoss.Location = new System.Drawing.Point(68, 36);
+        this.CHK_ItemsBoss.Name = "CHK_ItemsBoss";
+        this.CHK_ItemsBoss.TabIndex = 1;
+        this.CHK_ItemsBoss.Text = "Bosses";
+        this.CHK_ItemsBoss.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ItemsImportant
+        // 
+        this.CHK_ItemsImportant.AutoSize = true;
+        this.CHK_ItemsImportant.Checked = true;
+        this.CHK_ItemsImportant.Location = new System.Drawing.Point(140, 36);
+        this.CHK_ItemsImportant.Name = "CHK_ItemsImportant";
+        this.CHK_ItemsImportant.TabIndex = 2;
+        this.CHK_ItemsImportant.Text = "Important";
+        this.CHK_ItemsImportant.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ItemsRegular
+        // 
+        this.CHK_ItemsRegular.AutoSize = true;
+        this.CHK_ItemsRegular.Checked = true;
+        this.CHK_ItemsRegular.Location = new System.Drawing.Point(224, 36);
+        this.CHK_ItemsRegular.Name = "CHK_ItemsRegular";
+        this.CHK_ItemsRegular.TabIndex = 3;
+        this.CHK_ItemsRegular.Text = "Regular";
+        this.CHK_ItemsRegular.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ItemsConsumable
+        // 
+        this.CHK_ItemsConsumable.AutoSize = true;
+        this.CHK_ItemsConsumable.Location = new System.Drawing.Point(6, 64);
+        this.CHK_ItemsConsumable.Name = "CHK_ItemsConsumable";
+        this.CHK_ItemsConsumable.TabIndex = 4;
+        this.CHK_ItemsConsumable.Text = "Consumables Only";
+        this.CHK_ItemsConsumable.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ItemsHighestOnly
+        // 
+        this.CHK_ItemsHighestOnly.AutoSize = true;
+        this.CHK_ItemsHighestOnly.Location = new System.Drawing.Point(148, 64);
+        this.CHK_ItemsHighestOnly.Name = "CHK_ItemsHighestOnly";
+        this.CHK_ItemsHighestOnly.TabIndex = 5;
+        this.CHK_ItemsHighestOnly.Text = "Highest-Level Only";
+        this.CHK_ItemsHighestOnly.UseVisualStyleBackColor = true;
+        // 
+        // CHK_UsableZCrystals
+        // 
+        this.CHK_UsableZCrystals.AutoSize = true;
+        this.CHK_UsableZCrystals.Checked = true;
+        this.CHK_UsableZCrystals.Location = new System.Drawing.Point(6, 92);
+        this.CHK_UsableZCrystals.Name = "CHK_UsableZCrystals";
+        this.CHK_UsableZCrystals.TabIndex = 6;
+        this.CHK_UsableZCrystals.Text = "Usable Z-Crystals (keep && match move type)";
+        this.CHK_UsableZCrystals.UseVisualStyleBackColor = true;
+        // 
+        // Tab_Protect
+        // 
+        this.Tab_Protect.Controls.Add(this.L_ProtectNote);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtOther);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtTeamSize);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtLevels);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtItems);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtMoves);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtSpecies);
+        this.Tab_Protect.Controls.Add(this.B_ConfigProtected);
+        this.Tab_Protect.Controls.Add(this.CHK_ProtectEnabled);
+        this.Tab_Protect.Location = new System.Drawing.Point(4, 22);
+        this.Tab_Protect.Name = "Tab_Protect";
+        this.Tab_Protect.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Protect.TabIndex = 5;
+        this.Tab_Protect.Text = "Protect";
+        this.Tab_Protect.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtectEnabled
+        // 
+        this.CHK_ProtectEnabled.AutoSize = true;
+        this.CHK_ProtectEnabled.Checked = true;
+        this.CHK_ProtectEnabled.Location = new System.Drawing.Point(6, 10);
+        this.CHK_ProtectEnabled.Name = "CHK_ProtectEnabled";
+        this.CHK_ProtectEnabled.TabIndex = 0;
+        this.CHK_ProtectEnabled.Text = "Protect Locked (0)";
+        this.CHK_ProtectEnabled.UseVisualStyleBackColor = true;
+        this.CHK_ProtectEnabled.CheckedChanged += new System.EventHandler(this.CHK_ProtectEnabled_CheckedChanged);
+        // 
+        // B_ConfigProtected
+        // 
+        this.B_ConfigProtected.Location = new System.Drawing.Point(236, 6);
+        this.B_ConfigProtected.Name = "B_ConfigProtected";
+        this.B_ConfigProtected.Size = new System.Drawing.Size(100, 23);
+        this.B_ConfigProtected.TabIndex = 1;
+        this.B_ConfigProtected.Text = "Configure...";
+        this.B_ConfigProtected.UseVisualStyleBackColor = true;
+        this.B_ConfigProtected.Click += new System.EventHandler(this.B_ConfigProtected_Click);
+        // 
+        // CHK_ProtSpecies
+        // 
+        this.CHK_ProtSpecies.AutoSize = true;
+        this.CHK_ProtSpecies.Checked = true;
+        this.CHK_ProtSpecies.Location = new System.Drawing.Point(6, 38);
+        this.CHK_ProtSpecies.Name = "CHK_ProtSpecies";
+        this.CHK_ProtSpecies.TabIndex = 2;
+        this.CHK_ProtSpecies.Text = "Species && Forms";
+        this.CHK_ProtSpecies.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtMoves
+        // 
+        this.CHK_ProtMoves.AutoSize = true;
+        this.CHK_ProtMoves.Checked = true;
+        this.CHK_ProtMoves.Location = new System.Drawing.Point(128, 38);
+        this.CHK_ProtMoves.Name = "CHK_ProtMoves";
+        this.CHK_ProtMoves.TabIndex = 3;
+        this.CHK_ProtMoves.Text = "Movesets";
+        this.CHK_ProtMoves.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtItems
+        // 
+        this.CHK_ProtItems.AutoSize = true;
+        this.CHK_ProtItems.Checked = true;
+        this.CHK_ProtItems.Location = new System.Drawing.Point(228, 38);
+        this.CHK_ProtItems.Name = "CHK_ProtItems";
+        this.CHK_ProtItems.TabIndex = 4;
+        this.CHK_ProtItems.Text = "Held Items";
+        this.CHK_ProtItems.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtLevels
+        // 
+        this.CHK_ProtLevels.AutoSize = true;
+        this.CHK_ProtLevels.Checked = true;
+        this.CHK_ProtLevels.Location = new System.Drawing.Point(6, 64);
+        this.CHK_ProtLevels.Name = "CHK_ProtLevels";
+        this.CHK_ProtLevels.TabIndex = 5;
+        this.CHK_ProtLevels.Text = "Levels";
+        this.CHK_ProtLevels.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtTeamSize
+        // 
+        this.CHK_ProtTeamSize.AutoSize = true;
+        this.CHK_ProtTeamSize.Checked = true;
+        this.CHK_ProtTeamSize.Location = new System.Drawing.Point(128, 64);
+        this.CHK_ProtTeamSize.Name = "CHK_ProtTeamSize";
+        this.CHK_ProtTeamSize.TabIndex = 6;
+        this.CHK_ProtTeamSize.Text = "Team Size";
+        this.CHK_ProtTeamSize.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ProtOther
+        // 
+        this.CHK_ProtOther.AutoSize = true;
+        this.CHK_ProtOther.Checked = true;
+        this.CHK_ProtOther.Location = new System.Drawing.Point(228, 64);
+        this.CHK_ProtOther.Name = "CHK_ProtOther";
+        this.CHK_ProtOther.TabIndex = 7;
+        this.CHK_ProtOther.Text = "AI / Abils / IVs";
+        this.CHK_ProtOther.UseVisualStyleBackColor = true;
+        // 
+        // L_ProtectNote
+        // 
+        this.L_ProtectNote.AutoSize = true;
+        this.L_ProtectNote.ForeColor = System.Drawing.SystemColors.GrayText;
+        this.L_ProtectNote.Location = new System.Drawing.Point(6, 96);
+        this.L_ProtectNote.Name = "L_ProtectNote";
+        this.L_ProtectNote.Text = "Manual trainer edits automatically mark them protected.";
+        // 
         // CHK_ReplaceMega
         // 
         this.CHK_ReplaceMega.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_ReplaceMega.AutoSize = true;
         this.CHK_ReplaceMega.Checked = true;
         this.CHK_ReplaceMega.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_ReplaceMega.Location = new System.Drawing.Point(6, 118);
+        this.CHK_ReplaceMega.Location = new System.Drawing.Point(6, 106);
         this.CHK_ReplaceMega.Name = "CHK_ReplaceMega";
         this.CHK_ReplaceMega.Size = new System.Drawing.Size(196, 17);
         this.CHK_ReplaceMega.TabIndex = 343;
         this.CHK_ReplaceMega.Text = "Ensure Post-Game Mega Evolutions";
         this.CHK_ReplaceMega.UseVisualStyleBackColor = true;
-        // 
-        // CHK_6PKM
-        // 
-        this.CHK_6PKM.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-        this.CHK_6PKM.AutoSize = true;
-        this.CHK_6PKM.Location = new System.Drawing.Point(6, 104);
-        this.CHK_6PKM.Name = "CHK_6PKM";
-        this.CHK_6PKM.Size = new System.Drawing.Size(183, 17);
-        this.CHK_6PKM.TabIndex = 341;
-        this.CHK_6PKM.Text = "6 Pokémon for Important Trainers";
-        this.CHK_6PKM.UseVisualStyleBackColor = true;
         // 
         // NUD_ForceFullyEvolved
         // 
@@ -2361,6 +2753,17 @@ partial class SMTE
         ((System.ComponentModel.ISupportInitialize)(this.NUD_RMax)).EndInit();
         this.GB_AIBits.ResumeLayout(false);
         this.GB_AIBits.PerformLayout();
+        this.Tab_Rules.ResumeLayout(false);
+        this.Tab_Rules.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddBoss)).EndInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddImportant)).EndInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_AddRegular)).EndInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_EarlyWGLevel)).EndInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_E4Unique)).EndInit();
+        this.Tab_Items.ResumeLayout(false);
+        this.Tab_Items.PerformLayout();
+        this.Tab_Protect.ResumeLayout(false);
+        this.Tab_Protect.PerformLayout();
         this.ResumeLayout(false);
 
     }
@@ -2490,7 +2893,6 @@ partial class SMTE
     private System.Windows.Forms.Label L_MinPKM;
     private System.Windows.Forms.TabPage Tab_Trainer1;
     private System.Windows.Forms.CheckBox CHK_STAB;
-    private System.Windows.Forms.CheckBox CHK_RandomItems;
     private System.Windows.Forms.NumericUpDown NUD_STAB;
     private System.Windows.Forms.CheckBox CHK_RandomAbilities;
     private System.Windows.Forms.CheckBox CHK_MaxDiffPKM;
@@ -2522,7 +2924,6 @@ partial class SMTE
     private System.Windows.Forms.CheckBox CHK_NoFixedDamage;
     private System.Windows.Forms.NumericUpDown NUD_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_ForceFullyEvolved;
-    private System.Windows.Forms.CheckBox CHK_6PKM;
     private System.Windows.Forms.CheckBox CHK_ForceHighPower;
     private System.Windows.Forms.NumericUpDown NUD_ForceHighPower;
     private System.Windows.Forms.CheckBox CHK_ReplaceMega;
@@ -2537,4 +2938,41 @@ partial class SMTE
     private System.Windows.Forms.CheckBox CHK_AI1;
     private System.Windows.Forms.CheckBox CHK_AI0;
     private System.Windows.Forms.CheckBox CHK_AI7;
+    private System.Windows.Forms.CheckBox CHK_ProtectTrainer;
+    private System.Windows.Forms.Button B_ProtectedList;
+    private System.Windows.Forms.TabPage Tab_Rules;
+    private System.Windows.Forms.Label L_AddPKM;
+    private System.Windows.Forms.Label L_AddBoss;
+    private System.Windows.Forms.NumericUpDown NUD_AddBoss;
+    private System.Windows.Forms.Label L_AddImp;
+    private System.Windows.Forms.NumericUpDown NUD_AddImportant;
+    private System.Windows.Forms.Label L_AddReg;
+    private System.Windows.Forms.NumericUpDown NUD_AddRegular;
+    private System.Windows.Forms.CheckBox CHK_NoEarlyWG;
+    private System.Windows.Forms.NumericUpDown NUD_EarlyWGLevel;
+    private System.Windows.Forms.CheckBox CHK_AvoidDuplicates;
+    private System.Windows.Forms.CheckBox CHK_DiverseTypes;
+    private System.Windows.Forms.CheckBox CHK_NoPrematureEvos;
+    private System.Windows.Forms.Label L_E4Unique;
+    private System.Windows.Forms.NumericUpDown NUD_E4Unique;
+    private System.Windows.Forms.TabPage Tab_Items;
+    private System.Windows.Forms.Label L_HeldItemMode;
+    private System.Windows.Forms.ComboBox CB_HeldItemMode;
+    private System.Windows.Forms.Label L_ItemTiers;
+    private System.Windows.Forms.CheckBox CHK_ItemsBoss;
+    private System.Windows.Forms.CheckBox CHK_ItemsImportant;
+    private System.Windows.Forms.CheckBox CHK_ItemsRegular;
+    private System.Windows.Forms.CheckBox CHK_ItemsConsumable;
+    private System.Windows.Forms.CheckBox CHK_ItemsHighestOnly;
+    private System.Windows.Forms.CheckBox CHK_UsableZCrystals;
+    private System.Windows.Forms.TabPage Tab_Protect;
+    private System.Windows.Forms.CheckBox CHK_ProtectEnabled;
+    private System.Windows.Forms.Button B_ConfigProtected;
+    private System.Windows.Forms.CheckBox CHK_ProtSpecies;
+    private System.Windows.Forms.CheckBox CHK_ProtMoves;
+    private System.Windows.Forms.CheckBox CHK_ProtItems;
+    private System.Windows.Forms.CheckBox CHK_ProtLevels;
+    private System.Windows.Forms.CheckBox CHK_ProtTeamSize;
+    private System.Windows.Forms.CheckBox CHK_ProtOther;
+    private System.Windows.Forms.Label L_ProtectNote;
 }

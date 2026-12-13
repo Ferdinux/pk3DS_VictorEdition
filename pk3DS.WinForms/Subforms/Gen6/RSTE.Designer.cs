@@ -31,6 +31,8 @@ partial class RSTE
         this.B_Dump = new System.Windows.Forms.Button();
         this.L_TrainerID = new System.Windows.Forms.Label();
         this.CB_TrainerID = new System.Windows.Forms.ComboBox();
+        this.CHK_ProtectTrainer = new System.Windows.Forms.CheckBox();
+        this.B_ProtectedList = new System.Windows.Forms.Button();
         this.tabControl1 = new System.Windows.Forms.TabControl();
         this.tabPage1 = new System.Windows.Forms.TabPage();
         this.checkBox_Healer = new System.Windows.Forms.CheckBox();
@@ -251,6 +253,27 @@ partial class RSTE
         this.CB_TrainerID.Size = new System.Drawing.Size(134, 21);
         this.CB_TrainerID.TabIndex = 62;
         this.CB_TrainerID.SelectedIndexChanged += new System.EventHandler(this.ChangeTrainerIndex);
+        //
+        // CHK_ProtectTrainer
+        //
+        this.CHK_ProtectTrainer.AutoSize = true;
+        this.CHK_ProtectTrainer.Location = new System.Drawing.Point(216, 8);
+        this.CHK_ProtectTrainer.Name = "CHK_ProtectTrainer";
+        this.CHK_ProtectTrainer.Size = new System.Drawing.Size(60, 17);
+        this.CHK_ProtectTrainer.TabIndex = 64;
+        this.CHK_ProtectTrainer.Text = "Protect";
+        this.CHK_ProtectTrainer.UseVisualStyleBackColor = true;
+        this.CHK_ProtectTrainer.CheckedChanged += new System.EventHandler(this.CHK_ProtectTrainer_CheckedChanged);
+        //
+        // B_ProtectedList
+        //
+        this.B_ProtectedList.Location = new System.Drawing.Point(282, 4);
+        this.B_ProtectedList.Name = "B_ProtectedList";
+        this.B_ProtectedList.Size = new System.Drawing.Size(96, 23);
+        this.B_ProtectedList.TabIndex = 65;
+        this.B_ProtectedList.Text = "Protected (0)";
+        this.B_ProtectedList.UseVisualStyleBackColor = true;
+        this.B_ProtectedList.Click += new System.EventHandler(this.B_ProtectedList_Click);
         //
         // tabControl1
         //
@@ -2195,6 +2218,8 @@ partial class RSTE
         this.Controls.Add(this.PB_Team6);
         this.Controls.Add(this.L_Text1);
         this.Controls.Add(this.TB_Text1);
+        this.Controls.Add(this.B_ProtectedList);
+        this.Controls.Add(this.CHK_ProtectTrainer);
         this.Controls.Add(this.B_Randomize);
         this.Controls.Add(this.B_Dump);
         this.Controls.Add(this.L_TrainerID);
@@ -2409,6 +2434,8 @@ partial class RSTE
     private System.Windows.Forms.PictureBox PB_Team2;
     private System.Windows.Forms.PictureBox PB_Team1;
     private System.Windows.Forms.Label label4;
+    private System.Windows.Forms.CheckBox CHK_ProtectTrainer;
+    private System.Windows.Forms.Button B_ProtectedList;
     private System.Windows.Forms.Label L_Text2;
     private System.Windows.Forms.TextBox TB_Text2;
 }
