@@ -159,6 +159,13 @@ partial class PersonalEditor7
         this.CHK_EggGroup = new System.Windows.Forms.CheckBox();
         this.CHK_CatchRate = new System.Windows.Forms.CheckBox();
         this.CHK_Item = new System.Windows.Forms.CheckBox();
+        this.CHK_KeepShedinjaWG = new System.Windows.Forms.CheckBox();
+        this.CHK_EnsureTwoAbils = new System.Windows.Forms.CheckBox();
+        this.CHK_AbilsFollowEvos = new System.Windows.Forms.CheckBox();
+        this.B_BannedAbilities = new System.Windows.Forms.Button();
+        this.CHK_SmartTMType = new System.Windows.Forms.CheckBox();
+        this.CHK_SmartTMLevelUp = new System.Windows.Forms.CheckBox();
+        this.CHK_SmartTMFollowEvos = new System.Windows.Forms.CheckBox();
         this.B_Randomize = new System.Windows.Forms.Button();
         this.PB_MonSprite = new System.Windows.Forms.PictureBox();
         this.B_Dump = new System.Windows.Forms.Button();
@@ -208,7 +215,7 @@ partial class PersonalEditor7
         this.TC_Pokemon.Location = new System.Drawing.Point(12, 40);
         this.TC_Pokemon.Name = "TC_Pokemon";
         this.TC_Pokemon.SelectedIndex = 0;
-        this.TC_Pokemon.Size = new System.Drawing.Size(445, 375);
+        this.TC_Pokemon.Size = new System.Drawing.Size(445, 467);
         this.TC_Pokemon.TabIndex = 416;
         // 
         // TP_General
@@ -1146,7 +1153,7 @@ partial class PersonalEditor7
         this.TP_Randomizer.Controls.Add(this.B_Randomize);
         this.TP_Randomizer.Location = new System.Drawing.Point(4, 22);
         this.TP_Randomizer.Name = "TP_Randomizer";
-        this.TP_Randomizer.Size = new System.Drawing.Size(437, 349);
+        this.TP_Randomizer.Size = new System.Drawing.Size(437, 441);
         this.TP_Randomizer.TabIndex = 2;
         this.TP_Randomizer.Text = "Enhancements";
         this.TP_Randomizer.UseVisualStyleBackColor = true;
@@ -1169,7 +1176,7 @@ partial class PersonalEditor7
         this.GB_Modifier.Controls.Add(this.L_FinalXP);
         this.GB_Modifier.Controls.Add(this.NUD_EXP);
         this.GB_Modifier.Controls.Add(this.CHK_NoEV);
-        this.GB_Modifier.Location = new System.Drawing.Point(4, 147);
+        this.GB_Modifier.Location = new System.Drawing.Point(4, 239);
         this.GB_Modifier.Name = "GB_Modifier";
         this.GB_Modifier.Size = new System.Drawing.Size(345, 188);
         this.GB_Modifier.TabIndex = 419;
@@ -1353,7 +1360,7 @@ partial class PersonalEditor7
         // 
         // B_ModAll
         // 
-        this.B_ModAll.Location = new System.Drawing.Point(352, 162);
+        this.B_ModAll.Location = new System.Drawing.Point(352, 254);
         this.B_ModAll.Name = "B_ModAll";
         this.B_ModAll.Size = new System.Drawing.Size(82, 23);
         this.B_ModAll.TabIndex = 421;
@@ -1363,6 +1370,13 @@ partial class PersonalEditor7
         // 
         // GB_Randomizer
         // 
+        this.GB_Randomizer.Controls.Add(this.CHK_SmartTMFollowEvos);
+        this.GB_Randomizer.Controls.Add(this.CHK_SmartTMLevelUp);
+        this.GB_Randomizer.Controls.Add(this.CHK_SmartTMType);
+        this.GB_Randomizer.Controls.Add(this.B_BannedAbilities);
+        this.GB_Randomizer.Controls.Add(this.CHK_AbilsFollowEvos);
+        this.GB_Randomizer.Controls.Add(this.CHK_EnsureTwoAbils);
+        this.GB_Randomizer.Controls.Add(this.CHK_KeepShedinjaWG);
         this.GB_Randomizer.Controls.Add(this.CHK_Shuffle);
         this.GB_Randomizer.Controls.Add(this.L_Same);
         this.GB_Randomizer.Controls.Add(this.NUD_Egg);
@@ -1388,10 +1402,92 @@ partial class PersonalEditor7
         this.GB_Randomizer.Controls.Add(this.CHK_Item);
         this.GB_Randomizer.Location = new System.Drawing.Point(4, 12);
         this.GB_Randomizer.Name = "GB_Randomizer";
-        this.GB_Randomizer.Size = new System.Drawing.Size(345, 133);
+        this.GB_Randomizer.Size = new System.Drawing.Size(345, 225);
         this.GB_Randomizer.TabIndex = 418;
         this.GB_Randomizer.TabStop = false;
         this.GB_Randomizer.Text = "Randomizer Options";
+        // 
+        // CHK_KeepShedinjaWG
+        // 
+        this.CHK_KeepShedinjaWG.AutoSize = true;
+        this.CHK_KeepShedinjaWG.Checked = true;
+        this.CHK_KeepShedinjaWG.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_KeepShedinjaWG.Location = new System.Drawing.Point(6, 134);
+        this.CHK_KeepShedinjaWG.Name = "CHK_KeepShedinjaWG";
+        this.CHK_KeepShedinjaWG.Size = new System.Drawing.Size(118, 17);
+        this.CHK_KeepShedinjaWG.TabIndex = 26;
+        this.CHK_KeepShedinjaWG.Text = "Keep Shedinja WG";
+        this.CHK_KeepShedinjaWG.UseVisualStyleBackColor = true;
+        // 
+        // CHK_EnsureTwoAbils
+        // 
+        this.CHK_EnsureTwoAbils.AutoSize = true;
+        this.CHK_EnsureTwoAbils.Checked = true;
+        this.CHK_EnsureTwoAbils.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_EnsureTwoAbils.Location = new System.Drawing.Point(6, 154);
+        this.CHK_EnsureTwoAbils.Name = "CHK_EnsureTwoAbils";
+        this.CHK_EnsureTwoAbils.Size = new System.Drawing.Size(118, 17);
+        this.CHK_EnsureTwoAbils.TabIndex = 27;
+        this.CHK_EnsureTwoAbils.Text = "Ensure 2 Abilities";
+        this.CHK_EnsureTwoAbils.UseVisualStyleBackColor = true;
+        // 
+        // CHK_AbilsFollowEvos
+        // 
+        this.CHK_AbilsFollowEvos.AutoSize = true;
+        this.CHK_AbilsFollowEvos.Checked = true;
+        this.CHK_AbilsFollowEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_AbilsFollowEvos.Location = new System.Drawing.Point(6, 174);
+        this.CHK_AbilsFollowEvos.Name = "CHK_AbilsFollowEvos";
+        this.CHK_AbilsFollowEvos.Size = new System.Drawing.Size(128, 17);
+        this.CHK_AbilsFollowEvos.TabIndex = 28;
+        this.CHK_AbilsFollowEvos.Text = "Abilities Follow Evos";
+        this.CHK_AbilsFollowEvos.UseVisualStyleBackColor = true;
+        // 
+        // B_BannedAbilities
+        // 
+        this.B_BannedAbilities.Location = new System.Drawing.Point(6, 195);
+        this.B_BannedAbilities.Name = "B_BannedAbilities";
+        this.B_BannedAbilities.Size = new System.Drawing.Size(166, 23);
+        this.B_BannedAbilities.TabIndex = 29;
+        this.B_BannedAbilities.Text = "Banned Abilities...";
+        this.B_BannedAbilities.UseVisualStyleBackColor = true;
+        this.B_BannedAbilities.Click += new System.EventHandler(this.B_BannedAbilities_Click);
+        // 
+        // CHK_SmartTMType
+        // 
+        this.CHK_SmartTMType.AutoSize = true;
+        this.CHK_SmartTMType.Checked = true;
+        this.CHK_SmartTMType.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SmartTMType.Location = new System.Drawing.Point(185, 134);
+        this.CHK_SmartTMType.Name = "CHK_SmartTMType";
+        this.CHK_SmartTMType.Size = new System.Drawing.Size(118, 17);
+        this.CHK_SmartTMType.TabIndex = 30;
+        this.CHK_SmartTMType.Text = "Smart Type Compat";
+        this.CHK_SmartTMType.UseVisualStyleBackColor = true;
+        // 
+        // CHK_SmartTMLevelUp
+        // 
+        this.CHK_SmartTMLevelUp.AutoSize = true;
+        this.CHK_SmartTMLevelUp.Checked = true;
+        this.CHK_SmartTMLevelUp.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SmartTMLevelUp.Location = new System.Drawing.Point(185, 154);
+        this.CHK_SmartTMLevelUp.Name = "CHK_SmartTMLevelUp";
+        this.CHK_SmartTMLevelUp.Size = new System.Drawing.Size(142, 17);
+        this.CHK_SmartTMLevelUp.TabIndex = 31;
+        this.CHK_SmartTMLevelUp.Text = "Ensure Level-Up Moves";
+        this.CHK_SmartTMLevelUp.UseVisualStyleBackColor = true;
+        // 
+        // CHK_SmartTMFollowEvos
+        // 
+        this.CHK_SmartTMFollowEvos.AutoSize = true;
+        this.CHK_SmartTMFollowEvos.Checked = true;
+        this.CHK_SmartTMFollowEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SmartTMFollowEvos.Location = new System.Drawing.Point(185, 174);
+        this.CHK_SmartTMFollowEvos.Name = "CHK_SmartTMFollowEvos";
+        this.CHK_SmartTMFollowEvos.Size = new System.Drawing.Size(146, 17);
+        this.CHK_SmartTMFollowEvos.TabIndex = 32;
+        this.CHK_SmartTMFollowEvos.Text = "TMs/Tutors Follow Evos";
+        this.CHK_SmartTMFollowEvos.UseVisualStyleBackColor = true;
         // 
         // CHK_Shuffle
         // 
@@ -1437,6 +1533,7 @@ partial class PersonalEditor7
         this.CHK_BeachTutors.TabIndex = 24;
         this.CHK_BeachTutors.Text = "Beach Tutors";
         this.CHK_BeachTutors.UseVisualStyleBackColor = true;
+        this.CHK_BeachTutors.CheckedChanged += new System.EventHandler(this.CHK_TMCompat_CheckedChanged);
         // 
         // CHK_WGuard
         // 
@@ -1472,6 +1569,7 @@ partial class PersonalEditor7
         this.CHK_Tutors.TabIndex = 8;
         this.CHK_Tutors.Text = "Special Tutors";
         this.CHK_Tutors.UseVisualStyleBackColor = true;
+        this.CHK_Tutors.CheckedChanged += new System.EventHandler(this.CHK_TMCompat_CheckedChanged);
         // 
         // CHK_rSPE
         // 
@@ -1598,6 +1696,7 @@ partial class PersonalEditor7
         this.CHK_TM.TabIndex = 0;
         this.CHK_TM.Text = "TM Compatibility";
         this.CHK_TM.UseVisualStyleBackColor = true;
+        this.CHK_TM.CheckedChanged += new System.EventHandler(this.CHK_TMCompat_CheckedChanged);
         // 
         // NUD_StatDev
         // 
@@ -1702,15 +1801,15 @@ partial class PersonalEditor7
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(469, 426);
+        this.ClientSize = new System.Drawing.Size(469, 518);
         this.Controls.Add(this.B_Dump);
         this.Controls.Add(this.PB_MonSprite);
         this.Controls.Add(this.TC_Pokemon);
         this.Controls.Add(this.L_Species_Precursor);
         this.Controls.Add(this.CB_Species);
         this.MaximizeBox = false;
-        this.MaximumSize = new System.Drawing.Size(485, 465);
-        this.MinimumSize = new System.Drawing.Size(485, 465);
+        this.MaximumSize = new System.Drawing.Size(485, 557);
+        this.MinimumSize = new System.Drawing.Size(485, 557);
         this.Name = "PersonalEditor7";
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
         this.Text = "Personal Stats Editor";
@@ -1874,4 +1973,11 @@ partial class PersonalEditor7
     private System.Windows.Forms.TextBox TB_RawColor;
     private System.Windows.Forms.CheckBox CHK_FullMoveTutorCompatibility;
     private System.Windows.Forms.CheckBox CHK_FullBeachTutorCompatibility;
+    private System.Windows.Forms.CheckBox CHK_KeepShedinjaWG;
+    private System.Windows.Forms.CheckBox CHK_EnsureTwoAbils;
+    private System.Windows.Forms.CheckBox CHK_AbilsFollowEvos;
+    private System.Windows.Forms.Button B_BannedAbilities;
+    private System.Windows.Forms.CheckBox CHK_SmartTMType;
+    private System.Windows.Forms.CheckBox CHK_SmartTMLevelUp;
+    private System.Windows.Forms.CheckBox CHK_SmartTMFollowEvos;
 }

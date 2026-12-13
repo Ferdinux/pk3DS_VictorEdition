@@ -565,7 +565,7 @@ public partial class RSTE : Form
 
     public static bool rPKM, rSmart, rLevel, rMove, rMetronome, rNoMove, rForceHighPower, rAbility, rDiffAI,
         rDiffIV, rClass, rGift, rItem, rDoRand, rRandomMegas, rGymE4Only,
-        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, rForceFullyEvolved, rRivalCarriesStarter;
+        rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, rRivalCarriesStarter;
 
     public static bool rNoFixedDamage;
     public static TrainerProtectionOptions rProtectionOptions = new();
@@ -583,14 +583,13 @@ public partial class RSTE : Form
     private readonly List<string> Tags = [];
     private readonly Dictionary<string, int> TagTypes = [];
     public static int[] sL; // Random Species List
-    public static decimal rGiftPercent, rLevelMultiplier, rMinPKM, rMaxPKM, rForceFullyEvolvedLevel, rForceHighPowerLevel;
+    public static decimal rGiftPercent, rLevelMultiplier, rMinPKM, rMaxPKM, rForceHighPowerLevel;
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
         WriteFile();
         rPKM = rMove = rMetronome = rAbility = rDiffAI = rDiffIV = rClass = rGift = rItem = rDoRand = false; // init to false
         rGiftPercent = 0;
-        rForceFullyEvolvedLevel = 0;
         using var cfg = new TrainerRand(() => protectedTrainers.Count, opts => OpenProtectedTrainersDialog(opts));
         cfg.ShowDialog(this);
         if (rDoRand)
@@ -819,7 +818,7 @@ public partial class RSTE : Form
             int pickedSpecies = rPKM
                 ? speciesSelector.PickSpecies(
                     avgSpec, newLvl, rSmart, requiredType,
-                    rForceFullyEvolved && newLvl >= rForceFullyEvolvedLevel,
+                    false,
                     new HashSet<int>(rFinalEvo ?? Legal.FinalEvolutions_6),
                     rTeamRules.NoPrematureEvolutions,
                     rTeamRules.NoEarlyWonderGuard && newLvl < rTeamRules.EarlyWonderGuardMaxLevel,
@@ -898,7 +897,6 @@ public partial class RSTE : Form
                         bannedSpecies.Add(s);
                 }
 
-                bool forceFinal = rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel;
                 bool blockWG = rTeamRules.NoEarlyWonderGuard && pk.Level < rTeamRules.EarlyWonderGuardMaxLevel;
                 HashSet<int> avoidDup = rTeamRules.AvoidDuplicates ? alreadyPlaced : null;
                 HashSet<int> bannedTypes = (!typerand && rTeamRules.DiverseTypes) ? usedTypes : null;
@@ -925,7 +923,7 @@ public partial class RSTE : Form
                         pk.Level,
                         rSmart,
                         typerand ? type : -1,
-                        forceFinal,
+                        false,
                         finalEvoSet,
                         rTeamRules.NoPrematureEvolutions,
                         blockWG,
@@ -940,14 +938,22 @@ public partial class RSTE : Form
                 bool mega = rRandomMegas && !allowMegaHere;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, mega, true, Main.SpeciesStat);
             }
-            else if (rForceFullyEvolved && canSpecies && pk.Level >= rForceFullyEvolvedLevel && !finalEvoSet.Contains(pk.Species))
+
+            if (canSpecies && !allowMegaHere && rTeamRules.EvolutionMode != TrainerEvolutionMode.Unchanged)
             {
-                int fallbackFinal = speciesSelector.PickSpecies(
-                    pk.Species, pk.Level, rSmart, typerand ? type : -1, true, finalEvoSet,
-                    false, rTeamRules.NoEarlyWonderGuard && pk.Level < rTeamRules.EarlyWonderGuardMaxLevel,
-                    null, null, null, Util.Rand);
-                pk.Species = (ushort)fallbackFinal;
-                pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
+                var (evoSpecies, evoForm) = evoValidator.EvolveTeamPokemon(
+                    pk.Species, pk.Form, pk.Level, rTeamRules.EvolutionMode, rTeamRules.ForceFullyEvolvedLevel, Util.Rand);
+                if (evoSpecies != pk.Species || evoForm != pk.Form)
+                {
+                    pk.Species = (ushort)evoSpecies;
+                    pk.Form = (ushort)evoForm;
+                    if (!rMove && !rNoMove && !rMetronome && !rForceHighPower && canMoves && t.Moves)
+                    {
+                        var refreshedMoves = learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
+                        for (int m = 0; m < 4; m++)
+                            pk.Moves[m] = (ushort)refreshedMoves[m];
+                    }
+                }
             }
 
             if (rTeamRules.AvoidDuplicates)

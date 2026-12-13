@@ -93,8 +93,52 @@ public partial class EvolutionEditor7 : Form
         CB_Species.Items.AddRange(specieslist);
 
         CB_Species.SelectedIndex = 1;
+        CHK_UnifyRockruff.Enabled = Main.Config.USUM;
+        if (!Main.Config.USUM)
+            CHK_UnifyRockruff.Checked = false;
         RandSettings.GetFormSettings(this, GB_Randomizer.Controls);
+        RandSettings.GetFormSettings(this, GB_EvoTweaks.Controls);
+        if (!Main.Config.USUM)
+        {
+            CHK_UnifyRockruff.Checked = false;
+            CHK_UnifyRockruff.Enabled = false;
+        }
+        UpdateTweakControlsEnabled();
+        InitTweakToolTips();
     }
+
+    private ToolTip tweakToolTip;
+
+    private void InitTweakToolTips()
+    {
+        tweakToolTip = new ToolTip
+        {
+            AutoPopDelay = 12000,
+            InitialDelay = 300,
+            ReshowDelay = 150,
+            ShowAlways = true,
+        };
+        Disposed += (_, _) => tweakToolTip.Dispose();
+
+        tweakToolTip.SetToolTip(CHK_ImpossibleEvos, "Replaces Trade evos with Lv. 37, Trade+Item with Level Up Holding Item (Day and Night), Slowpoke -> Slowking with Water Stone, Karrablast/Shelmet with Party co-evo, and version-exclusives (Cosmoem/Rockruff) with Day/Night.");
+        tweakToolTip.SetToolTip(CHK_FixMoveEvos, "Replaces Level Up with Move evolutions (e.g., Piloswine, Yanma, Steenee, Poipole) with pure Level Up at the move's learn level (or Lv. 45 if Lv. 1).");
+        string capTip = "Caps final evolution levels at this value (and intermediate 3-stage evolutions at 75% of this value, e.g., Lv. 30 / Lv. 40).";
+        tweakToolTip.SetToolTip(CHK_CapEvoLevels, capTip);
+        tweakToolTip.SetToolTip(NUD_MaxEvoLevel, capTip);
+        tweakToolTip.SetToolTip(CHK_LowerFriendship, "Patches ExeFS code.bin so all Friendship evolutions require 160 happiness instead of 220.");
+        tweakToolTip.SetToolTip(CHK_FixInkay, "Changes Inkay's upside-down 3DS requirement to standard Level Up at Lv. 30 (works cleanly on emulators).");
+        tweakToolTip.SetToolTip(CHK_FixPartyEvos, "Replaces Level Up with Party Species (e.g., Mantyke, or Karrablast/Shelmet after Trade fix) with pure Level Up at Lv. 35.");
+        tweakToolTip.SetToolTip(CHK_RemoveDayNight, "Paired Day/Night evolutions (Espeon/Umbreon, Solgaleo/Lunala, Midday/Midnight Lycanroc, Dusk Lycanroc) use Sun/Moon/Dusk Stones; single Day/Night evos work anytime.");
+        tweakToolTip.SetToolTip(CHK_UnifyRockruff, "USUM only: lets normal Rockruff also evolve into Dusk Lycanroc, and Own Tempo Rockruff also evolve into Midday/Midnight Lycanroc.");
+    }
+
+    private void UpdateTweakControlsEnabled()
+    {
+        CHK_FixMoveEvos.Enabled = CHK_ImpossibleEvos.Checked;
+        NUD_MaxEvoLevel.Enabled = CHK_CapEvoLevels.Checked;
+    }
+
+    private void CHK_EvoTweaks_Changed(object sender, EventArgs e) => UpdateTweakControlsEnabled();
 
     private readonly byte[][] files;
     private readonly ComboBox[] pb, mb, rb;
@@ -181,20 +225,34 @@ public partial class EvolutionEditor7 : Form
         WinFormsUtil.Alert("All Pokémon's Evolutions have been randomized!");
     }
 
-    private void B_Trade_Click(object sender, EventArgs e)
+    private void B_ApplyTweaks_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Remove all trade evolutions?", "Evolution methods will be altered so that evolutions will be possible with only one game."))
+        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Apply selected evolution tweaks?", "This updates evolution methods in memory (and code.bin if Lower Friendship is checked)."))
             return;
 
         SetList();
         var evos = files.Select(z => new EvolutionSet7(z)).ToArray();
         var evoRand = new EvolutionRandomizer(Main.Config, evos);
-        evoRand.Randomizer.Initialize();
-        evoRand.ExecuteTrade();
+        var opts = new EvolutionTweakOptions
+        {
+            RemoveImpossibleEvolutions = CHK_ImpossibleEvos.Checked,
+            FixMoveBasedEvolutions = CHK_ImpossibleEvos.Checked && CHK_FixMoveEvos.Checked,
+            CapEvolutionLevels = CHK_CapEvoLevels.Checked,
+            MaxEvolutionLevel = (int)NUD_MaxEvoLevel.Value,
+            LowerFriendshipTo160 = CHK_LowerFriendship.Checked,
+            FixInkayEvolution = CHK_FixInkay.Checked,
+            FixPartySpeciesEvolutions = CHK_FixPartyEvos.Checked,
+            UnifyRockruffUSUM = Main.Config.USUM && CHK_UnifyRockruff.Checked,
+            RemoveDayNightRestrictions = CHK_RemoveDayNight.Checked,
+        };
+
+        var report = evoRand.ExecuteTweaks(opts, Main.ExeFSPath);
         evos.Select(z => z.Write()).ToArray().CopyTo(files, 0);
         GetList();
 
-        WinFormsUtil.Alert("All trade evolutions have been removed!", "Trade evolutions will now occur after reaching a certain Level, or after leveling up while holding its appropriate trade item.");
+        WinFormsUtil.Alert(
+            "Evolution tweaks applied!",
+            $"Impossible evos: {report.ImpossibleConverted}, Move-based: {report.MoveBasedConverted}, Inkay: {report.InkayFixed}, Party: {report.PartyFixed}, Rockruff: {report.RockruffUnified}, Day/Night: {report.DayNightConverted}, Capped: {report.LevelsCapped}. Friendship: {report.FriendshipStatus}");
     }
 
     private void B_EveryLevel_Click(object sender, EventArgs e)
@@ -271,6 +329,7 @@ public partial class EvolutionEditor7 : Form
     {
         SetList();
         RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
+        RandSettings.SetFormSettings(this, GB_EvoTweaks.Controls);
     }
 
     private void ChangeMethod(object sender, EventArgs e)

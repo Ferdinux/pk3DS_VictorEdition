@@ -40,7 +40,63 @@ public partial class PersonalEditor6 : Form
 
         Setup(); //Turn string resources into arrays
         CB_Species.SelectedIndex = 1;
+        LoadBannedAbilities();
         RandSettings.GetFormSettings(this, TP_Randomizer.Controls);
+        CHK_Ability_CheckedChanged(null, null);
+        CHK_TMCompat_CheckedChanged(null, null);
+        UpdateBannedAbilitiesButton();
+        InitEnhancementToolTips();
+    }
+
+    private HashSet<int> bannedAbilities = [];
+    private ToolTip enhancementToolTip;
+
+    private string AbilityPresetsDirectory => Path.Combine(Application.StartupPath, "AbilityPresets");
+    private string LastBannedAbilitiesPath => AbilityBanStore.GetDefaultPath(AbilityPresetsDirectory, Main.Config);
+
+    private void LoadBannedAbilities()
+    {
+        if (File.Exists(LastBannedAbilitiesPath))
+            bannedAbilities = AbilityBanStore.ReadBannedFile(LastBannedAbilitiesPath, Main.Config.Info.MaxAbilityID);
+        else
+            bannedAbilities = AbilityFilterCatalog.GetDefaultBannedAbilities(Main.Config);
+    }
+
+    private void UpdateBannedAbilitiesButton()
+    {
+        B_BannedAbilities.Text = $"Banned Abilities ({bannedAbilities.Count})...";
+    }
+
+    private void B_BannedAbilities_Click(object sender, EventArgs e)
+    {
+        using var dlg = new AbilityExclusionForm(Main.Config, abilities, bannedAbilities, AbilityPresetsDirectory);
+        if (dlg.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        bannedAbilities = new HashSet<int>(dlg.BannedAbilities);
+        AbilityBanStore.WriteBannedFile(LastBannedAbilitiesPath, bannedAbilities, abilities);
+        UpdateBannedAbilitiesButton();
+    }
+
+    private void InitEnhancementToolTips()
+    {
+        enhancementToolTip = new ToolTip
+        {
+            AutoPopDelay = 12000,
+            InitialDelay = 300,
+            ReshowDelay = 150,
+            ShowAlways = true,
+        };
+        Disposed += (_, _) => enhancementToolTip.Dispose();
+
+        enhancementToolTip.SetToolTip(CHK_WGuard, "Allows Wonder Guard to be rolled on random species.");
+        enhancementToolTip.SetToolTip(CHK_KeepShedinjaWG, "Preserves Wonder Guard on Shedinja even when Abilities are randomized.");
+        enhancementToolTip.SetToolTip(CHK_EnsureTwoAbils, "Guarantees two distinct normal abilities (Ability 1 != Ability 2) whenever enough unbanned abilities exist.");
+        enhancementToolTip.SetToolTip(CHK_AbilsFollowEvos, "Copies randomized abilities from pre-evolutions up their evolution chain.");
+        enhancementToolTip.SetToolTip(B_BannedAbilities, "Open filter/exclusion list to ban Useless/Form, Negative, Trapping, Bad, or custom abilities.");
+        enhancementToolTip.SetToolTip(CHK_SmartTMType, "Prefers matching STAB types when randomizing TMs/HMs/Tutors (90% same type, 50% Normal, 25% other).");
+        enhancementToolTip.SetToolTip(CHK_SmartTMLevelUp, "Always grants TM/Tutor compatibility for moves the Pokémon already learns by level-up.");
+        enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon retain all TMs/Tutors of pre-evolutions (plus 90% chance for any newly gained type).");
     }
     #region Global Variables
     private readonly string mode = Main.Config.ORAS ? "ORAS" : "XY";
@@ -365,6 +421,12 @@ public partial class PersonalEditor6 : Form
         if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Enhancements tab.") != DialogResult.Yes) return;
         SaveEntry();
 
+        ushort[] compatTutors = Main.Config.ORAS
+            ? MoveTutorHandler.GetCurrentCompatTutorMoves(Main.Config, Main.ExeFSPath)
+            : [];
+        if (compatTutors.Length == 0 && Main.Config.ORAS)
+            compatTutors = [.. tutor1, .. tutor2, .. tutor3, .. tutor4];
+
         // input settings
         var rnd = new PersonalRandomizer(Main.SpeciesStat, Main.Config)
         {
@@ -385,7 +447,17 @@ public partial class PersonalEditor6 : Form
             SameEggGroupChance = NUD_Egg.Value,
             StatDeviation = NUD_StatDev.Value,
             AllowWonderGuard = CHK_WGuard.Checked,
+            PreserveShedinjaWonderGuard = CHK_KeepShedinjaWG.Checked,
+            EnsureTwoAbilities = CHK_EnsureTwoAbils.Checked,
+            AbilitiesFollowEvolutions = CHK_AbilsFollowEvos.Checked,
+            CustomBannedAbilities = bannedAbilities,
+            SmartTMCompatPreferSameType = CHK_SmartTMType.Checked,
+            SmartTMCompatLevelUpSanity = CHK_SmartTMLevelUp.Checked,
+            SmartTMCompatFollowEvos = CHK_SmartTMFollowEvos.Checked,
             MoveIDsTMs = TMs,
+            MoveIDsHMs = HMs,
+            MoveIDsTypeTutors = tutormoves,
+            MoveIDsSpecialTutors = compatTutors,
         };
         rnd.Execute();
         Main.SpeciesStat.Select(z => z.Write()).ToArray().CopyTo(files, 0);
@@ -503,9 +575,22 @@ public partial class PersonalEditor6 : Form
 
     private void CHK_Ability_CheckedChanged(object sender, EventArgs e)
     {
-        CHK_WGuard.Enabled = CHK_Ability.Checked;
-        if (!CHK_WGuard.Enabled)
+        bool active = CHK_Ability.Checked;
+        CHK_WGuard.Enabled = active;
+        CHK_KeepShedinjaWG.Enabled = active;
+        CHK_EnsureTwoAbils.Enabled = active;
+        CHK_AbilsFollowEvos.Enabled = active;
+        B_BannedAbilities.Enabled = active;
+        if (!active)
             CHK_WGuard.Checked = false;
+    }
+
+    private void CHK_TMCompat_CheckedChanged(object sender, EventArgs e)
+    {
+        bool active = CHK_TM.Checked || CHK_HM.Checked || CHK_Tutors.Checked || (Main.Config.ORAS && CHK_ORASTutors.Checked);
+        CHK_SmartTMType.Enabled = active;
+        CHK_SmartTMLevelUp.Enabled = active;
+        CHK_SmartTMFollowEvos.Enabled = active;
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)

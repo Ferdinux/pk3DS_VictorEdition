@@ -43,7 +43,6 @@ partial class TrainerRand
         this.GB_Tweak = new System.Windows.Forms.GroupBox();
         this.NUD_ForceFullyEvolved = new System.Windows.Forms.NumericUpDown();
         this.CHK_GymE4Only = new System.Windows.Forms.CheckBox();
-        this.CHK_ForceFullyEvolved = new System.Windows.Forms.CheckBox();
         this.CHK_GymTrainers = new System.Windows.Forms.CheckBox();
         this.CHK_StoryMEvos = new System.Windows.Forms.CheckBox();
         this.CHK_RandomMegaForm = new System.Windows.Forms.CheckBox();
@@ -88,6 +87,8 @@ partial class TrainerRand
         this.CHK_NoPrematureEvos = new System.Windows.Forms.CheckBox();
         this.L_E4Unique = new System.Windows.Forms.Label();
         this.NUD_E4Unique = new System.Windows.Forms.NumericUpDown();
+        this.L_EvoMode = new System.Windows.Forms.Label();
+        this.CB_EvoMode = new System.Windows.Forms.ComboBox();
         this.GB_HeldItems = new System.Windows.Forms.GroupBox();
         this.L_HeldItemMode = new System.Windows.Forms.Label();
         this.CB_HeldItemMode = new System.Windows.Forms.ComboBox();
@@ -208,7 +209,7 @@ partial class TrainerRand
         // B_OK
         // 
         this.B_OK.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-        this.B_OK.Location = new System.Drawing.Point(478, 480);
+        this.B_OK.Location = new System.Drawing.Point(478, 504);
         this.B_OK.Name = "B_OK";
         this.B_OK.Size = new System.Drawing.Size(80, 26);
         this.B_OK.TabIndex = 14;
@@ -219,7 +220,7 @@ partial class TrainerRand
         // B_Cancel
         // 
         this.B_Cancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-        this.B_Cancel.Location = new System.Drawing.Point(564, 480);
+        this.B_Cancel.Location = new System.Drawing.Point(564, 504);
         this.B_Cancel.Name = "B_Cancel";
         this.B_Cancel.Size = new System.Drawing.Size(80, 26);
         this.B_Cancel.TabIndex = 15;
@@ -296,9 +297,7 @@ partial class TrainerRand
         // 
         this.GB_Tweak.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
                                                                      | System.Windows.Forms.AnchorStyles.Left)));
-        this.GB_Tweak.Controls.Add(this.NUD_ForceFullyEvolved);
         this.GB_Tweak.Controls.Add(this.CHK_GymE4Only);
-        this.GB_Tweak.Controls.Add(this.CHK_ForceFullyEvolved);
         this.GB_Tweak.Controls.Add(this.CHK_GymTrainers);
         this.GB_Tweak.Controls.Add(this.CHK_StoryMEvos);
         this.GB_Tweak.Controls.Add(this.CHK_RandomMegaForm);
@@ -319,19 +318,6 @@ partial class TrainerRand
         this.GB_Tweak.TabStop = false;
         this.GB_Tweak.Text = "Options";
         // 
-        // NUD_ForceFullyEvolved
-        // 
-        this.NUD_ForceFullyEvolved.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(168, 97);
-        this.NUD_ForceFullyEvolved.Name = "NUD_ForceFullyEvolved";
-        this.NUD_ForceFullyEvolved.Size = new System.Drawing.Size(43, 20);
-        this.NUD_ForceFullyEvolved.TabIndex = 334;
-        this.NUD_ForceFullyEvolved.Value = new decimal(new int[] {
-            50,
-            0,
-            0,
-            0});
-        // 
         // CHK_GymE4Only
         // 
         this.CHK_GymE4Only.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
@@ -343,17 +329,6 @@ partial class TrainerRand
         this.CHK_GymE4Only.TabIndex = 295;
         this.CHK_GymE4Only.Text = "Theme Gym/E4 Only";
         this.CHK_GymE4Only.UseVisualStyleBackColor = true;
-        // 
-        // CHK_ForceFullyEvolved
-        // 
-        this.CHK_ForceFullyEvolved.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.CHK_ForceFullyEvolved.AutoSize = true;
-        this.CHK_ForceFullyEvolved.Location = new System.Drawing.Point(9, 99);
-        this.CHK_ForceFullyEvolved.Name = "CHK_ForceFullyEvolved";
-        this.CHK_ForceFullyEvolved.Size = new System.Drawing.Size(160, 17);
-        this.CHK_ForceFullyEvolved.TabIndex = 333;
-        this.CHK_ForceFullyEvolved.Text = "Force Fully Evolved at Level";
-        this.CHK_ForceFullyEvolved.UseVisualStyleBackColor = true;
         // 
         // CHK_GymTrainers
         // 
@@ -738,6 +713,9 @@ partial class TrainerRand
         // 
         // GB_TeamRules
         // 
+        this.GB_TeamRules.Controls.Add(this.NUD_ForceFullyEvolved);
+        this.GB_TeamRules.Controls.Add(this.CB_EvoMode);
+        this.GB_TeamRules.Controls.Add(this.L_EvoMode);
         this.GB_TeamRules.Controls.Add(this.NUD_E4Unique);
         this.GB_TeamRules.Controls.Add(this.L_E4Unique);
         this.GB_TeamRules.Controls.Add(this.CHK_NoPrematureEvos);
@@ -754,7 +732,7 @@ partial class TrainerRand
         this.GB_TeamRules.Controls.Add(this.L_AddPKM);
         this.GB_TeamRules.Location = new System.Drawing.Point(308, 12);
         this.GB_TeamRules.Name = "GB_TeamRules";
-        this.GB_TeamRules.Size = new System.Drawing.Size(336, 180);
+        this.GB_TeamRules.Size = new System.Drawing.Size(336, 208);
         this.GB_TeamRules.TabIndex = 350;
         this.GB_TeamRules.TabStop = false;
         this.GB_TeamRules.Text = "Team Size && Quality Rules";
@@ -868,11 +846,49 @@ partial class TrainerRand
         // 
         // NUD_E4Unique
         // 
-        this.NUD_E4Unique.Location = new System.Drawing.Point(216, 150);
+        this.NUD_E4Unique.Location = new System.Drawing.Point(216, 148);
         this.NUD_E4Unique.Maximum = new decimal([6, 0, 0, 0]);
         this.NUD_E4Unique.Name = "NUD_E4Unique";
         this.NUD_E4Unique.Size = new System.Drawing.Size(44, 20);
         this.NUD_E4Unique.TabIndex = 8;
+        // 
+        // L_EvoMode
+        // 
+        this.L_EvoMode.AutoSize = true;
+        this.L_EvoMode.Location = new System.Drawing.Point(10, 179);
+        this.L_EvoMode.Name = "L_EvoMode";
+        this.L_EvoMode.Text = "Team Evo:";
+        // 
+        // CB_EvoMode
+        // 
+        this.CB_EvoMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_EvoMode.FormattingEnabled = true;
+        this.CB_EvoMode.Items.AddRange(new object[] {
+            "Unchanged",
+            "Evolve Legally (by Evo Level)",
+            "Fully Evolve Own Line at Lv"});
+        this.CB_EvoMode.Location = new System.Drawing.Point(76, 176);
+        this.CB_EvoMode.Name = "CB_EvoMode";
+        this.CB_EvoMode.Size = new System.Drawing.Size(198, 21);
+        this.CB_EvoMode.TabIndex = 9;
+        this.CB_EvoMode.SelectedIndexChanged += new System.EventHandler(this.CB_EvoMode_SelectedIndexChanged);
+        // 
+        // NUD_ForceFullyEvolved
+        // 
+        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(280, 176);
+        this.NUD_ForceFullyEvolved.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+        this.NUD_ForceFullyEvolved.Name = "NUD_ForceFullyEvolved";
+        this.NUD_ForceFullyEvolved.Size = new System.Drawing.Size(44, 20);
+        this.NUD_ForceFullyEvolved.TabIndex = 10;
+        this.NUD_ForceFullyEvolved.Value = new decimal(new int[] {
+            50,
+            0,
+            0,
+            0});
         // 
         // GB_HeldItems
         // 
@@ -884,9 +900,9 @@ partial class TrainerRand
         this.GB_HeldItems.Controls.Add(this.L_ItemTiers);
         this.GB_HeldItems.Controls.Add(this.CB_HeldItemMode);
         this.GB_HeldItems.Controls.Add(this.L_HeldItemMode);
-        this.GB_HeldItems.Location = new System.Drawing.Point(308, 198);
+        this.GB_HeldItems.Location = new System.Drawing.Point(308, 226);
         this.GB_HeldItems.Name = "GB_HeldItems";
-        this.GB_HeldItems.Size = new System.Drawing.Size(336, 134);
+        this.GB_HeldItems.Size = new System.Drawing.Size(336, 130);
         this.GB_HeldItems.TabIndex = 351;
         this.GB_HeldItems.TabStop = false;
         this.GB_HeldItems.Text = "Held Items";
@@ -977,9 +993,9 @@ partial class TrainerRand
         this.GB_Protection.Controls.Add(this.CHK_ProtSpecies);
         this.GB_Protection.Controls.Add(this.B_ConfigProtected);
         this.GB_Protection.Controls.Add(this.CHK_ProtectEnabled);
-        this.GB_Protection.Location = new System.Drawing.Point(308, 338);
+        this.GB_Protection.Location = new System.Drawing.Point(308, 362);
         this.GB_Protection.Name = "GB_Protection";
-        this.GB_Protection.Size = new System.Drawing.Size(336, 134);
+        this.GB_Protection.Size = new System.Drawing.Size(336, 130);
         this.GB_Protection.TabIndex = 352;
         this.GB_Protection.TabStop = false;
         this.GB_Protection.Text = "Edited / Locked Trainers Protection";
@@ -1069,7 +1085,7 @@ partial class TrainerRand
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(656, 516);
+        this.ClientSize = new System.Drawing.Size(656, 540);
         this.Controls.Add(this.GB_Protection);
         this.Controls.Add(this.GB_HeldItems);
         this.Controls.Add(this.GB_TeamRules);
@@ -1104,8 +1120,8 @@ partial class TrainerRand
         this.Controls.Add(this.NUD_Damage);
         this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
         this.MaximizeBox = false;
-        this.MaximumSize = new System.Drawing.Size(672, 555);
-        this.MinimumSize = new System.Drawing.Size(672, 555);
+        this.MaximumSize = new System.Drawing.Size(672, 579);
+        this.MinimumSize = new System.Drawing.Size(672, 579);
         this.Name = "TrainerRand";
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
         this.Text = "Trainer Battle Randomizer";
@@ -1174,7 +1190,6 @@ partial class TrainerRand
     private System.Windows.Forms.CheckBox CHK_GymE4Only;
     private System.Windows.Forms.CheckBox CHK_NoFixedDamage;
     private System.Windows.Forms.NumericUpDown NUD_ForceFullyEvolved;
-    private System.Windows.Forms.CheckBox CHK_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_ForceHighPower;
     private System.Windows.Forms.NumericUpDown NUD_ForceHighPower;
     private System.Windows.Forms.Label L_MinPKM;
@@ -1197,6 +1212,8 @@ partial class TrainerRand
     private System.Windows.Forms.CheckBox CHK_NoPrematureEvos;
     private System.Windows.Forms.Label L_E4Unique;
     private System.Windows.Forms.NumericUpDown NUD_E4Unique;
+    private System.Windows.Forms.Label L_EvoMode;
+    private System.Windows.Forms.ComboBox CB_EvoMode;
     private System.Windows.Forms.GroupBox GB_HeldItems;
     private System.Windows.Forms.Label L_HeldItemMode;
     private System.Windows.Forms.ComboBox CB_HeldItemMode;

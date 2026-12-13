@@ -22,6 +22,13 @@ public enum TrainerHeldItemMode
     Sensible,
 }
 
+public enum TrainerEvolutionMode
+{
+    Unchanged = 0,
+    EvolveLegally = 1,
+    FullyEvolveOwnLineAtLevel = 2,
+}
+
 public sealed class TrainerProtectionOptions
 {
     public bool Enabled { get; set; } = true;
@@ -82,6 +89,8 @@ public sealed class TrainerTeamRulesOptions
     public bool DiverseTypes { get; set; }
     public int EliteFourUniqueCount { get; set; }
     public bool NoPrematureEvolutions { get; set; }
+    public TrainerEvolutionMode EvolutionMode { get; set; } = TrainerEvolutionMode.Unchanged;
+    public int ForceFullyEvolvedLevel { get; set; } = 50;
 
     public int GetAdditionalCount(TrainerTier tier) => Math.Clamp(tier switch
     {
@@ -257,17 +266,23 @@ public sealed class TrainerEvolutionValidator
         4, 9, 10, 11, 12, 13, 14, 23, 24, 28, 30, 31, 32, 33, 34,
     ];
 
+    private sealed record EvolutionEdge(int TargetSpecies, int TargetForm, int Method, int LevelThreshold, int EstimatedLevel);
+
     private readonly GameConfig config;
     private readonly int maxSpecies;
     private readonly bool[] hasEvolutionsFrom;
     private readonly int[] minLegalLevel;
+    private readonly List<EvolutionEdge>[] forwardEdges;
 
     public TrainerEvolutionValidator(GameConfig config)
     {
         this.config = config ?? throw new ArgumentNullException(nameof(config));
         maxSpecies = config.MaxSpeciesID;
+        int evosLen = config.Evolutions?.Length ?? (maxSpecies + 1);
+        int tableSize = Math.Max(maxSpecies + 1, evosLen);
         hasEvolutionsFrom = new bool[maxSpecies + 1];
         minLegalLevel = new int[maxSpecies + 1];
+        forwardEdges = new List<EvolutionEdge>[tableSize];
         Array.Fill(minLegalLevel, 1);
 
         BuildEvolutionFloorTable();
@@ -340,6 +355,131 @@ public sealed class TrainerEvolutionValidator
                 }
             }
         }
+
+        // Build forward evolution edges for all base and alt-form entries.
+        for (int idx = 1; idx < evos.Length && idx < forwardEdges.Length; idx++)
+        {
+            var list = evos[idx]?.PossibleEvolutions;
+            if (list == null)
+                continue;
+
+            var edges = new List<EvolutionEdge>();
+            foreach (var evo in list)
+            {
+                if (evo.Method == 0 || evo.Species <= 0 || evo.Species > maxSpecies)
+                    continue;
+                if (evo.Method == 15) // Skip Shedinja bonus slot
+                    continue;
+
+                int rawLvl = EstimateEvolutionLevel(evo);
+                int estimatedLvl;
+                if (rawLvl > 0)
+                {
+                    estimatedLvl = rawLvl;
+                }
+                else if (evo.Method == 21) // Level Up with Move
+                {
+                    estimatedLvl = FindMoveLearnLevel(idx, evo.Argument);
+                }
+                else
+                {
+                    int targetIdx = config.Personal != null && evo.Form > 0
+                        ? config.Personal.GetFormIndex(evo.Species, evo.Form)
+                        : evo.Species;
+                    bool targetCanEvolve = targetIdx > 0 && targetIdx < evos.Length &&
+                        (evos[targetIdx]?.PossibleEvolutions?.Any(e => e.Method != 0 && e.Method != 15 && e.Species > 0) == true);
+                    estimatedLvl = (targetCanEvolve || HasEvolutions(evo.Species)) ? 20 : 35;
+                }
+
+                edges.Add(new EvolutionEdge(evo.Species, evo.Form, evo.Method, rawLvl, estimatedLvl));
+            }
+
+            if (edges.Count > 0)
+                forwardEdges[idx] = edges;
+        }
+    }
+
+    private int FindMoveLearnLevel(int entryIndex, int moveId)
+    {
+        var learnsets = config.Learnsets;
+        if (learnsets == null || moveId <= 0 || entryIndex <= 0 || entryIndex >= learnsets.Length)
+            return 35;
+
+        var ls = learnsets[entryIndex];
+        if (ls?.Moves == null || ls.Levels == null)
+            return 35;
+
+        for (int i = 0; i < ls.Moves.Length && i < ls.Levels.Length; i++)
+        {
+            if (ls.Moves[i] == moveId && ls.Levels[i] > 1)
+                return ls.Levels[i];
+        }
+        return 35;
+    }
+
+    /// <summary>
+    /// Evolves a team Pokémon along its own legal evolution chain based on level and mode,
+    /// without swapping it to an unrelated species.
+    /// </summary>
+    public (int Species, int Form) EvolveTeamPokemon(
+        int species,
+        int form,
+        int level,
+        TrainerEvolutionMode mode,
+        int forceLevel,
+        Random rng)
+    {
+        if (mode == TrainerEvolutionMode.Unchanged || species <= 0 || species > maxSpecies)
+            return (species, form);
+
+        if (mode == TrainerEvolutionMode.FullyEvolveOwnLineAtLevel && level < forceLevel)
+            return (species, form);
+
+        int curSpecies = species;
+        int curForm = form;
+        var visited = new HashSet<(int, int)> { (curSpecies, curForm) };
+
+        for (int hop = 0; hop < 4; hop++)
+        {
+            int entryIdx = config.Personal != null
+                ? config.Personal.GetFormIndex(curSpecies, curForm)
+                : curSpecies;
+            if (entryIdx <= 0 || entryIdx >= forwardEdges.Length)
+                entryIdx = curSpecies;
+
+            var edges = (entryIdx > 0 && entryIdx < forwardEdges.Length ? forwardEdges[entryIdx] : null)
+                ?? (curSpecies > 0 && curSpecies < forwardEdges.Length ? forwardEdges[curSpecies] : null);
+            if (edges == null || edges.Count == 0)
+                break;
+
+            List<EvolutionEdge> candidates = mode == TrainerEvolutionMode.EvolveLegally
+                ? edges.Where(e => e.EstimatedLevel <= level && e.TargetSpecies != curSpecies).ToList()
+                : edges.Where(e => e.TargetSpecies != curSpecies).ToList();
+
+            if (candidates.Count == 0)
+                break;
+
+            var chosen = candidates[rng.Next(candidates.Count)];
+            int nextSpecies = chosen.TargetSpecies;
+            int nextForm = chosen.TargetForm >= 0 ? chosen.TargetForm : curForm;
+            if (config.Personal != null && nextSpecies > 0 && nextSpecies < config.Personal.Table.Length)
+            {
+                if (nextForm < 0 || nextForm >= config.Personal[nextSpecies].FormeCount)
+                    nextForm = 0;
+            }
+            else if (nextForm < 0)
+            {
+                nextForm = 0;
+            }
+
+            if (!visited.Add((nextSpecies, nextForm)))
+                break;
+
+            curSpecies = nextSpecies;
+            curForm = nextForm;
+        }
+
+        return (curSpecies, curForm);
     }
 
     private int EstimateEvolutionLevel(EvolutionMethod evo)

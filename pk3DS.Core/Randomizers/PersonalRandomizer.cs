@@ -31,6 +31,10 @@ public class PersonalRandomizer : IRandomizer
 
     public bool ModifyAbilities = true;
     public bool AllowWonderGuard = true;
+    public bool PreserveShedinjaWonderGuard = true;
+    public bool EnsureTwoAbilities = true;
+    public bool AbilitiesFollowEvolutions = true;
+    public HashSet<int> CustomBannedAbilities { get; set; }
 
     public bool ModifyStats = true;
     public bool ShuffleStats = true;
@@ -45,8 +49,14 @@ public class PersonalRandomizer : IRandomizer
     //public bool Advanced { get; set; } = false;
     public bool TMInheritance { get; set; }
     public bool ModifyLearnsetSmartly { get; set; }
+    public bool SmartTMCompatPreferSameType { get; set; } = true;
+    public bool SmartTMCompatLevelUpSanity { get; set; } = true;
+    public bool SmartTMCompatFollowEvos { get; set; } = true;
 
     public ushort[] MoveIDsTMs { private get; set; }
+    public ushort[] MoveIDsHMs { private get; set; }
+    public ushort[] MoveIDsTypeTutors { private get; set; }
+    public ushort[] MoveIDsSpecialTutors { private get; set; }
     public Move[] Moves => Game.Moves;
     public EvolutionSet[] Evos => Game.Evolutions;
 
@@ -70,76 +80,262 @@ public class PersonalRandomizer : IRandomizer
 
     public void Execute()
     {
+        PrepareAbilityPool();
         for (var i = 1; i < Table.Length; i++)
             Randomize(Table[i], i);
 
-        if (TMInheritance)
-            PropagateTMs(Table, Evos);
+        if (ModifyAbilities && AbilitiesFollowEvolutions)
+            PropagateAbilitiesUpEvolutions(Table, Evos);
+
+        if ((SmartTMCompatFollowEvos || TMInheritance) && (ModifyLearnsetTM || ModifyLearnsetHM || ModifyLearnsetTypeTutors || ModifyLearnsetMoveTutors))
+            PropagateMoveCompatUpEvolutions(Table, Evos);
     }
 
-    private void PropagateTMs(PersonalInfo[] table, EvolutionSet[] evos)
+    private void PrepareAbilityPool()
     {
-        int specCount = Game.MaxSpeciesID;
-        var HandledIndexes = new HashSet<int>();
+        const int WonderGuard = 25;
+        int maxAbil = Game.Info.MaxAbilityID;
+        var banned = CustomBannedAbilities != null
+            ? new HashSet<int>(CustomBannedAbilities)
+            : new HashSet<int>(BannedAbilities);
+        if (!AllowWonderGuard)
+            banned.Add(WonderGuard);
 
-        for (int species = 1; species <= specCount; species++)
+        var pool = new List<int>(maxAbil);
+        for (int id = 1; id <= maxAbil; id++)
         {
-            var entry = table[species];
-            PropagateDown(entry, species, 0);
-            for (int form = 0; form < entry.FormeCount; form++)
-                PropagateDown(entry, species, form);
+            if (!banned.Contains(id))
+                pool.Add(id);
         }
 
-        void PropagateDown(PersonalInfo pi, int species, int form)
+        if (pool.Count == 0)
         {
-            int index = pi.FormeIndex(species, form);
-            if (index == species && form != 0)
-                return;
-
-            if (index >= evos.Length)
-                index = species;
-            PropagateDownIndex(pi, index);
+            for (int id = 1; id <= maxAbil; id++)
+                pool.Add(id);
         }
+        allowedAbilityPool = pool;
+    }
 
-        void PropagateDownIndex(PersonalInfo pi, int index)
+    private List<int> allowedAbilityPool = [];
+
+    private bool[] BuildHasPreEvolutionMap(PersonalInfo[] table, EvolutionSet[] evos)
+    {
+        var hasPreEvo = new bool[table.Length];
+        if (evos == null)
+            return hasPreEvo;
+
+        for (int s = 1; s < table.Length && s < evos.Length; s++)
         {
-            if (HandledIndexes.Contains(index))
-                return;
-
-            var evoList = evos[index];
-            foreach (var evo in evoList.PossibleEvolutions.Where(z => z.Species != 0))
+            var list = evos[s]?.PossibleEvolutions;
+            if (list == null)
+                continue;
+            foreach (var evo in list)
             {
-                var espec = evo.Species;
-                var eform = evo.Form;
-                var evoIndex = table[espec].FormeIndex(espec, eform);
-                if (evoIndex >= table.Length)
+                if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
                     continue;
-
-                if (!HandledIndexes.Contains(evoIndex))
-                    table[evoIndex].TMHM = pi.TMHM;
-                else // pre-evolution encountered! take the higher evolution's TM's since they have been propagated up already...
-                    pi.TMHM = table[evoIndex].TMHM;
-
-                HandledIndexes.Add(evoIndex);
-                PropagateDownIndex(pi, evoIndex); // recurse for the rest of the evo chain
+                int form = evo.Form >= 0 ? evo.Form : 0;
+                int evoIdx = table[evo.Species].FormeIndex(evo.Species, form);
+                if (evoIdx <= 0 || evoIdx >= table.Length)
+                    evoIdx = evo.Species;
+                if (evoIdx != s)
+                    hasPreEvo[evoIdx] = true;
             }
         }
+        return hasPreEvo;
+    }
+
+    private void PropagateAbilitiesUpEvolutions(PersonalInfo[] table, EvolutionSet[] evos)
+    {
+        if (evos == null || evos.Length == 0)
+            return;
+
+        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos);
+        var visited = new HashSet<int>();
+
+        void Traverse(int fromIdx)
+        {
+            if (!visited.Add(fromIdx) || fromIdx <= 0 || fromIdx >= evos.Length || fromIdx >= table.Length)
+                return;
+
+            var list = evos[fromIdx]?.PossibleEvolutions;
+            if (list == null)
+                return;
+
+            var srcAbils = table[fromIdx].Abilities;
+            foreach (var evo in list)
+            {
+                if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
+                    continue;
+
+                int targetForm = evo.Form >= 0 ? evo.Form : 0;
+                int evoIdx = table[evo.Species].FormeIndex(evo.Species, targetForm);
+                if (evoIdx <= 0 || evoIdx >= table.Length)
+                    evoIdx = evo.Species;
+
+                if (PreserveShedinjaWonderGuard && table[evoIdx].Abilities.Contains(AbilityFilterCatalog.WonderGuardId))
+                    continue;
+
+                table[evoIdx].Abilities = (int[])srcAbils.Clone();
+                Traverse(evoIdx);
+            }
+        }
+
+        for (int i = 1; i < table.Length && i < evos.Length; i++)
+        {
+            if (!hasPreEvo[i])
+                Traverse(i);
+        }
+    }
+
+    private void PropagateMoveCompatUpEvolutions(PersonalInfo[] table, EvolutionSet[] evos)
+    {
+        if (evos == null || evos.Length == 0)
+            return;
+
+        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos);
+        var visited = new HashSet<int>();
+
+        void Traverse(int fromIdx)
+        {
+            if (!visited.Add(fromIdx) || fromIdx <= 0 || fromIdx >= evos.Length || fromIdx >= table.Length)
+                return;
+
+            var list = evos[fromIdx]?.PossibleEvolutions;
+            if (list == null)
+                return;
+
+            var fromPi = table[fromIdx];
+            foreach (var evo in list)
+            {
+                if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
+                    continue;
+
+                int targetForm = evo.Form >= 0 ? evo.Form : 0;
+                int evoIdx = table[evo.Species].FormeIndex(evo.Species, targetForm);
+                if (evoIdx <= 0 || evoIdx >= table.Length)
+                    evoIdx = evo.Species;
+
+                var toPi = table[evoIdx];
+                if (TMInheritance && !SmartTMCompatFollowEvos)
+                {
+                    toPi.TMHM = (bool[])fromPi.TMHM.Clone();
+                }
+                else
+                {
+                    InheritCompatibilityUpwards(fromPi, toPi, evoIdx);
+                }
+
+                Traverse(evoIdx);
+            }
+        }
+
+        for (int i = 1; i < table.Length && i < evos.Length; i++)
+        {
+            if (!hasPreEvo[i])
+                Traverse(i);
+        }
+    }
+
+    private void InheritCompatibilityUpwards(PersonalInfo fromPi, PersonalInfo toPi, int toIdx)
+    {
+        HashSet<int> toLearnset = SmartTMCompatLevelUpSanity ? GetLearnsetMovesSet(toIdx) : null;
+
+        if (ModifyLearnsetTM || ModifyLearnsetHM)
+        {
+            var fromTm = fromPi.TMHM;
+            var toTm = toPi.TMHM;
+            for (int j = 0; j < toTm.Length && j < fromTm.Length; j++)
+            {
+                bool isTm = j < tmcount;
+                if ((isTm && !ModifyLearnsetTM) || (!isTm && !ModifyLearnsetHM))
+                    continue;
+
+                int moveId = isTm
+                    ? (MoveIDsTMs != null && j < MoveIDsTMs.Length ? MoveIDsTMs[j] : 0)
+                    : (MoveIDsHMs != null && (j - tmcount) < MoveIDsHMs.Length ? MoveIDsHMs[j - tmcount] : 0);
+
+                if (fromTm[j] || (toLearnset != null && moveId > 0 && toLearnset.Contains(moveId)))
+                {
+                    toTm[j] = true;
+                }
+                else if (SmartTMCompatPreferSameType && ShouldInheritForNewType(fromPi, toPi, moveId, out bool learned))
+                {
+                    toTm[j] = learned;
+                }
+            }
+            toPi.TMHM = toTm;
+        }
+
+        if (ModifyLearnsetTypeTutors)
+        {
+            var fromTt = fromPi.TypeTutors;
+            var toTt = toPi.TypeTutors;
+            for (int j = 0; j < toTt.Length && j < fromTt.Length; j++)
+            {
+                int moveId = MoveIDsTypeTutors != null && j < MoveIDsTypeTutors.Length ? MoveIDsTypeTutors[j] : 0;
+                if (fromTt[j] || (toLearnset != null && moveId > 0 && toLearnset.Contains(moveId)))
+                    toTt[j] = true;
+            }
+            toPi.TypeTutors = toTt;
+        }
+
+        if (ModifyLearnsetMoveTutors)
+        {
+            var fromSt = fromPi.SpecialTutors;
+            var toSt = toPi.SpecialTutors;
+            int flatIdx = 0;
+            for (int g = 0; g < toSt.Length && g < fromSt.Length; g++)
+            {
+                for (int b = 0; b < toSt[g].Length && b < fromSt[g].Length; b++)
+                {
+                    int moveId = MoveIDsSpecialTutors != null && flatIdx < MoveIDsSpecialTutors.Length
+                        ? MoveIDsSpecialTutors[flatIdx]
+                        : 0;
+                    flatIdx++;
+
+                    if (fromSt[g][b] || (toLearnset != null && moveId > 0 && toLearnset.Contains(moveId)))
+                    {
+                        toSt[g][b] = true;
+                    }
+                    else if (SmartTMCompatPreferSameType && ShouldInheritForNewType(fromPi, toPi, moveId, out bool learned))
+                    {
+                        toSt[g][b] = learned;
+                    }
+                }
+            }
+            toPi.SpecialTutors = toSt;
+        }
+    }
+
+    private bool ShouldInheritForNewType(PersonalInfo fromPi, PersonalInfo toPi, int moveId, out bool learned)
+    {
+        if (moveId <= 0 || Moves == null || moveId >= Moves.Length)
+        {
+            learned = false;
+            return false;
+        }
+
+        int mvType = Moves[moveId].Type;
+        bool isNewType = (toPi.Types[0] == mvType && !fromPi.Types.Contains(mvType))
+                      || (toPi.Types[1] == mvType && !fromPi.Types.Contains(mvType));
+        learned = rnd.Next(0, 100) < (isNewType ? 90 : 10);
+        return true;
     }
 
     public void Randomize(PersonalInfo z, int index)
     {
-        // Fiddle with Learnsets
+        // Randomize Types BEFORE TM/Tutor compatibility so smart type matching uses the final types.
+        if (ModifyTypes)
+            RandomizeTypes(z);
+
+        HashSet<int> learnsetMoves = SmartTMCompatLevelUpSanity ? GetLearnsetMovesSet(index) : null;
+
         if (ModifyLearnsetTM || ModifyLearnsetHM)
-        {
-            if (!ModifyLearnsetSmartly)
-                RandomizeTMHMSimple(z);
-            else
-                RandomizeTMHMAdvanced(z);
-        }
+            RandomizeTMHM(z, learnsetMoves);
         if (ModifyLearnsetTypeTutors)
-            RandomizeTypeTutors(z, index);
+            RandomizeTypeTutors(z, index, learnsetMoves);
         if (ModifyLearnsetMoveTutors)
-            RandomizeSpecialTutors(z);
+            RandomizeSpecialTutors(z, learnsetMoves);
         if (ModifyStats)
             RandomizeStats(z);
         if (ShuffleStats)
@@ -150,86 +346,93 @@ public class PersonalRandomizer : IRandomizer
             RandomizeEggGroups(z);
         if (ModifyHeldItems)
             RandomizeHeldItems(z);
-        if (ModifyTypes)
-            RandomizeTypes(z);
         if (ModifyCatchRate)
             z.CatchRate = rnd.Next(3, 251); // Random Catch Rate between 3 and 250.
     }
 
-    private void RandomizeTMHMAdvanced(PersonalInfo z)
+    private HashSet<int> GetLearnsetMovesSet(int index)
+    {
+        var learnsets = Game?.Learnsets;
+        if (learnsets == null || index <= 0 || index >= learnsets.Length)
+            return null;
+
+        var ls = learnsets[index];
+        return ls?.Moves != null ? new HashSet<int>(ls.Moves.Where(m => m > 0)) : null;
+    }
+
+    private bool ShouldLearnMove(PersonalInfo z, int moveId, HashSet<int> learnsetMoves, int fallbackPercent, bool isSpecialTypeTutor = false)
+    {
+        if (SmartTMCompatLevelUpSanity && learnsetMoves != null && moveId > 0 && learnsetMoves.Contains(moveId))
+            return true;
+
+        if (!SmartTMCompatPreferSameType || moveId <= 0 || Moves == null || moveId >= Moves.Length)
+            return rnd.Next(0, 100) < fallbackPercent;
+
+        int mvType = Moves[moveId].Type;
+        bool sameType = z.Types[0] == mvType || z.Types[1] == mvType;
+        int prob = isSpecialTypeTutor
+            ? (sameType ? 60 : 5)
+            : (sameType ? 90 : (mvType == 0 ? 50 : 25));
+
+        return rnd.Next(0, 100) < prob;
+    }
+
+    private void RandomizeTMHM(PersonalInfo z, HashSet<int> learnsetMoves)
     {
         var tms = z.TMHM;
-        //var types = z.Types;
-
-        bool CanLearn(Move _)
-        {
-            //var type = m.Type;
-            //bool typeMatch = types.Any(t => t == type);
-            // todo: how do I learn move?
-            return rnd.Next(0, 100) < LearnTMPercent;
-        }
 
         if (ModifyLearnsetTM)
         {
-            for (int j = 0; j < tmcount; j++)
+            for (int j = 0; j < tmcount && j < tms.Length; j++)
             {
-                var moveID = MoveIDsTMs[j];
-                var move = Moves[moveID];
-                tms[j] = CanLearn(move);
+                int moveId = MoveIDsTMs != null && j < MoveIDsTMs.Length ? MoveIDsTMs[j] : 0;
+                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTMPercent);
             }
         }
+
         if (ModifyLearnsetHM)
         {
             for (int j = tmcount; j < tms.Length; j++)
             {
-                var moveID = MoveIDsTMs[j];
-                var move = Moves[moveID];
-                tms[j] = CanLearn(move);
+                int hmIdx = j - tmcount;
+                int moveId = MoveIDsHMs != null && hmIdx < MoveIDsHMs.Length ? MoveIDsHMs[hmIdx] : 0;
+                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTMPercent);
             }
         }
 
         z.TMHM = tms;
     }
 
-    private void RandomizeTMHMSimple(PersonalInfo z)
-    {
-        var tms = z.TMHM;
-
-        if (ModifyLearnsetTM)
-        {
-            for (int j = 0; j < tmcount; j++)
-                tms[j] = rnd.Next(0, 100) < LearnTMPercent;
-        }
-
-        if (ModifyLearnsetHM)
-        {
-            for (int j = tmcount; j < tms.Length; j++)
-                tms[j] = rnd.Next(0, 100) < LearnTMPercent;
-        }
-
-        z.TMHM = tms;
-    }
-
-    private void RandomizeTypeTutors(PersonalInfo z, int index)
+    private void RandomizeTypeTutors(PersonalInfo z, int index, HashSet<int> learnsetMoves)
     {
         var t = z.TypeTutors;
         for (int i = 0; i < t.Length; i++)
-            t[i] = rnd.Next(0, 100) < LearnTypeTutorPercent;
+        {
+            int moveId = MoveIDsTypeTutors != null && i < MoveIDsTypeTutors.Length ? MoveIDsTypeTutors[i] : 0;
+            t[i] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTypeTutorPercent, isSpecialTypeTutor: true);
+        }
 
         // Make sure Rayquaza can learn Dragon Ascent.
-        if (!Game.XY && index is 384 or 814)
+        if (!Game.XY && index is 384 or 814 && t.Length > 7)
             t[7] = true;
 
         z.TypeTutors = t;
     }
 
-    private void RandomizeSpecialTutors(PersonalInfo z)
+    private void RandomizeSpecialTutors(PersonalInfo z, HashSet<int> learnsetMoves)
     {
         var tutors = z.SpecialTutors;
+        int flatIdx = 0;
         foreach (bool[] tutor in tutors)
         {
             for (int i = 0; i < tutor.Length; i++)
-                tutor[i] = rnd.Next(0, 100) < LearnMoveTutorPercent;
+            {
+                int moveId = MoveIDsSpecialTutors != null && flatIdx < MoveIDsSpecialTutors.Length
+                    ? MoveIDsSpecialTutors[flatIdx]
+                    : 0;
+                tutor[i] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnMoveTutorPercent);
+                flatIdx++;
+            }
         }
 
         z.SpecialTutors = tutors;
@@ -237,9 +440,30 @@ public class PersonalRandomizer : IRandomizer
 
     private void RandomizeAbilities(PersonalInfo z)
     {
+        if (allowedAbilityPool.Count == 0)
+            PrepareAbilityPool();
+
         var abils = z.Abilities;
-        for (int i = 0; i < abils.Length; i++)
-            abils[i] = GetRandomAbility();
+        if (PreserveShedinjaWonderGuard && abils.Contains(AbilityFilterCatalog.WonderGuardId))
+            return;
+
+        int a1 = GetRandomAbility();
+        int a2 = (EnsureTwoAbilities || rnd.Next(0, 2) == 0)
+            ? GetRandomAbility(a1)
+            : a1;
+        int a3 = GetRandomAbility(a1, a2);
+
+        if (abils.Length >= 3)
+        {
+            abils[0] = a1;
+            abils[1] = a2;
+            abils[2] = a3;
+        }
+        else
+        {
+            for (int i = 0; i < abils.Length; i++)
+                abils[i] = i == 0 ? a1 : (i == 1 ? a2 : a3);
+        }
         z.Abilities = abils;
     }
 
@@ -300,12 +524,17 @@ public class PersonalRandomizer : IRandomizer
     private int GetRandomHeldItem() => Game.Info.HeldItems[rnd.Next(1, Game.Info.HeldItems.Length)];
     private readonly IReadOnlyList<int> BannedAbilities = [];
 
-    private int GetRandomAbility()
+    private int GetRandomAbility(int exclude1 = -1, int exclude2 = -1)
     {
-        const int WonderGuard = 25;
-        int newabil;
-        do newabil = rnd.Next(1, Game.Info.MaxAbilityID + 1);
-        while ((newabil == WonderGuard && !AllowWonderGuard) || BannedAbilities.Contains(newabil));
-        return newabil;
+        if (allowedAbilityPool.Count == 0)
+            return 1;
+
+        var candidates = allowedAbilityPool.Where(id => id != exclude1 && id != exclude2).ToList();
+        if (candidates.Count == 0 && exclude1 > 0)
+            candidates = allowedAbilityPool.Where(id => id != exclude1).ToList();
+        if (candidates.Count == 0)
+            candidates = allowedAbilityPool;
+
+        return candidates[rnd.Next(candidates.Count)];
     }
 }

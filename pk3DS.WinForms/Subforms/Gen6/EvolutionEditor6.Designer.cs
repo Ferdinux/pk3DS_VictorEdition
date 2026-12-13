@@ -69,7 +69,16 @@ partial class EvolutionEditor6
         this.CHK_BST = new System.Windows.Forms.CheckBox();
         this.CHK_Type = new System.Windows.Forms.CheckBox();
         this.CHK_Exp = new System.Windows.Forms.CheckBox();
-        this.B_Trade = new System.Windows.Forms.Button();
+        this.GB_EvoTweaks = new System.Windows.Forms.GroupBox();
+        this.CHK_ImpossibleEvos = new System.Windows.Forms.CheckBox();
+        this.CHK_FixMoveEvos = new System.Windows.Forms.CheckBox();
+        this.CHK_CapEvoLevels = new System.Windows.Forms.CheckBox();
+        this.NUD_MaxEvoLevel = new System.Windows.Forms.NumericUpDown();
+        this.CHK_LowerFriendship = new System.Windows.Forms.CheckBox();
+        this.CHK_FixInkay = new System.Windows.Forms.CheckBox();
+        this.CHK_FixPartyEvos = new System.Windows.Forms.CheckBox();
+        this.CHK_RemoveDayNight = new System.Windows.Forms.CheckBox();
+        this.B_ApplyTweaks = new System.Windows.Forms.Button();
         this.CB_P8 = new System.Windows.Forms.ComboBox();
         this.CB_P7 = new System.Windows.Forms.ComboBox();
         this.CB_P6 = new System.Windows.Forms.ComboBox();
@@ -90,6 +99,8 @@ partial class EvolutionEditor6
         ((System.ComponentModel.ISupportInitialize)(this.PB_8)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.PB_7)).BeginInit();
         this.GB_Randomizer.SuspendLayout();
+        this.GB_EvoTweaks.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_MaxEvoLevel)).BeginInit();
         this.SuspendLayout();
         // 
         // CB_Species
@@ -514,15 +525,122 @@ partial class EvolutionEditor6
         this.CHK_Exp.Text = "Share the same EXP Growth as Evolution";
         this.CHK_Exp.UseVisualStyleBackColor = true;
         // 
-        // B_Trade
+        // GB_EvoTweaks
         // 
-        this.B_Trade.Location = new System.Drawing.Point(244, 11);
-        this.B_Trade.Name = "B_Trade";
-        this.B_Trade.Size = new System.Drawing.Size(143, 23);
-        this.B_Trade.TabIndex = 116;
-        this.B_Trade.Text = "Remove Trade Evolutions";
-        this.B_Trade.UseVisualStyleBackColor = true;
-        this.B_Trade.Click += new System.EventHandler(this.B_Trade_Click);
+        this.GB_EvoTweaks.Controls.Add(this.B_ApplyTweaks);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_RemoveDayNight);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_FixPartyEvos);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_FixInkay);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_LowerFriendship);
+        this.GB_EvoTweaks.Controls.Add(this.NUD_MaxEvoLevel);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_CapEvoLevels);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_FixMoveEvos);
+        this.GB_EvoTweaks.Controls.Add(this.CHK_ImpossibleEvos);
+        this.GB_EvoTweaks.Location = new System.Drawing.Point(398, 12);
+        this.GB_EvoTweaks.Name = "GB_EvoTweaks";
+        this.GB_EvoTweaks.Size = new System.Drawing.Size(258, 250);
+        this.GB_EvoTweaks.TabIndex = 118;
+        this.GB_EvoTweaks.TabStop = false;
+        this.GB_EvoTweaks.Text = "Evolution Tweaks";
+        // 
+        // CHK_ImpossibleEvos
+        // 
+        this.CHK_ImpossibleEvos.AutoSize = true;
+        this.CHK_ImpossibleEvos.Checked = true;
+        this.CHK_ImpossibleEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_ImpossibleEvos.Location = new System.Drawing.Point(10, 22);
+        this.CHK_ImpossibleEvos.Name = "CHK_ImpossibleEvos";
+        this.CHK_ImpossibleEvos.TabIndex = 0;
+        this.CHK_ImpossibleEvos.Text = "Remove Impossible Evolutions";
+        this.CHK_ImpossibleEvos.UseVisualStyleBackColor = true;
+        this.CHK_ImpossibleEvos.CheckedChanged += new System.EventHandler(this.CHK_EvoTweaks_Changed);
+        // 
+        // CHK_FixMoveEvos
+        // 
+        this.CHK_FixMoveEvos.AutoSize = true;
+        this.CHK_FixMoveEvos.Checked = true;
+        this.CHK_FixMoveEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_FixMoveEvos.Location = new System.Drawing.Point(24, 44);
+        this.CHK_FixMoveEvos.Name = "CHK_FixMoveEvos";
+        this.CHK_FixMoveEvos.TabIndex = 1;
+        this.CHK_FixMoveEvos.Text = "Also Fix Move-Based Evos";
+        this.CHK_FixMoveEvos.UseVisualStyleBackColor = true;
+        // 
+        // CHK_CapEvoLevels
+        // 
+        this.CHK_CapEvoLevels.AutoSize = true;
+        this.CHK_CapEvoLevels.Checked = true;
+        this.CHK_CapEvoLevels.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_CapEvoLevels.Location = new System.Drawing.Point(10, 68);
+        this.CHK_CapEvoLevels.Name = "CHK_CapEvoLevels";
+        this.CHK_CapEvoLevels.TabIndex = 2;
+        this.CHK_CapEvoLevels.Text = "Cap Evo Levels at:";
+        this.CHK_CapEvoLevels.UseVisualStyleBackColor = true;
+        this.CHK_CapEvoLevels.CheckedChanged += new System.EventHandler(this.CHK_EvoTweaks_Changed);
+        // 
+        // NUD_MaxEvoLevel
+        // 
+        this.NUD_MaxEvoLevel.Location = new System.Drawing.Point(194, 66);
+        this.NUD_MaxEvoLevel.Maximum = new decimal(new int[] { 100, 0, 0, 0 });
+        this.NUD_MaxEvoLevel.Minimum = new decimal(new int[] { 10, 0, 0, 0 });
+        this.NUD_MaxEvoLevel.Name = "NUD_MaxEvoLevel";
+        this.NUD_MaxEvoLevel.Size = new System.Drawing.Size(50, 20);
+        this.NUD_MaxEvoLevel.TabIndex = 3;
+        this.NUD_MaxEvoLevel.Value = new decimal(new int[] { 40, 0, 0, 0 });
+        // 
+        // CHK_LowerFriendship
+        // 
+        this.CHK_LowerFriendship.AutoSize = true;
+        this.CHK_LowerFriendship.Checked = true;
+        this.CHK_LowerFriendship.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_LowerFriendship.Location = new System.Drawing.Point(10, 94);
+        this.CHK_LowerFriendship.Name = "CHK_LowerFriendship";
+        this.CHK_LowerFriendship.TabIndex = 4;
+        this.CHK_LowerFriendship.Text = "Lower Friendship (220 -> 160)";
+        this.CHK_LowerFriendship.UseVisualStyleBackColor = true;
+        // 
+        // CHK_FixInkay
+        // 
+        this.CHK_FixInkay.AutoSize = true;
+        this.CHK_FixInkay.Checked = true;
+        this.CHK_FixInkay.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_FixInkay.Location = new System.Drawing.Point(10, 118);
+        this.CHK_FixInkay.Name = "CHK_FixInkay";
+        this.CHK_FixInkay.TabIndex = 5;
+        this.CHK_FixInkay.Text = "Fix Inkay (No Upside-Down)";
+        this.CHK_FixInkay.UseVisualStyleBackColor = true;
+        // 
+        // CHK_FixPartyEvos
+        // 
+        this.CHK_FixPartyEvos.AutoSize = true;
+        this.CHK_FixPartyEvos.Checked = true;
+        this.CHK_FixPartyEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_FixPartyEvos.Location = new System.Drawing.Point(10, 142);
+        this.CHK_FixPartyEvos.Name = "CHK_FixPartyEvos";
+        this.CHK_FixPartyEvos.TabIndex = 6;
+        this.CHK_FixPartyEvos.Text = "Remove Party-Species Req.";
+        this.CHK_FixPartyEvos.UseVisualStyleBackColor = true;
+        // 
+        // CHK_RemoveDayNight
+        // 
+        this.CHK_RemoveDayNight.AutoSize = true;
+        this.CHK_RemoveDayNight.Checked = true;
+        this.CHK_RemoveDayNight.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_RemoveDayNight.Location = new System.Drawing.Point(10, 166);
+        this.CHK_RemoveDayNight.Name = "CHK_RemoveDayNight";
+        this.CHK_RemoveDayNight.TabIndex = 7;
+        this.CHK_RemoveDayNight.Text = "Remove Day/Night Restrictions";
+        this.CHK_RemoveDayNight.UseVisualStyleBackColor = true;
+        // 
+        // B_ApplyTweaks
+        // 
+        this.B_ApplyTweaks.Location = new System.Drawing.Point(10, 204);
+        this.B_ApplyTweaks.Name = "B_ApplyTweaks";
+        this.B_ApplyTweaks.Size = new System.Drawing.Size(236, 30);
+        this.B_ApplyTweaks.TabIndex = 8;
+        this.B_ApplyTweaks.Text = "Apply Selected Tweaks";
+        this.B_ApplyTweaks.UseVisualStyleBackColor = true;
+        this.B_ApplyTweaks.Click += new System.EventHandler(this.B_ApplyTweaks_Click);
         // 
         // CB_P8
         // 
@@ -638,9 +756,9 @@ partial class EvolutionEditor6
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(394, 611);
+        this.ClientSize = new System.Drawing.Size(668, 611);
+        this.Controls.Add(this.GB_EvoTweaks);
         this.Controls.Add(this.B_EveryLevel);
-        this.Controls.Add(this.B_Trade);
         this.Controls.Add(this.GB_Randomizer);
         this.Controls.Add(this.PB_8);
         this.Controls.Add(this.PB_7);
@@ -686,8 +804,8 @@ partial class EvolutionEditor6
         this.Controls.Add(this.L_Species);
         this.Controls.Add(this.CB_Species);
         this.MaximizeBox = false;
-        this.MaximumSize = new System.Drawing.Size(410, 650);
-        this.MinimumSize = new System.Drawing.Size(410, 650);
+        this.MaximumSize = new System.Drawing.Size(684, 650);
+        this.MinimumSize = new System.Drawing.Size(684, 650);
         this.Name = "EvolutionEditor6";
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
         this.Text = "Evolution Editor";
@@ -702,6 +820,9 @@ partial class EvolutionEditor6
         ((System.ComponentModel.ISupportInitialize)(this.PB_7)).EndInit();
         this.GB_Randomizer.ResumeLayout(false);
         this.GB_Randomizer.PerformLayout();
+        this.GB_EvoTweaks.ResumeLayout(false);
+        this.GB_EvoTweaks.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_MaxEvoLevel)).EndInit();
         this.ResumeLayout(false);
         this.PerformLayout();
 
@@ -750,7 +871,16 @@ partial class EvolutionEditor6
     private System.Windows.Forms.CheckBox CHK_Type;
     private System.Windows.Forms.CheckBox CHK_BST;
     private System.Windows.Forms.Label L_Protip;
-    private System.Windows.Forms.Button B_Trade;
+    private System.Windows.Forms.GroupBox GB_EvoTweaks;
+    private System.Windows.Forms.CheckBox CHK_ImpossibleEvos;
+    private System.Windows.Forms.CheckBox CHK_FixMoveEvos;
+    private System.Windows.Forms.CheckBox CHK_CapEvoLevels;
+    private System.Windows.Forms.NumericUpDown NUD_MaxEvoLevel;
+    private System.Windows.Forms.CheckBox CHK_LowerFriendship;
+    private System.Windows.Forms.CheckBox CHK_FixInkay;
+    private System.Windows.Forms.CheckBox CHK_FixPartyEvos;
+    private System.Windows.Forms.CheckBox CHK_RemoveDayNight;
+    private System.Windows.Forms.Button B_ApplyTweaks;
     private System.Windows.Forms.ComboBox CB_P8;
     private System.Windows.Forms.ComboBox CB_P7;
     private System.Windows.Forms.ComboBox CB_P6;

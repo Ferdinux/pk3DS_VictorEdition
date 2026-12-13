@@ -61,6 +61,7 @@ public partial class SMTE : Form
         CB_TrainerID.SelectedIndex = 0;
         CB_Moves.SelectedIndex = 0;
         CB_HeldItemMode.SelectedIndex = 2; // Sensible (Competitive) default on fresh config
+        CB_EvoMode.SelectedIndex = 0;
         MegaDictionary = GiftEditor6.GetMegaDictionary(Main.Config);
 
         LoadProtectedTrainers();
@@ -93,6 +94,7 @@ public partial class SMTE : Form
         const string tipDiv = "Tries to avoid repeating Pokémon types within the same trainer's team. Automatically ignored when Type Theme Trainers is active for that trainer.";
         const string tipPreEvo = "Prevents evolved Pokémon from appearing below their minimum legal level-up evolution level (e.g., no Lv. 10 Charizard).";
         const string tipE4 = "Reserves the top N highest-level Pokémon of each Elite Four member first and bans those species from appearing on any other trainer.";
+        const string tipEvoMode = "Unchanged: keep species stage.\nEvolve Legally: evolve each team member along its own line when its level reaches its evolution level.\nFully Evolve Own Line at Lv: evolve each team member to its final stage at or above the specified level (preserving BST).";
 
         rulesToolTip.SetToolTip(L_AddPKM, tipExtra);
         rulesToolTip.SetToolTip(L_AddBoss, tipBoss);
@@ -107,6 +109,9 @@ public partial class SMTE : Form
         rulesToolTip.SetToolTip(CHK_NoPrematureEvos, tipPreEvo);
         rulesToolTip.SetToolTip(L_E4Unique, tipE4);
         rulesToolTip.SetToolTip(NUD_E4Unique, tipE4);
+        rulesToolTip.SetToolTip(L_EvoMode, tipEvoMode);
+        rulesToolTip.SetToolTip(CB_EvoMode, tipEvoMode);
+        rulesToolTip.SetToolTip(NUD_ForceFullyEvolved, tipEvoMode);
     }
 
     private HashSet<int> protectedTrainers = [];
@@ -164,6 +169,7 @@ public partial class SMTE : Form
         CHK_DiverseTypes.Enabled = pkmRand;
         CHK_NoPrematureEvos.Enabled = pkmRand;
         NUD_E4Unique.Enabled = pkmRand;
+        NUD_ForceFullyEvolved.Enabled = CB_EvoMode.SelectedIndex == 2;
     }
 
     private void UpdateHeldItemControls()
@@ -188,6 +194,7 @@ public partial class SMTE : Form
     }
 
     private void CHK_NoEarlyWG_CheckedChanged(object sender, EventArgs e) => UpdateTeamRulesEnabled();
+    private void CB_EvoMode_SelectedIndexChanged(object sender, EventArgs e) => UpdateTeamRulesEnabled();
     private void CB_HeldItemMode_SelectedIndexChanged(object sender, EventArgs e) => UpdateHeldItemControls();
     private void CHK_ProtectEnabled_CheckedChanged(object sender, EventArgs e) => UpdateProtectionControls();
 
@@ -885,6 +892,13 @@ public partial class SMTE : Form
             DiverseTypes = CHK_DiverseTypes.Checked,
             EliteFourUniqueCount = (int)NUD_E4Unique.Value,
             NoPrematureEvolutions = CHK_NoPrematureEvos.Checked,
+            EvolutionMode = CB_EvoMode.SelectedIndex switch
+            {
+                1 => TrainerEvolutionMode.EvolveLegally,
+                2 => TrainerEvolutionMode.FullyEvolveOwnLineAtLevel,
+                _ => TrainerEvolutionMode.Unchanged,
+            },
+            ForceFullyEvolvedLevel = (int)NUD_ForceFullyEvolved.Value,
         };
         var heldItemOpts = new TrainerHeldItemOptions
         {
@@ -1019,7 +1033,7 @@ public partial class SMTE : Form
                     int sp = CHK_RandomPKM.Checked
                         ? speciesSelector.PickSpecies(
                             avgSpec, newLvl, CHK_BST.Checked, Type,
-                            CHK_ForceFullyEvolved.Checked && newLvl >= NUD_ForceFullyEvolved.Value,
+                            false,
                             finalEvoSet, teamRules.NoPrematureEvolutions,
                             teamRules.NoEarlyWonderGuard && newLvl < teamRules.EarlyWonderGuardMaxLevel,
                             null, null, null, Util.Rand)
@@ -1105,7 +1119,6 @@ public partial class SMTE : Form
                                 bannedSpecies.Add(s);
                         }
 
-                        bool forceFinal = CHK_ForceFullyEvolved.Checked && pk.Level >= NUD_ForceFullyEvolved.Value;
                         bool blockWG = teamRules.NoEarlyWonderGuard && pk.Level < teamRules.EarlyWonderGuardMaxLevel;
                         HashSet<int> avoidDup = teamRules.AvoidDuplicates ? alreadyPlaced : null;
                         HashSet<int> bannedTypes = (!typerand && teamRules.DiverseTypes) ? usedTypes : null;
@@ -1115,7 +1128,7 @@ public partial class SMTE : Form
                             pk.Level,
                             CHK_BST.Checked,
                             Type,
-                            forceFinal,
+                            false,
                             finalEvoSet,
                             teamRules.NoPrematureEvolutions,
                             blockWG,
@@ -1133,13 +1146,18 @@ public partial class SMTE : Form
                         pk.Nature = (int)(Util.Random32() % CB_Nature.Items.Count); // random
                     }
                 }
-                else if (canSpecies && CHK_ForceFullyEvolved.Checked && !preserveMegaStone && pk.Level >= NUD_ForceFullyEvolved.Value && !finalEvoSet.Contains(pk.Species))
+
+                bool evolvedLine = false;
+                if (canSpecies && !preserveMegaStone && teamRules.EvolutionMode != TrainerEvolutionMode.Unchanged)
                 {
-                    pk.Species = speciesSelector.PickSpecies(
-                        pk.Species, pk.Level, CHK_BST.Checked, Type, true, finalEvoSet,
-                        false, teamRules.NoEarlyWonderGuard && pk.Level < teamRules.EarlyWonderGuardMaxLevel,
-                        null, null, null, Util.Rand);
-                    pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
+                    var (evoSpecies, evoForm) = evoValidator.EvolveTeamPokemon(
+                        pk.Species, pk.Form, pk.Level, teamRules.EvolutionMode, teamRules.ForceFullyEvolvedLevel, Util.Rand);
+                    if (evoSpecies != pk.Species || evoForm != pk.Form)
+                    {
+                        pk.Species = evoSpecies;
+                        pk.Form = evoForm;
+                        evolvedLine = true;
+                    }
                 }
 
                 if (teamRules.AvoidDuplicates)
@@ -1173,7 +1191,9 @@ public partial class SMTE : Form
                         // Metronome
                         3 => [118, 0, 0, 0],
                         // Otherwise
-                        _ => pk.Moves,
+                        _ => (evolvedLine && pk.Moves.Any(m => m != 0))
+                            ? learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4)
+                            : pk.Moves,
                     };
 
                     // high-power attacks
