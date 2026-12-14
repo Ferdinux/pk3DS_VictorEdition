@@ -11,7 +11,6 @@ public class PersonalRandomizer : IRandomizer
 {
     private readonly Random rnd = Util.Rand;
 
-    private const decimal LearnTypeTutorPercent = 2; //136 special tutor moves learnable by species in Untouched ORAS.
     private const int tmcount = 100;
     private const int eggGroupCount = 16;
 
@@ -53,9 +52,12 @@ public class PersonalRandomizer : IRandomizer
 
     public int ClassicTMHMPercent { get; set; } = 35;
     public int ClassicMoveTutorPercent { get; set; } = 30;
+    public int ClassicTypeTutorPercent { get; set; } = 2;
     public int SmartSameTypePercent { get; set; } = 90;
     public int SmartNormalTypePercent { get; set; } = 50;
     public int SmartOtherTypePercent { get; set; } = 25;
+    public int SmartTypeTutorSameTypePercent { get; set; } = 60;
+    public int SmartTypeTutorOtherTypePercent { get; set; } = 5;
     public int FollowEvoNewTypePercent { get; set; } = 90;
     public int FollowEvoOtherPercent { get; set; } = 10;
 
@@ -382,7 +384,7 @@ public class PersonalRandomizer : IRandomizer
         int mvType = Moves[moveId].Type;
         bool sameType = z.Types[0] == mvType || z.Types[1] == mvType;
         int prob = isSpecialTypeTutor
-            ? (sameType ? 60 : 5)
+            ? (sameType ? SmartTypeTutorSameTypePercent : SmartTypeTutorOtherTypePercent)
             : (sameType ? SmartSameTypePercent : (mvType == 0 ? SmartNormalTypePercent : SmartOtherTypePercent));
 
         prob = Math.Clamp(prob, 0, 100);
@@ -421,7 +423,7 @@ public class PersonalRandomizer : IRandomizer
         for (int i = 0; i < t.Length; i++)
         {
             int moveId = MoveIDsTypeTutors != null && i < MoveIDsTypeTutors.Length ? MoveIDsTypeTutors[i] : 0;
-            t[i] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTypeTutorPercent, isSpecialTypeTutor: true);
+            t[i] = ShouldLearnMove(z, moveId, learnsetMoves, ClassicTypeTutorPercent, isSpecialTypeTutor: true);
         }
 
         // Make sure Rayquaza can learn Dragon Ascent.

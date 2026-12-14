@@ -77,7 +77,7 @@ public partial class PersonalEditor7 : Form
 
     private void B_TMCompatConfig_Click(object sender, EventArgs e)
     {
-        using var dlg = new PersonalTmTutorConfigForm(tmTutorConfig, CHK_SmartTMType.Checked, CHK_SmartTMFollowEvos.Checked);
+        using var dlg = new PersonalTmTutorConfigForm(tmTutorConfig, CHK_SmartTMType.Checked, CHK_SmartTMFollowEvos.Checked, hasMoveTutors: Main.Config.USUM);
         if (dlg.ShowDialog(this) != DialogResult.OK)
             return;
 
@@ -447,9 +447,12 @@ public partial class PersonalEditor7 : Form
             SmartTMCompatFollowEvos = CHK_SmartTMFollowEvos.Checked,
             ClassicTMHMPercent = tmTutorConfig.ClassicTMHMPercent,
             ClassicMoveTutorPercent = tmTutorConfig.ClassicMoveTutorPercent,
+            ClassicTypeTutorPercent = tmTutorConfig.ClassicTypeTutorPercent,
             SmartSameTypePercent = tmTutorConfig.SmartSameTypePercent,
             SmartNormalTypePercent = tmTutorConfig.SmartNormalTypePercent,
             SmartOtherTypePercent = tmTutorConfig.SmartOtherTypePercent,
+            SmartTypeTutorSameTypePercent = tmTutorConfig.SmartTypeTutorSameTypePercent,
+            SmartTypeTutorOtherTypePercent = tmTutorConfig.SmartTypeTutorOtherTypePercent,
             FollowEvoNewTypePercent = tmTutorConfig.FollowEvoNewTypePercent,
             FollowEvoOtherPercent = tmTutorConfig.FollowEvoOtherPercent,
             MoveIDsTMs = TMs,
