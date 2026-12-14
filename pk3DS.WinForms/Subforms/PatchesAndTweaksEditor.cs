@@ -18,7 +18,6 @@ public sealed class PatchesAndTweaksEditor : Form
     private GroupBox gbEconomy = null!;
     private GroupBox gbUpdaters = null!;
     private CheckBox CHK_BalanceShops = null!;
-    private CheckBox CHK_CheapRareCandies = null!;
     private ComboBox CB_TargetGen = null!;
     private CheckBox CHK_UpdateStats = null!;
     private CheckBox CHK_UpdateMoves = null!;
@@ -52,7 +51,7 @@ public sealed class PatchesAndTweaksEditor : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(560, 473);
+        ClientSize = new Size(560, 445);
 
         // Section 1: 3DS Binary Patches
         var gbPatches = new GroupBox
@@ -98,37 +97,25 @@ public sealed class PatchesAndTweaksEditor : Form
         {
             Text = "Shop Economy",
             Location = new Point(12, 190),
-            Size = new Size(536, 86),
+            Size = new Size(536, 58),
         };
 
         CHK_BalanceShops = new CheckBox
         {
             Name = "CHK_BalanceShops",
             Text = "Apply Balanced Shop Prices (Poké Balls, Healing, Held/Vitamins)",
-            Location = new Point(14, 26),
-            AutoSize = true,
-        };
-
-        string rareCandyLabel = Main.Config.Generation == 7
-            ? "Add Cheap Rare Candies (10 ₽) to main Poké Marts [CRO]"
-            : "Add Cheap Rare Candies (10 ₽) to main Poké Marts";
-        CHK_CheapRareCandies = new CheckBox
-        {
-            Name = "CHK_CheapRareCandies",
-            Text = rareCandyLabel,
-            Location = new Point(14, 54),
+            Location = new Point(14, 24),
             AutoSize = true,
         };
 
         gbEconomy.Controls.Add(CHK_BalanceShops);
-        gbEconomy.Controls.Add(CHK_CheapRareCandies);
         Controls.Add(gbEconomy);
 
         // Section 3: Modern Generation Updaters
         gbUpdaters = new GroupBox
         {
             Text = "Modern Generation Updaters",
-            Location = new Point(12, 284),
+            Location = new Point(12, 256),
             Size = new Size(536, 134),
         };
 
@@ -192,7 +179,7 @@ public sealed class PatchesAndTweaksEditor : Form
         B_Apply = new Button
         {
             Text = "Apply Selected",
-            Location = new Point(372, 432),
+            Location = new Point(372, 404),
             Size = new Size(100, 26),
         };
         B_Apply.Click += B_Apply_Click;
@@ -200,7 +187,7 @@ public sealed class PatchesAndTweaksEditor : Form
         B_Close = new Button
         {
             Text = "Close",
-            Location = new Point(478, 432),
+            Location = new Point(478, 404),
             Size = new Size(70, 26),
         };
         B_Close.Click += (_, _) => Close();
@@ -259,9 +246,8 @@ public sealed class PatchesAndTweaksEditor : Form
         }
 
         bool touchesCroPatch = changedPatchKinds.Count > 0 && patchManager.AnyPatchTouchesCRO(changedPatchKinds);
-        bool touchesCroShop = CHK_CheapRareCandies.Checked && Main.Config.Generation == 7;
 
-        if (touchesCroPatch || touchesCroShop)
+        if (touchesCroPatch)
         {
             var res = WinFormsUtil.Prompt(
                 MessageBoxButtons.YesNo,
@@ -286,12 +272,6 @@ public sealed class PatchesAndTweaksEditor : Form
         {
             int updatedPrices = ShopEconomyPatcher.BalanceShopPrices(Main.Config);
             log.Add($"Balanced Shop Prices: {updatedPrices} item prices updated.");
-        }
-
-        if (CHK_CheapRareCandies.Checked)
-        {
-            int martsUpdated = ShopEconomyPatcher.ApplyCheapRareCandies(Main.Config, Main.RomFSPath, Main.ExeFSPath, addToMainShops: true);
-            log.Add($"Cheap Rare Candies (10 ₽): updated {martsUpdated} main Poké Marts.");
         }
 
         int targetGen = targetGenValues[CB_TargetGen.SelectedIndex];

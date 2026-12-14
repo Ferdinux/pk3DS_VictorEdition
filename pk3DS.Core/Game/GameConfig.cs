@@ -337,6 +337,18 @@ public class GameConfig
     public bool ORAS => Version is GameVersion.ORAS or GameVersion.ORASDEMO;
     public bool SM => Version is GameVersion.SM or GameVersion.SMDEMO;
     public bool USUM => Version == GameVersion.USUM;
+
+    public GameVersion ExactVersion
+    {
+        get
+        {
+            if (ReferenceEquals(Files, GARCReference.GARCReference_SN)) return GameVersion.SN;
+            if (ReferenceEquals(Files, GARCReference.GARCReference_MN)) return GameVersion.MN;
+            if (ReferenceEquals(Files, GARCReference.GARCReference_US)) return GameVersion.US;
+            if (ReferenceEquals(Files, GARCReference.GARCReference_UM)) return GameVersion.UM;
+            return Version;
+        }
+    }
     public int MaxSpeciesID => XY || ORAS ? Legal.MaxSpeciesID_6 : SM ? Legal.MaxSpeciesID_7_SM : Legal.MaxSpeciesID_7_USUM;
     public int GARCVersion => XY || ORAS ? GARC.VER_4 : GARC.VER_6;
 

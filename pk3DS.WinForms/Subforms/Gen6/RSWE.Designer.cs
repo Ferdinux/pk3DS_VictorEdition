@@ -34,7 +34,13 @@ partial class RSWE
         this.L_FormList = new System.Windows.Forms.Label();
         this.CB_FormeList = new System.Windows.Forms.ComboBox();
         this.TabPage_Horde = new System.Windows.Forms.TabPage();
+        this.TabPage_Randomizer = new System.Windows.Forms.TabPage();
         this.GB_Tweak = new System.Windows.Forms.GroupBox();
+        this.CHK_SyncFirstEnc = new System.Windows.Forms.CheckBox();
+        this.CB_StageFilter = new System.Windows.Forms.ComboBox();
+        this.L_StageFilter = new System.Windows.Forms.Label();
+        this.CB_WildMode = new System.Windows.Forms.ComboBox();
+        this.L_WildMode = new System.Windows.Forms.Label();
         this.CHK_MegaForm = new System.Windows.Forms.CheckBox();
         this.L_RandOpt = new System.Windows.Forms.Label();
         this.CHK_BST = new System.Windows.Forms.CheckBox();
@@ -390,6 +396,7 @@ partial class RSWE
         this.B_Randomize = new System.Windows.Forms.Button();
         this.CHK_HomogeneousHordes = new System.Windows.Forms.CheckBox();
         this.TabPage_Horde.SuspendLayout();
+        this.TabPage_Randomizer.SuspendLayout();
         this.GB_Tweak.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_LevelAmp)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.NUP_HordeCMax5)).BeginInit();
@@ -586,18 +593,18 @@ partial class RSWE
         this.CB_LocationID.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
         this.CB_LocationID.Enabled = false;
         this.CB_LocationID.FormattingEnabled = true;
-        this.CB_LocationID.Location = new System.Drawing.Point(233, 8);
+        this.CB_LocationID.Location = new System.Drawing.Point(46, 9);
         this.CB_LocationID.Name = "CB_LocationID";
-        this.CB_LocationID.Size = new System.Drawing.Size(164, 21);
+        this.CB_LocationID.Size = new System.Drawing.Size(210, 21);
         this.CB_LocationID.TabIndex = 407;
         this.CB_LocationID.SelectedIndexChanged += new System.EventHandler(this.CB_LocationID_SelectedIndexChanged);
         // 
         // B_Save
         // 
         this.B_Save.Enabled = false;
-        this.B_Save.Location = new System.Drawing.Point(403, 7);
+        this.B_Save.Location = new System.Drawing.Point(264, 8);
         this.B_Save.Name = "B_Save";
-        this.B_Save.Size = new System.Drawing.Size(135, 23);
+        this.B_Save.Size = new System.Drawing.Size(145, 23);
         this.B_Save.TabIndex = 410;
         this.B_Save.Text = "Save Current Encounters";
         this.B_Save.UseVisualStyleBackColor = true;
@@ -606,7 +613,7 @@ partial class RSWE
         // L_Location
         // 
         this.L_Location.AutoSize = true;
-        this.L_Location.Location = new System.Drawing.Point(201, 12);
+        this.L_Location.Location = new System.Drawing.Point(14, 13);
         this.L_Location.Name = "L_Location";
         this.L_Location.Size = new System.Drawing.Size(28, 13);
         this.L_Location.TabIndex = 411;
@@ -615,7 +622,7 @@ partial class RSWE
         // L_FormList
         // 
         this.L_FormList.AutoSize = true;
-        this.L_FormList.Location = new System.Drawing.Point(752, 12);
+        this.L_FormList.Location = new System.Drawing.Point(746, 13);
         this.L_FormList.Name = "L_FormList";
         this.L_FormList.Size = new System.Drawing.Size(58, 13);
         this.L_FormList.TabIndex = 414;
@@ -755,14 +762,13 @@ partial class RSWE
             "Genesect-Electric - 2",
             "Genesect-Fire - 3",
             "Genesect-Ice - 4"});
-        this.CB_FormeList.Location = new System.Drawing.Point(816, 8);
+        this.CB_FormeList.Location = new System.Drawing.Point(812, 9);
         this.CB_FormeList.Name = "CB_FormeList";
-        this.CB_FormeList.Size = new System.Drawing.Size(108, 21);
+        this.CB_FormeList.Size = new System.Drawing.Size(126, 21);
         this.CB_FormeList.TabIndex = 413;
         // 
         // TabPage_Horde
         // 
-        this.TabPage_Horde.Controls.Add(this.GB_Tweak);
         this.TabPage_Horde.Controls.Add(this.L_HordeC_Max);
         this.TabPage_Horde.Controls.Add(this.L_HordeC_Min);
         this.TabPage_Horde.Controls.Add(this.L_HordeC_F);
@@ -843,8 +849,24 @@ partial class RSWE
         this.TabPage_Horde.Text = "Horde";
         this.TabPage_Horde.UseVisualStyleBackColor = true;
         // 
+        // TabPage_Randomizer
+        // 
+        this.TabPage_Randomizer.Controls.Add(this.GB_Tweak);
+        this.TabPage_Randomizer.Location = new System.Drawing.Point(4, 22);
+        this.TabPage_Randomizer.Name = "TabPage_Randomizer";
+        this.TabPage_Randomizer.Padding = new System.Windows.Forms.Padding(3);
+        this.TabPage_Randomizer.Size = new System.Drawing.Size(918, 369);
+        this.TabPage_Randomizer.TabIndex = 3;
+        this.TabPage_Randomizer.Text = "Randomizer";
+        this.TabPage_Randomizer.UseVisualStyleBackColor = true;
+        // 
         // GB_Tweak
         // 
+        this.GB_Tweak.Controls.Add(this.CHK_SyncFirstEnc);
+        this.GB_Tweak.Controls.Add(this.CB_StageFilter);
+        this.GB_Tweak.Controls.Add(this.L_StageFilter);
+        this.GB_Tweak.Controls.Add(this.CB_WildMode);
+        this.GB_Tweak.Controls.Add(this.L_WildMode);
         this.GB_Tweak.Controls.Add(this.CHK_HomogeneousHordes);
         this.GB_Tweak.Controls.Add(this.CHK_MegaForm);
         this.GB_Tweak.Controls.Add(this.L_RandOpt);
@@ -860,12 +882,75 @@ partial class RSWE
         this.GB_Tweak.Controls.Add(this.B_LevelPlus);
         this.GB_Tweak.Controls.Add(this.NUD_LevelAmp);
         this.GB_Tweak.Controls.Add(this.CHK_Level);
-        this.GB_Tweak.Location = new System.Drawing.Point(341, 243);
+        this.GB_Tweak.Location = new System.Drawing.Point(12, 12);
         this.GB_Tweak.Name = "GB_Tweak";
-        this.GB_Tweak.Size = new System.Drawing.Size(282, 120);
+        this.GB_Tweak.Size = new System.Drawing.Size(566, 120);
         this.GB_Tweak.TabIndex = 322;
         this.GB_Tweak.TabStop = false;
         this.GB_Tweak.Text = "Extra Tweaks";
+        // 
+        // L_WildMode
+        // 
+        this.L_WildMode.AutoSize = true;
+        this.L_WildMode.Location = new System.Drawing.Point(290, 22);
+        this.L_WildMode.Name = "L_WildMode";
+        this.L_WildMode.Size = new System.Drawing.Size(37, 13);
+        this.L_WildMode.TabIndex = 297;
+        this.L_WildMode.Text = "Mode:";
+        // 
+        // CB_WildMode
+        // 
+        this.CB_WildMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_WildMode.DropDownWidth = 195;
+        this.CB_WildMode.FormattingEnabled = true;
+        this.CB_WildMode.Items.AddRange(new object[] {
+            "Random",
+            "Area 1-to-1",
+            "Route 1-to-1",
+            "Global 1-to-1",
+            "Catch 'Em All",
+            "Type-Themed Areas"});
+        this.CB_WildMode.Location = new System.Drawing.Point(362, 19);
+        this.CB_WildMode.Name = "CB_WildMode";
+        this.CB_WildMode.Size = new System.Drawing.Size(190, 21);
+        this.CB_WildMode.TabIndex = 298;
+        // 
+        // L_StageFilter
+        // 
+        this.L_StageFilter.AutoSize = true;
+        this.L_StageFilter.Location = new System.Drawing.Point(290, 52);
+        this.L_StageFilter.Name = "L_StageFilter";
+        this.L_StageFilter.Size = new System.Drawing.Size(62, 13);
+        this.L_StageFilter.TabIndex = 299;
+        this.L_StageFilter.Text = "Evo Stage:";
+        // 
+        // CB_StageFilter
+        // 
+        this.CB_StageFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_StageFilter.DropDownWidth = 195;
+        this.CB_StageFilter.FormattingEnabled = true;
+        this.CB_StageFilter.Items.AddRange(new object[] {
+            "Any Stage",
+            "Match Original Stage",
+            "Basic / Unevolved Only",
+            "Fully Evolved Only",
+            "No Premature Evos"});
+        this.CB_StageFilter.Location = new System.Drawing.Point(362, 49);
+        this.CB_StageFilter.Name = "CB_StageFilter";
+        this.CB_StageFilter.Size = new System.Drawing.Size(190, 21);
+        this.CB_StageFilter.TabIndex = 300;
+        // 
+        // CHK_SyncFirstEnc
+        // 
+        this.CHK_SyncFirstEnc.AutoSize = true;
+        this.CHK_SyncFirstEnc.Checked = true;
+        this.CHK_SyncFirstEnc.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SyncFirstEnc.Location = new System.Drawing.Point(293, 84);
+        this.CHK_SyncFirstEnc.Name = "CHK_SyncFirstEnc";
+        this.CHK_SyncFirstEnc.Size = new System.Drawing.Size(166, 17);
+        this.CHK_SyncFirstEnc.TabIndex = 301;
+        this.CHK_SyncFirstEnc.Text = "Sync Route 101 Wurmple";
+        this.CHK_SyncFirstEnc.UseVisualStyleBackColor = true;
         // 
         // CHK_MegaForm
         // 
@@ -26162,7 +26247,8 @@ partial class RSWE
         this.TabControl_EncounterData.Controls.Add(this.TabPage_Land);
         this.TabControl_EncounterData.Controls.Add(this.TabPage_Water);
         this.TabControl_EncounterData.Controls.Add(this.TabPage_Horde);
-        this.TabControl_EncounterData.Location = new System.Drawing.Point(12, 12);
+        this.TabControl_EncounterData.Controls.Add(this.TabPage_Randomizer);
+        this.TabControl_EncounterData.Location = new System.Drawing.Point(12, 42);
         this.TabControl_EncounterData.Name = "TabControl_EncounterData";
         this.TabControl_EncounterData.SelectedIndex = 0;
         this.TabControl_EncounterData.Size = new System.Drawing.Size(926, 395);
@@ -26171,9 +26257,9 @@ partial class RSWE
         // B_Dump
         // 
         this.B_Dump.Enabled = false;
-        this.B_Dump.Location = new System.Drawing.Point(645, 7);
+        this.B_Dump.Location = new System.Drawing.Point(525, 8);
         this.B_Dump.Name = "B_Dump";
-        this.B_Dump.Size = new System.Drawing.Size(95, 23);
+        this.B_Dump.Size = new System.Drawing.Size(100, 23);
         this.B_Dump.TabIndex = 415;
         this.B_Dump.Text = "Dump Tables";
         this.B_Dump.UseVisualStyleBackColor = true;
@@ -26182,9 +26268,9 @@ partial class RSWE
         // B_Randomize
         // 
         this.B_Randomize.Enabled = false;
-        this.B_Randomize.Location = new System.Drawing.Point(544, 7);
+        this.B_Randomize.Location = new System.Drawing.Point(417, 8);
         this.B_Randomize.Name = "B_Randomize";
-        this.B_Randomize.Size = new System.Drawing.Size(95, 23);
+        this.B_Randomize.Size = new System.Drawing.Size(100, 23);
         this.B_Randomize.TabIndex = 416;
         this.B_Randomize.Text = "Randomize All";
         this.B_Randomize.UseVisualStyleBackColor = true;
@@ -26204,7 +26290,7 @@ partial class RSWE
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(948, 415);
+        this.ClientSize = new System.Drawing.Size(948, 445);
         this.Controls.Add(this.B_Randomize);
         this.Controls.Add(this.B_Dump);
         this.Controls.Add(this.L_FormList);
@@ -26214,13 +26300,15 @@ partial class RSWE
         this.Controls.Add(this.CB_LocationID);
         this.Controls.Add(this.TabControl_EncounterData);
         this.MaximizeBox = false;
-        this.MaximumSize = new System.Drawing.Size(964, 454);
-        this.MinimumSize = new System.Drawing.Size(964, 454);
+        this.MaximumSize = new System.Drawing.Size(964, 484);
+        this.MinimumSize = new System.Drawing.Size(964, 484);
         this.Name = "RSWE";
         this.Text = "ORAS Wild Editor";
         this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.RSWE_FormClosing);
         this.TabPage_Horde.ResumeLayout(false);
         this.TabPage_Horde.PerformLayout();
+        this.TabPage_Randomizer.ResumeLayout(false);
+        this.TabPage_Randomizer.PerformLayout();
         this.GB_Tweak.ResumeLayout(false);
         this.GB_Tweak.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_LevelAmp)).EndInit();
@@ -26425,6 +26513,7 @@ partial class RSWE
     private System.Windows.Forms.Label L_FormList;
     private System.Windows.Forms.ComboBox CB_FormeList;
     private System.Windows.Forms.TabPage TabPage_Horde;
+    private System.Windows.Forms.TabPage TabPage_Randomizer;
     private System.Windows.Forms.Label L_HordeC_Max;
     private System.Windows.Forms.Label L_HordeC_Min;
     private System.Windows.Forms.Label L_HordeC_F;
@@ -26780,4 +26869,9 @@ partial class RSWE
     private System.Windows.Forms.Label L_RandOpt;
     private System.Windows.Forms.CheckBox CHK_MegaForm;
     private System.Windows.Forms.CheckBox CHK_HomogeneousHordes;
+    private System.Windows.Forms.Label L_WildMode;
+    private System.Windows.Forms.ComboBox CB_WildMode;
+    private System.Windows.Forms.Label L_StageFilter;
+    private System.Windows.Forms.ComboBox CB_StageFilter;
+    private System.Windows.Forms.CheckBox CHK_SyncFirstEnc;
 }

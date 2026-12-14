@@ -271,6 +271,7 @@ public sealed class TrainerEvolutionValidator
     private readonly GameConfig config;
     private readonly int maxSpecies;
     private readonly bool[] hasEvolutionsFrom;
+    private readonly bool[] hasIncomingSpecies;
     private readonly int[] minLegalLevel;
     private readonly List<EvolutionEdge>[] forwardEdges;
 
@@ -281,6 +282,7 @@ public sealed class TrainerEvolutionValidator
         int evosLen = config.Evolutions?.Length ?? (maxSpecies + 1);
         int tableSize = Math.Max(maxSpecies + 1, evosLen);
         hasEvolutionsFrom = new bool[maxSpecies + 1];
+        hasIncomingSpecies = new bool[maxSpecies + 1];
         minLegalLevel = new int[maxSpecies + 1];
         forwardEdges = new List<EvolutionEdge>[tableSize];
         Array.Fill(minLegalLevel, 1);
@@ -325,9 +327,9 @@ public sealed class TrainerEvolutionValidator
         // Propagate floors conservatively for chained evolutions without cycling.
         bool changed = true;
         int guard = 0;
-        var hasIncoming = new bool[maxSpecies + 1];
         for (int s = 1; s <= maxSpecies; s++)
-            hasIncoming[s] = incoming[s].Count > 0;
+            hasIncomingSpecies[s] = incoming[s].Count > 0;
+        var hasIncoming = hasIncomingSpecies;
 
         while (changed && guard++ < 6)
         {
@@ -493,8 +495,67 @@ public sealed class TrainerEvolutionValidator
     public bool HasEvolutions(int species) =>
         species > 0 && species < hasEvolutionsFrom.Length && hasEvolutionsFrom[species];
 
+    public bool HasIncomingEvolution(int species) =>
+        species > 0 && species < hasIncomingSpecies.Length && hasIncomingSpecies[species];
+
+    /// <summary>
+    /// 0 = Single-stage (no pre-evo and no evo), 1 = Base of evolving line, 2 = Middle stage, 3 = Evolved final stage.
+    /// </summary>
+    public int GetEvolutionStage(int species)
+    {
+        bool inc = HasIncomingEvolution(species);
+        bool outg = HasEvolutions(species);
+        if (!inc && !outg) return 0;
+        if (!inc && outg) return 1;
+        if (inc && outg) return 2;
+        return 3;
+    }
+
+    public bool HasTwoFutureEvolutions(int species)
+    {
+        if (species <= 0 || species >= forwardEdges.Length)
+            return false;
+        var first = forwardEdges[species];
+        if (first == null || first.Count == 0)
+            return false;
+
+        foreach (var e1 in first)
+        {
+            if (e1.TargetSpecies <= 0 || e1.TargetSpecies == species || e1.TargetSpecies >= forwardEdges.Length)
+                continue;
+            var second = forwardEdges[e1.TargetSpecies];
+            if (second != null && second.Any(e2 => e2.TargetSpecies > 0 && e2.TargetSpecies != e1.TargetSpecies && e2.TargetSpecies != species))
+                return true;
+        }
+        return false;
+    }
+
     public bool IsPrematureEvolution(int species, int level) =>
         species > 0 && species < minLegalLevel.Length && level < minLegalLevel[species];
+
+    /// <summary>
+    /// Returns true if <paramref name="species"/> is legally obtainable at <paramref name="level"/>
+    /// and has no outgoing evolution whose estimated threshold is at or below <paramref name="level"/>.
+    /// </summary>
+    public bool IsMaxLegalEvolutionForLevel(int species, int level)
+    {
+        if (species <= 0 || species > maxSpecies)
+            return false;
+        if (IsPrematureEvolution(species, level))
+            return false;
+
+        var edges = species < forwardEdges.Length ? forwardEdges[species] : null;
+        if (edges != null)
+        {
+            for (int i = 0; i < edges.Count; i++)
+            {
+                var edge = edges[i];
+                if (edge.TargetSpecies > 0 && edge.TargetSpecies != species && edge.EstimatedLevel <= level)
+                    return false;
+            }
+        }
+        return true;
+    }
 
     public static bool HasWonderGuard(GameConfig config, int species, int form = 0)
     {
@@ -527,7 +588,7 @@ public static class SensibleHeldItemPicker
     // 0:Normal, 1:Fighting, 2:Flying, 3:Poison, 4:Ground, 5:Rock, 6:Bug, 7:Ghost, 8:Steel,
     // 9:Fire, 10:Water, 11:Grass, 12:Electric, 13:Psychic, 14:Ice, 15:Dragon, 16:Dark, 17:Fairy
     // Values in 2x units: 0 = 0x, 1 = 0.5x, 2 = 1x, 4 = 2x.
-    private static readonly int[,] TypeEffectiveness =
+    public static readonly int[,] TypeEffectiveness =
     {
         //Def: Nrm Fgt Fly Psn Gnd Rck Bug Gst Stl Fir Wat Grs Elc Psy Ice Drg Drk Fry
         {       2,  2,  2,  2,  2,  1,  2,  0,  1,  2,  2,  2,  2,  2,  2,  2,  2,  2 }, // Normal
@@ -550,7 +611,7 @@ public static class SensibleHeldItemPicker
         {       2,  4,  2,  1,  2,  2,  2,  2,  1,  1,  2,  2,  2,  2,  2,  4,  4,  2 }, // Fairy
     };
 
-    private static readonly int[] ConsumableHeldItemsGen6 =
+    internal static readonly int[] ConsumableHeldItemsGen6 =
     [
         149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163,
         184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198,
@@ -561,12 +622,12 @@ public static class SensibleHeldItemPicker
         639, 648, 649, 686, 687, 688,
     ];
 
-    private static readonly int[] ConsumableHeldItemsGen7 =
+    internal static readonly int[] ConsumableHeldItemsGen7 =
     [
         .. ConsumableHeldItemsGen6, 846, 881, 882, 883, 884,
     ];
 
-    private static readonly int[] NonConsumableHeldItemsGen6 =
+    internal static readonly int[] NonConsumableHeldItemsGen6 =
     [
         213, 217, 220, 221, 222, 230, 232, 233, 234, 237, 238, 239, 240, 241, 242, 243, 244, 245,
         246, 247, 248, 249, 250, 251, 253, 254, 255, 265, 266, 267, 268, 269, 270, 272, 273, 276,
@@ -576,7 +637,7 @@ public static class SensibleHeldItemPicker
         538, 539, 540, 543, 544, 640, 644, 650,
     ];
 
-    private static readonly int[] NonConsumableHeldItemsGen7 =
+    internal static readonly int[] NonConsumableHeldItemsGen7 =
     [
         .. NonConsumableHeldItemsGen6, 879, 880,
     ];

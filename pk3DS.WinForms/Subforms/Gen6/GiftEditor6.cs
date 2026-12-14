@@ -35,6 +35,8 @@ public partial class GiftEditor6 : Form
         CB_Nature.Items.Add("Random");
         CB_Nature.Items.AddRange(natureslist.Take(25).ToArray());
         RandSettings.GetFormSettings(this, tabPage2.Controls);
+        new ToolTip().SetToolTip(CHK_SkipStarters, "Leaves starter Gift entries untouched during Gift randomization. Any manual starter edits still auto-sync to DllPoke3Select.cro on Save.");
+        FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
 
         LoadData();
     }
@@ -81,6 +83,11 @@ public partial class GiftEditor6 : Form
         Close();
     }
 
+    private readonly HashSet<int> starterGiftIndices = [.. StarterEnhancementEngine.GetGen6StarterGiftIndices(Main.Config.ORAS)];
+
+    private string FormatGiftLabel(int index, int species) =>
+        $"{index:00} - {specieslist[species]}{(starterGiftIndices.Contains(index) ? " [Starter]" : string.Empty)}";
+
     private void LoadData()
     {
         FieldData = File.ReadAllBytes(FieldPath);
@@ -89,7 +96,7 @@ public partial class GiftEditor6 : Form
         for (int i = 0; i < GiftData.Length; i++)
         {
             GiftData[i] = new EncounterGift6(FieldData.Skip(fieldOffset + (i * fieldSize)).Take(fieldSize).ToArray(), Main.Config.ORAS);
-            LB_Gifts.Items.Add($"{i:00} - {specieslist[GiftData[i].Species]}");
+            LB_Gifts.Items.Add(FormatGiftLabel(i, GiftData[i].Species));
         }
         CB_Ability.Items.AddRange(ability);
 
@@ -104,38 +111,14 @@ public partial class GiftEditor6 : Form
 
     private void SaveData()
     {
-        // Check to see if a starter has been modified right before we write data.
-        bool starters = false;
-        int[] entries = Main.Config.ORAS
-            ?
-            [
-                0, 1, 2, // Gen 3
-                28, 29, 30, // Gen 2
-                31, 32, 33, // Gen 4
-                34, 35, 36, // Gen 5
-            ]
-            :
-            [
-                0, 1, 2, // Gen 6
-                3, 4, 5, // Gen 1
-            ];
-
         for (int i = 0; i < GiftData.Length; i++)
         {
             int offset = fieldOffset + (i * fieldSize);
-
-            // Check too see if starters got modified
-            if (Array.IndexOf(entries, i) > -1 && BitConverter.ToUInt16(FieldData, offset) != GiftData[i].Species)
-                starters = true;
-
-            // Write new data
             Array.Copy(GiftData[i].Write(), 0, FieldData, offset, fieldSize);
         }
 
-        if (starters) // are modified
-            WinFormsUtil.Alert("Starters have been modified.", "Be sure to update the Starters in DllPoke3Select.cro by updating via the Starter Editor.");
-
         File.WriteAllBytes(FieldPath, FieldData);
+        StarterEnhancementEngine.SyncGen6GiftEntriesToStarterCro(Main.RomFSPath, Main.Config.ORAS, GiftData);
     }
 
     private int entry = -1;
@@ -229,6 +212,9 @@ public partial class GiftEditor6 : Form
         var helditems = Randomizer.GetRandomItemList();
         for (int i = 0; i < LB_Gifts.Items.Count; i++)
         {
+            if (CHK_SkipStarters.Checked && starterGiftIndices.Contains(i))
+                continue;
+
             LB_Gifts.SelectedIndex = i;
             int species = CB_Species.SelectedIndex;
 
@@ -340,7 +326,7 @@ public partial class GiftEditor6 : Form
     private void ChangeSpecies(object sender, EventArgs e)
     {
         int index = LB_Gifts.SelectedIndex;
-        LB_Gifts.Items[index] = index.ToString("00") + " - " + CB_Species.Text;
+        LB_Gifts.Items[index] = FormatGiftLabel(index, CB_Species.SelectedIndex);
     }
 
     private void ModifyLevels(object sender, EventArgs e)
@@ -349,6 +335,9 @@ public partial class GiftEditor6 : Form
 
         for (int i = 0; i < LB_Gifts.Items.Count; i++)
         {
+            if (CHK_SkipStarters.Checked && starterGiftIndices.Contains(i))
+                continue;
+
             LB_Gifts.SelectedIndex = i;
             NUD_Level.Value = Randomizer.GetModifiedLevel((int)NUD_Level.Value, NUD_LevelBoost.Value);
         }

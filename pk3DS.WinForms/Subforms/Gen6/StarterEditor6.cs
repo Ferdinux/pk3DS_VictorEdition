@@ -1,6 +1,8 @@
 ﻿using pk3DS.Core;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using pk3DS.Core.Randomizers;
 
@@ -44,8 +46,20 @@ public partial class StarterEditor6 : Form
         Labels = [L_Set1, L_Set2, L_Set3, L_Set4];
 
         Width = Main.Config.ORAS ? Width : (Width / 2) + 2;
+        CB_TypeMode.SelectedIndex = 0;
+        CB_HeldItem.SelectedIndex = 0;
         LoadData();
         RandSettings.GetFormSettings(this, groupBox1.Controls);
+
+        var tip = new ToolTip();
+        tip.SetToolTip(CHK_TwoEvos, "Restricts starter choices to base-stage Pokemon belonging to a 3-stage evolutionary line.");
+        tip.SetToolTip(CB_TypeMode, "Any: unrestricted types. F/W/G: Grass/Fire/Water slots. Any Triangle: picks 3 types forming a weakness cycle. Unique: no shared types per trio.");
+        tip.SetToolTip(CB_HeldItem, "Sets held items on starter Gift entries inside DllField.cro while staying synced with DllPoke3Select.cro.");
+        tip.SetToolTip(CHK_BSTRange, "Restricts starter Base Stat Total between the Min and Max values.");
+        tip.SetToolTip(NUD_MinBST, "Minimum Base Stat Total for eligible starters.");
+        tip.SetToolTip(NUD_MaxBST, "Maximum Base Stat Total for eligible starters.");
+
+        FormClosing += (_, _) => RandSettings.SetFormSettings(this, groupBox1.Controls);
     }
 
     private readonly string CROPath = Path.Combine(Main.RomFSPath, "DllPoke3Select.cro");
@@ -63,8 +77,12 @@ public partial class StarterEditor6 : Form
     private byte[] FieldData;
     private readonly int Count = Main.Config.ORAS ? 4 : 2;
     private int offset;
-    private static int[] BasicStarter;
-    private static int[][] BasicStarterPerGen;
+    private readonly int[] pendingHeldItems = Enumerable.Repeat(-1, 12).ToArray();
+
+    private void CHK_BSTRange_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_MinBST.Enabled = NUD_MaxBST.Enabled = CHK_BSTRange.Checked;
+    }
 
     private void B_Save_Click(object sender, EventArgs e)
     {
@@ -85,8 +103,6 @@ public partial class StarterEditor6 : Form
         offset = BitConverter.ToInt32(Data, 0xb8);
         if (!Main.Config.ORAS) // XY have 0x10 bytes of zeroes
             offset += 0x10;
-        BasicStarter = Legal.BasicStarters_6;
-        BasicStarterPerGen = Legal.BasicStarters;
         for (int i = 0; i < Count; i++)
         {
             Labels[i].Visible = true;
@@ -104,34 +120,19 @@ public partial class StarterEditor6 : Form
 
     private void SaveData()
     {
+        var flatSpecies = new List<int>(Count * 3);
         for (int i = 0; i < Count; i++)
         {
             for (int j = 0; j < 3; j++)
-                Array.Copy(BitConverter.GetBytes((ushort)Choices[i][j].SelectedIndex), 0, Data, offset + (((i * 3) + j) * 0x54), 2);
+            {
+                int sp = Choices[i][j].SelectedIndex;
+                flatSpecies.Add(sp);
+                Array.Copy(BitConverter.GetBytes((ushort)sp), 0, Data, offset + (((i * 3) + j) * 0x54), 2);
+            }
         }
 
-        // Set the choices back
-        int fieldOffset = Main.Config.ORAS ? 0xF906C : 0xF805C;
-        int fieldSize = Main.Config.ORAS ? 0x24 : 0x18;
-        int[] entries = Main.Config.ORAS
-            ?
-            [
-                0, 1, 2, // Gen 3
-                28, 29, 30, // Gen 2
-                31, 32, 33, // Gen 4
-                34, 35, 36, // Gen 5
-            ]
-            :
-            [
-                0, 1, 2, // Gen 6
-                3, 4, 5, // Gen 1
-            ];
-
-        for (int i = 0; i < Count; i++)
-        {
-            for (int j = 0; j < 3; j++)
-                Array.Copy(BitConverter.GetBytes((ushort)Choices[i][j].SelectedIndex), 0, FieldData, fieldOffset + (entries[(i * 3) + j] * fieldSize), 2);
-        }
+        // Sync both species and optional starter held items directly into DllField.cro Gift slots.
+        StarterEnhancementEngine.SyncGen6StartersToFieldCro(FieldData, Main.Config.ORAS, flatSpecies, pendingHeldItems);
 
         File.WriteAllBytes(CROPath, Data); // poke3
         File.WriteAllBytes(FieldPath, FieldData); // field
@@ -159,11 +160,21 @@ public partial class StarterEditor6 : Form
         if (blind)
             Hide();
 
+        var engine = new StarterEnhancementEngine(Main.Config);
+        var opts = new StarterRandomizerOptions
+        {
+            TypeMode = (StarterTypeMode)Math.Max(0, CB_TypeMode.SelectedIndex),
+            GuaranteeTwoEvolutions = CHK_TwoEvos.Checked,
+            UseBSTRange = CHK_BSTRange.Checked,
+            MinBST = (int)NUD_MinBST.Value,
+            MaxBST = (int)NUD_MaxBST.Value,
+            HeldItemMode = (StarterHeldItemMode)Math.Max(0, CB_HeldItem.SelectedIndex),
+        };
+        var pickedGlobal = new HashSet<int>();
+
         // Iterate for each group of Starters
         for (int i = 0; i < Count; i++)
         {
-            // Get Species List
-
             int gen = int.Parse(Labels[i].Text[4] + "");
             var rand = new SpeciesRandomizer(Main.Config)
             {
@@ -179,27 +190,15 @@ public partial class StarterEditor6 : Form
                 Shedinja = false,
             };
             rand.Initialize();
-            // Assign Species
+
+            int[] trio = engine.GenerateStarterTrio(rand, opts, pickedGlobal);
             for (int j = 0; j < 3; j++)
             {
-                // int oldSpecies = BitConverter.ToUInt16(Data, offset + (((i * 3) + j) * 0x54));
-                if (CHK_BasicStarter.Checked)
-                {
-                    if (CHK_Gen.Checked)
-                    {
-                        int basic() => (int)(Util.Random32() % BasicStarterPerGen[gen - 1].Length);
-                        Choices[i][j].SelectedIndex = BasicStarterPerGen[gen - 1][basic()];
-                    }
-                    else
-                    {
-                        int basic() => (int)(Util.Random32() % BasicStarter.Length);
-                        Choices[i][j].SelectedIndex = BasicStarter[basic()];
-                    }
-                }
-                else
-                {
-                    Choices[i][j].SelectedIndex = rand.GetRandomSpecies(Choices[i][j].SelectedIndex);
-                }
+                int sp = trio[j];
+                pickedGlobal.Add(sp);
+                Choices[i][j].SelectedIndex = sp;
+                int flatIdx = (i * 3) + j;
+                pendingHeldItems[flatIdx] = engine.PickStarterHeldItem(sp, 0, opts.HeldItemMode);
             }
         }
 

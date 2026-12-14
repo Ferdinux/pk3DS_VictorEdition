@@ -1,4 +1,5 @@
 ﻿using pk3DS.Core;
+using pk3DS.Core.Randomizers;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,6 +9,8 @@ namespace pk3DS.WinForms;
 
 public partial class PickupEditor6 : Form
 {
+    private ExclusionSyncController exclusionSync;
+
     public PickupEditor6()
     {
         InitializeComponent();
@@ -21,6 +24,11 @@ public partial class PickupEditor6 : Form
         itemlist[0] = "";
         SetupDGV();
         GetList();
+
+        RandSettings.GetFormSettings(this, PNL_RandOptions.Controls);
+        exclusionSync = ShopPickupUiHelper.CreatePickupSync(Main.Config, CHK_BanBad, CHK_BanOP, B_Exclusions);
+        ShopPickupUiHelper.AttachPickupToolTips(new ToolTip(), CHK_BanBad, CHK_BanOP, B_Exclusions);
+        FormClosing += (_, _) => RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
     }
 
     private readonly string codebin;
@@ -106,6 +114,7 @@ public partial class PickupEditor6 : Form
     private void B_Save_Click(object sender, EventArgs e)
     {
         SetList();
+        RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
         File.WriteAllBytes(codebin, data);
         Close();
     }
@@ -115,12 +124,18 @@ public partial class PickupEditor6 : Form
         Close();
     }
 
+    private void B_Exclusions_Click(object sender, EventArgs e)
+    {
+        exclusionSync.OpenDialog(this);
+    }
+
     private void B_Randomize_Click(object sender, EventArgs e)
     {
         if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize pickup lists?"))
             return;
 
-        int[] validItems = Randomizer.GetRandomItemList();
+        int[] validItems = [.. ShopPickupEnhancementEngine.BuildItemPool(
+            Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems)];
 
         int ctr = 0;
         Util.Shuffle(validItems);

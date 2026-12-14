@@ -27,7 +27,8 @@ public partial class StaticEncounterEditor7 : Form
     private readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
     private readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
     private readonly int[] ReplaceLegend;
-    private static readonly int[] BasicStarter = Legal.BasicStarters_7;
+    private Dictionary<int, TotemBattleRule> totemOverrides;
+    private bool includeInactiveTotemBattles;
 
     private readonly string[] gender =
     [
@@ -67,17 +68,13 @@ public partial class StaticEncounterEditor7 : Form
         "All Stats (+3)",
     ];
 
-    // Totem encounter slot indices in File 1 (Encounters)
-    private static readonly int[] TotemSlots_SM = [4, 9, 14, 19, 24, 33, 39, 45];
-    private static readonly int[] TotemSlots_USUM = [4, 9, 14, 19, 24, 33, 39, 45, 137, 146, 162, 229, 231, 249];
-    private readonly int[] TotemSlots;
+    // Totem encounter slot indices in File 1 (Encounters) are provided by StaticTotemEnhancementEngine.
     private static readonly int[] UnevolvedLegend = [772, 789, 803]; // Type: Null, Cosmog, Poipole gifts
 
     public StaticEncounterEditor7(byte[][] infiles)
     {
         InitializeComponent();
         ReplaceLegend = [.. Legendary, .. Mythical];
-        TotemSlots = Main.Config.USUM ? TotemSlots_USUM : TotemSlots_SM;
         files = infiles;
 
         // File 0: Gifts
@@ -169,7 +166,49 @@ public partial class StaticEncounterEditor7 : Form
         // Select last tab (Randomization) by default in case info already randomized.
         TC_Tabs.SelectedIndex = TC_Tabs.TabCount - 1;
 
+        CB_StarterTypeMode.SelectedIndex = 0;
+        CB_StarterHeldItem.SelectedIndex = 0;
+        CB_TotemEvo.SelectedIndex = 0;
+        CB_AllyEvo.SelectedIndex = 0;
+        CB_TotemAura.SelectedIndex = 1;
+        CB_TotemItemMode.SelectedIndex = 2; // Sensible (Competitive)
+        CB_AllyItemMode.SelectedIndex = 0;  // Unchanged
+
+        totemOverrides = TotemOverrideStore.Load(Main.Config.ExactVersion);
+        includeInactiveTotemBattles = TotemOverrideStore.LoadIncludeInactive(Main.Config.ExactVersion);
+        GB_Totems.Text = $"Totem Battles ({StaticTotemEnhancementEngine.GetExactVersionDisplayName(Main.Config.ExactVersion)})";
         RandSettings.GetFormSettings(this, Tab_Randomizer.Controls);
+
+        CHK_TotemRand.CheckedChanged += (_, _) => UpdateTotemControlStates();
+        CHK_AllyRand.CheckedChanged += (_, _) => UpdateTotemControlStates();
+        CB_TotemItemMode.SelectedIndexChanged += (_, _) => UpdateTotemControlStates();
+        CB_AllyItemMode.SelectedIndexChanged += (_, _) => UpdateTotemControlStates();
+        CHK_TotemLevel.CheckedChanged += (_, _) => UpdateTotemControlStates();
+        UpdateTotemControlStates();
+        UpdatePerTotemButtonText();
+
+        var tip = new ToolTip();
+        tip.SetToolTip(CHK_LinkStatics, "Synchronizes dual-entry Legendaries and Ultra Beasts (e.g. Tapu Koko or repeat UBs) to the same randomized species.");
+        tip.SetToolTip(CHK_TwoEvos, "Restricts starter picks to base-stage Pokemon with a 3-stage evolutionary line.");
+        tip.SetToolTip(CB_StarterTypeMode, "F/W/G keeps Grass/Fire/Water slots; Any Triangle picks 3 types in a super-effective cycle; Unique avoids shared types.");
+        tip.SetToolTip(CHK_StarterBST, "Restricts starter Base Stat Total to the configured Min-Max range.");
+        tip.SetToolTip(CB_StarterHeldItem, "Sets held items on randomized starters (Unchanged, Random non-bad item, or Sensible competitive item).");
+        tip.SetToolTip(CHK_TotemRand, "Enables randomizing Totem boss species.");
+        tip.SetToolTip(CHK_TotemBST, "Matches randomized Totem boss species to a similar Base Stat Total (applied after Evolution Rule filtering).");
+        tip.SetToolTip(CB_TotemEvo, "Any Stage allows any legal species; Max Evo for Level matches Trainer level-evolution legality; Fully Evolved picks only final forms.");
+        tip.SetToolTip(CHK_AllyRand, "Enables randomizing Totem SOS Ally species.");
+        tip.SetToolTip(CHK_AllyBST, "Matches randomized SOS Ally species to a similar Base Stat Total (applied after Evolution Rule filtering).");
+        tip.SetToolTip(CB_AllyEvo, "Any Stage allows any legal species; Max Evo for Level matches Trainer level-evolution legality; Fully Evolved picks only final forms.");
+        tip.SetToolTip(CB_TotemAura, "Same Strength keeps +1/+2/+3 tier and keeps All Stats on All Stats; Random picks any Aura (1..18).");
+        tip.SetToolTip(CB_TotemItemMode, "Sets held items for Totem bosses independently from SOS Allies (Unchanged, Random All, or Sensible Competitive).");
+        tip.SetToolTip(CHK_TotemItemCons, "Restricts randomized Totem held items to consumable items (Berries, Herbs, Focus Sash, etc.).");
+        tip.SetToolTip(CHK_TotemItemZ, "In Sensible mode, allows Totems to receive a type-matching usable Z-Crystal.");
+        tip.SetToolTip(CB_AllyItemMode, "Sets held items for Totem SOS Allies independently from the Totem boss.");
+        tip.SetToolTip(CHK_AllyItemCons, "Restricts randomized SOS Ally held items to consumable items.");
+        tip.SetToolTip(CHK_AllyItemZ, "In Sensible mode, allows SOS Allies to receive a type-matching usable Z-Crystal.");
+        tip.SetToolTip(CHK_TotemLevel, "Scales Totem and Ally levels independently using the Totem multiplier.");
+        tip.SetToolTip(B_ConfigurePerTotem, "Opens per-battle overrides so individual Totem trials can keep Global rules or define custom species, allies, items, aura, and levels.");
+        FormClosing += (_, _) => RandSettings.SetFormSettings(this, Tab_Randomizer.Controls);
         // ExportEncounters();
     }
 
@@ -514,6 +553,11 @@ public partial class StaticEncounterEditor7 : Form
         return specrand;
     }
 
+    private void CHK_StarterBST_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_StarterMinBST.Enabled = NUD_StarterMaxBST.Enabled = CHK_StarterBST.Checked;
+    }
+
     private void B_Starters_Click(object sender, EventArgs e)
     {
         if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Starters? Cannot undo.", "Double check Randomization settings before continuing.") != DialogResult.Yes)
@@ -522,7 +566,18 @@ public partial class StaticEncounterEditor7 : Form
         SetGift();
 
         var specrand = GetRandomizer();
-        var formrand = new FormRandomizer(Main.Config) { AllowMega = false, AllowAlolanForm = true };
+        var engine = new StarterEnhancementEngine(Main.Config);
+        var starterOpts = new StarterRandomizerOptions
+        {
+            TypeMode = (StarterTypeMode)Math.Max(0, CB_StarterTypeMode.SelectedIndex),
+            GuaranteeTwoEvolutions = CHK_TwoEvos.Checked,
+            UseBSTRange = CHK_StarterBST.Checked,
+            MinBST = (int)NUD_StarterMinBST.Value,
+            MaxBST = (int)NUD_StarterMaxBST.Value,
+            HeldItemMode = (StarterHeldItemMode)Math.Max(0, CB_StarterHeldItem.SelectedIndex),
+        };
+
+        int[] trio = engine.GenerateStarterTrio(specrand, starterOpts);
         var items = Randomizer.GetRandomItemList();
         int[] banned = [.. Legal.Z_Moves, .. new[] { 165, 464, 621 }];
 
@@ -530,23 +585,19 @@ public partial class StaticEncounterEditor7 : Form
         for (int i = 0; i < 3; i++)
         {
             var t = Gifts[i];
+            t.Species = trio[i];
+            t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
 
-            // Pokemon with 2 evolutions
-            if (CHK_BasicStarter.Checked)
+            if (starterOpts.HeldItemMode != StarterHeldItemMode.Unchanged)
             {
-                static int basic() => (int)(Util.Random32() % BasicStarter.Length);
-                t.Species = BasicStarter[basic()];
+                int pickedItem = engine.PickStarterHeldItem(t.Species, t.Form, starterOpts.HeldItemMode);
+                if (pickedItem >= 0)
+                    t.HeldItem = pickedItem;
             }
-            else
+            else if (CHK_Item.Checked)
             {
-                t.Species = specrand.GetRandomSpecies(oldStarters[i]);
-            }
-
-            if (CHK_AllowMega.Checked)
-                formrand.AllowMega = true;
-
-            if (CHK_Item.Checked)
                 t.HeldItem = items[Util.Random32() % items.Length];
+            }
 
             if (CHK_Level.Checked)
                 t.Level = Randomizer.GetModifiedLevel(t.Level, NUD_LevelBoost.Value);
@@ -565,7 +616,6 @@ public partial class StaticEncounterEditor7 : Form
             if (CHK_RandomAbility.Checked)
                 t.Ability = (sbyte)(Util.Rand.Next(0, 3)); // 1, 2, or H
 
-            t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
             t.Nature = -1; // random
         }
 
@@ -575,9 +625,117 @@ public partial class StaticEncounterEditor7 : Form
         WinFormsUtil.Alert("Randomized Starters according to specification!");
     }
 
+    private TotemBattleRule BuildGlobalTotemRule() => new()
+    {
+        UseGlobal = false,
+        TotemSpecies = new TotemSpeciesRule
+        {
+            Randomize = CHK_TotemRand.Checked,
+            SimilarStrength = CHK_TotemBST.Checked,
+            EvolutionRule = (TotemEvolutionRule)Math.Max(0, CB_TotemEvo.SelectedIndex),
+        },
+        AllySpecies = new TotemSpeciesRule
+        {
+            Randomize = CHK_AllyRand.Checked,
+            SimilarStrength = CHK_AllyBST.Checked,
+            EvolutionRule = (TotemEvolutionRule)Math.Max(0, CB_AllyEvo.SelectedIndex),
+        },
+        AuraMode = (TotemAuraMode)Math.Max(0, CB_TotemAura.SelectedIndex),
+        TotemItem = new TotemHeldItemRule
+        {
+            Mode = (TrainerHeldItemMode)Math.Max(0, CB_TotemItemMode.SelectedIndex),
+            ConsumablesOnly = CHK_TotemItemCons.Checked,
+            RandomUsableZCrystals = CHK_TotemItemZ.Checked,
+        },
+        AllyItem = new TotemHeldItemRule
+        {
+            Mode = (TrainerHeldItemMode)Math.Max(0, CB_AllyItemMode.SelectedIndex),
+            ConsumablesOnly = CHK_AllyItemCons.Checked,
+            RandomUsableZCrystals = CHK_AllyItemZ.Checked,
+        },
+        ModifyLevels = CHK_TotemLevel.Checked,
+        LevelAmplifier = NUD_TotemLevelAmp.Value,
+    };
+
+    private void UpdateTotemControlStates()
+    {
+        CHK_TotemBST.Enabled = CHK_TotemRand.Checked;
+        CB_TotemEvo.Enabled = CHK_TotemRand.Checked;
+
+        CHK_AllyBST.Enabled = CHK_AllyRand.Checked;
+        CB_AllyEvo.Enabled = CHK_AllyRand.Checked;
+
+        int tItemMode = CB_TotemItemMode.SelectedIndex;
+        CHK_TotemItemCons.Enabled = tItemMode != (int)TrainerHeldItemMode.Unchanged;
+        CHK_TotemItemZ.Enabled = tItemMode == (int)TrainerHeldItemMode.Sensible;
+
+        int aItemMode = CB_AllyItemMode.SelectedIndex;
+        CHK_AllyItemCons.Enabled = aItemMode != (int)TrainerHeldItemMode.Unchanged;
+        CHK_AllyItemZ.Enabled = aItemMode == (int)TrainerHeldItemMode.Sensible;
+
+        NUD_TotemLevelAmp.Enabled = CHK_TotemLevel.Checked;
+    }
+
+    private void UpdatePerTotemButtonText()
+    {
+        var activeSet = StaticTotemEnhancementEngine.GetOrderedTotemIndices(Main.Config.ExactVersion, includeInactiveTotemBattles).ToHashSet();
+        int customCount = totemOverrides?.Count(kv => kv.Value != null && !kv.Value.UseGlobal && activeSet.Contains(kv.Key)) ?? 0;
+        B_ConfigurePerTotem.Text = customCount > 0
+            ? $"Configure Per-Totem ({customCount} custom)..."
+            : "Configure Per-Totem...";
+    }
+
+    private void B_ConfigurePerTotem_Click(object sender, EventArgs e)
+    {
+        SetEncounter();
+        using var form = new TotemConfigForm(
+            Encounters,
+            specieslist,
+            itemlist,
+            Main.Config.ExactVersion,
+            BuildGlobalTotemRule(),
+            totemOverrides,
+            includeInactiveTotemBattles);
+        if (form.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        totemOverrides = form.Overrides;
+        includeInactiveTotemBattles = form.IncludeInactiveBattles;
+        TotemOverrideStore.Save(Main.Config.ExactVersion, totemOverrides);
+        TotemOverrideStore.SaveIncludeInactive(Main.Config.ExactVersion, includeInactiveTotemBattles);
+        UpdatePerTotemButtonText();
+    }
+
+    private void B_RandTotems_Click(object sender, EventArgs e)
+    {
+        string versionName = StaticTotemEnhancementEngine.GetExactVersionDisplayName(Main.Config.ExactVersion);
+        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Totem Battles? Cannot undo.", $"Active {versionName} Totem battles{(includeInactiveTotemBattles ? " (plus inactive/other-version slots)" : string.Empty)} will be updated according to the Global and Per-Totem settings.") != DialogResult.Yes)
+            return;
+
+        SetEncounter();
+
+        var specrand = GetRandomizer();
+        var formrand = new FormRandomizer(Main.Config) { AllowMega = CHK_AllowMega.Checked, AllowAlolanForm = true };
+        var opts = new TotemRandomizerOptions
+        {
+            GlobalRule = BuildGlobalTotemRule(),
+            PerTotemOverrides = totemOverrides ?? [],
+            IncludeInactiveVersionBattles = includeInactiveTotemBattles,
+            AllowMegaForms = CHK_AllowMega.Checked,
+        };
+
+        int updated = StaticTotemEnhancementEngine.RandomizeTotems(Encounters, Main.Config, specrand, formrand, learn, opts, FinalEvo);
+
+        GetListBoxEntries();
+        GetEncounter();
+        GetAllies();
+
+        WinFormsUtil.Alert($"Randomized {updated} Totem battle entries according to specification!");
+    }
+
     private void B_RandAll_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Static Encounters? Cannot undo.", "Double check Randomization Settings before continuing.") != DialogResult.Yes)
+        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Static & Gift Encounters? Cannot undo.", "Totem battles & Starters have their own separate controls on the right.") != DialogResult.Yes)
             return;
 
         SetGift();
@@ -591,6 +749,15 @@ public partial class StaticEncounterEditor7 : Form
         int[] banned = [.. Legal.Z_Moves, .. new[] { 165, 464, 621 }];
         int randFinalEvo() => (int)(Util.Random32() % FinalEvo.Length);
         int randLegend() => (int)(Util.Random32() % ReplaceLegend.Length);
+
+        var totemSet = StaticTotemEnhancementEngine.GetTotemIndices(Main.Config.USUM);
+        var allySet = StaticTotemEnhancementEngine.GetTotemAllyIndices(Encounters, totemSet);
+        var totemAndAllySet = new HashSet<int>(totemSet);
+        totemAndAllySet.UnionWith(allySet);
+
+        var linkedMap = CHK_LinkStatics.Checked
+            ? StaticTotemEnhancementEngine.BuildLinkedPrimaryMap(StaticTotemEnhancementEngine.GetLinkedStaticGroupsGen7(Encounters, Main.Config.USUM, totemAndAllySet))
+            : new Dictionary<int, int>();
 
         for (int i = 3; i < Gifts.Length; i++) // Skip Starters
         {
@@ -642,21 +809,31 @@ public partial class StaticEncounterEditor7 : Form
         }
         for (int i = 0; i < Encounters.Length; i++)
         {
+            if (totemAndAllySet.Contains(i))
+                continue; // Managed independently in the Totem Battles panel
+
             EncounterStatic7 t = Encounters[i];
-            // Legendary-for-Legendary
-            if (CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(t.Species))
-                t.Species = ReplaceLegend[randLegend()];
-
-            // fully evolved Totems (matched by Totem encounter slot index)
-            else if (CHK_ForceTotem.Checked && TotemSlots.Contains(i))
-                t.Species = FinalEvo[randFinalEvo()];
-
-            // every other entry
-            else
-                t.Species = specrand.GetRandomSpecies(t.Species);
-
             if (CHK_AllowMega.Checked)
                 formrand.AllowMega = true;
+
+            if (linkedMap.TryGetValue(i, out int primaryIdx) && primaryIdx < i)
+            {
+                t.Species = Encounters[primaryIdx].Species;
+                t.Form = Encounters[primaryIdx].Form;
+            }
+            else
+            {
+                // Legendary-for-Legendary
+                if (CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(t.Species))
+                    t.Species = ReplaceLegend[randLegend()];
+                else
+                    t.Species = specrand.GetRandomSpecies(t.Species);
+
+                if (CHK_ForceFullyEvolved.Checked && t.Level >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(t.Species))
+                    t.Species = FinalEvo[randFinalEvo()];
+
+                t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
+            }
 
             if (CHK_Item.Checked)
                 t.HeldItem = items[Util.Random32() % items.Length];
@@ -667,14 +844,8 @@ public partial class StaticEncounterEditor7 : Form
             if (CHK_RemoveShinyLock.Checked)
                 t.ShinyLock = false;
 
-            if (CHK_RandomAura.Checked && t.Aura != 0) // don't apply aura to a pkm without it
-                t.Aura = Util.Rand.Next(1, CB_Aura.Items.Count); // don't allow none
-
             if (CHK_RandomAbility.Checked)
                 t.Ability = (sbyte)(Util.Rand.Next(1, 4)); // 1, 2, or H
-
-            if (CHK_ForceFullyEvolved.Checked && t.Level >= NUD_ForceFullyEvolved.Value && !FinalEvo.Contains(t.Species))
-                t.Species = FinalEvo[randFinalEvo()];
 
             t.IVs = t.IV3
                 ? [-4, -1, -1, -1, -1, -1] // random with IV3 flag
@@ -682,7 +853,6 @@ public partial class StaticEncounterEditor7 : Form
 
             t.EVs = [0, 0, 0, 0, 0, 0]; // reset EVs
 
-            t.Form = Randomizer.GetRandomForme(t.Species, CHK_AllowMega.Checked, true, Main.SpeciesStat);
             t.Gender = 0; // random
             t.Nature = 0; // random
 
@@ -695,7 +865,7 @@ public partial class StaticEncounterEditor7 : Form
         GetEncounter();
         GetTrade();
 
-        WinFormsUtil.Alert("Randomized Static Encounters according to specification!", "In-Game Trades are managed in the dedicated In-Game Trades editor.");
+        WinFormsUtil.Alert("Randomized Static & Gift Encounters! (Totem battles can be randomized separately using the Totem panel.)", "In-Game Trades are managed in the dedicated In-Game Trades editor.");
     }
 
     // Mirror Changes

@@ -21,6 +21,7 @@ public sealed class FieldItemsExclusionForm : Form
     private readonly IReadOnlyList<(ushort Id, string Name)> validItems;
     private readonly HashSet<int> validItemIds;
     private readonly ISet<int> defaultBadItems;
+    private readonly IReadOnlyList<(string Label, int[] ItemIds)> quickToggleGroups;
     private readonly string presetsDirectory;
 
     private readonly TextBox TB_Search;
@@ -38,17 +39,20 @@ public sealed class FieldItemsExclusionForm : Form
         IReadOnlyList<(ushort Id, string Name)> validItems,
         ISet<int> currentExcluded,
         ISet<int> defaultBadItems,
-        string presetsDirectory)
+        string presetsDirectory,
+        string formTitle = "Excluded Field Items",
+        IReadOnlyList<(string Label, int[] ItemIds)> quickToggleGroups = null)
     {
         this.validItems = validItems ?? throw new ArgumentNullException(nameof(validItems));
         this.defaultBadItems = defaultBadItems ?? throw new ArgumentNullException(nameof(defaultBadItems));
         this.presetsDirectory = presetsDirectory;
+        this.quickToggleGroups = quickToggleGroups ?? FieldItemHandler.GetQuickToggleGroups();
 
         validItemIds = new HashSet<int>(validItems.Select(x => (int)x.Id));
         ExcludedItems = new HashSet<int>(currentExcluded.Where(validItemIds.Contains));
 
         Name = "FieldItemsExclusionForm";
-        Text = "Excluded Field Items";
+        Text = string.IsNullOrWhiteSpace(formTitle) ? "Excluded Field Items" : formTitle;
         StartPosition = FormStartPosition.CenterParent;
         MinimumSize = new Size(660, 460);
         Size = new Size(680, 540);
@@ -273,7 +277,7 @@ public sealed class FieldItemsExclusionForm : Form
     private void B_QuickToggles_Click(object sender, EventArgs e)
     {
         var menu = new ContextMenuStrip();
-        foreach (var (label, rawIds) in FieldItemHandler.GetQuickToggleGroups())
+        foreach (var (label, rawIds) in quickToggleGroups)
         {
             int[] groupIds = rawIds.Where(validItemIds.Contains).Distinct().ToArray();
             if (groupIds.Length == 0)

@@ -278,6 +278,10 @@ public partial class XYWE : Form
         Load_XYWE();
         OpenQuick(Directory.GetFiles("encdata"));
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
+
+        var tip = new ToolTip();
+        tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
+        tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
     }
 
     private readonly ComboBox[] All_Species;
@@ -298,6 +302,8 @@ public partial class XYWE : Form
         specieslist[0] = "---";
 
         CB_FormeList.Items.AddRange(formlist);
+        CB_WildMode.SelectedIndex = 0;
+        CB_StageFilter.SelectedIndex = 0;
 
         // Clear & Reset Data
         for (int i = 0; i < All_Max.Length; i++)
@@ -524,10 +530,22 @@ public partial class XYWE : Form
         };
         rand.Initialize();
 
+        var wildOptions = new WildRandomizerOptions
+        {
+            Mode = (WildReplacementMode)Math.Max(0, CB_WildMode.SelectedIndex),
+            StageFilter = (WildStageFilter)Math.Max(0, CB_StageFilter.SelectedIndex),
+            MatchBST = CHK_BST.Checked,
+            SyncFirstFixedEncounter = false,
+        };
+        var engine = new WildEncounterEnhancementEngine(Main.Config, rand, wildOptions);
+
         for (int i = 0; i < CB_LocationID.Items.Count; i++) // for every location
         {
             CB_LocationID.SelectedIndex = i;
             if (!HasData()) continue; // Don't randomize if doesn't have data.
+
+            string areaKey = CB_LocationID.Text ?? $"Area{i}";
+            string routeKey = areaKey;
 
             // Assign Levels
             if (CHK_Level.Checked)
@@ -553,7 +571,8 @@ public partial class XYWE : Form
                     }
                 }
 
-                int species = rand.GetRandomSpecies(All_Species[slot].SelectedIndex);
+                int lv = Math.Max(1, (int)All_Max[slot].Value);
+                int species = engine.PickSpecies(All_Species[slot].SelectedIndex, lv, areaKey, routeKey);
                 All_Species[slot].SelectedIndex = species;
                 SetRandomForm(slot, species);
             }

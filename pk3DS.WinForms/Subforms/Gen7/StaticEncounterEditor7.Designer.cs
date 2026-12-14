@@ -147,18 +147,16 @@ partial class StaticEncounterEditor7
         this.CHK_Metronome = new System.Windows.Forms.CheckBox();
         this.CHK_RemoveShinyLock = new System.Windows.Forms.CheckBox();
         this.NUD_ForceFullyEvolved = new System.Windows.Forms.NumericUpDown();
-        this.CHK_ForceTotem = new System.Windows.Forms.CheckBox();
         this.CHK_ForceFullyEvolved = new System.Windows.Forms.CheckBox();
-        this.CHK_BasicStarter = new System.Windows.Forms.CheckBox();
         this.CHK_ReplaceLegend = new System.Windows.Forms.CheckBox();
         this.B_ModifyLevel = new System.Windows.Forms.Button();
         this.NUD_LevelBoost = new System.Windows.Forms.NumericUpDown();
         this.CHK_Level = new System.Windows.Forms.CheckBox();
         this.B_RandAll = new System.Windows.Forms.Button();
         this.GB_Rand = new System.Windows.Forms.GroupBox();
+        this.CHK_LinkStatics = new System.Windows.Forms.CheckBox();
         this.CHK_SpecialMove = new System.Windows.Forms.CheckBox();
         this.CHK_RandomAbility = new System.Windows.Forms.CheckBox();
-        this.CHK_RandomAura = new System.Windows.Forms.CheckBox();
         this.CHK_AllowMega = new System.Windows.Forms.CheckBox();
         this.CHK_Item = new System.Windows.Forms.CheckBox();
         this.CHK_G7 = new System.Windows.Forms.CheckBox();
@@ -171,7 +169,40 @@ partial class StaticEncounterEditor7
         this.CHK_G3 = new System.Windows.Forms.CheckBox();
         this.CHK_G2 = new System.Windows.Forms.CheckBox();
         this.CHK_G1 = new System.Windows.Forms.CheckBox();
+        this.GB_Starters = new System.Windows.Forms.GroupBox();
+        this.CHK_TwoEvos = new System.Windows.Forms.CheckBox();
+        this.L_StarterTypeMode = new System.Windows.Forms.Label();
+        this.CB_StarterTypeMode = new System.Windows.Forms.ComboBox();
+        this.CHK_StarterBST = new System.Windows.Forms.CheckBox();
+        this.NUD_StarterMinBST = new System.Windows.Forms.NumericUpDown();
+        this.L_StarterBstDash = new System.Windows.Forms.Label();
+        this.NUD_StarterMaxBST = new System.Windows.Forms.NumericUpDown();
+        this.L_StarterHeldItem = new System.Windows.Forms.Label();
+        this.CB_StarterHeldItem = new System.Windows.Forms.ComboBox();
         this.B_Starters = new System.Windows.Forms.Button();
+        this.GB_Totems = new System.Windows.Forms.GroupBox();
+        this.CHK_TotemRand = new System.Windows.Forms.CheckBox();
+        this.CHK_TotemBST = new System.Windows.Forms.CheckBox();
+        this.L_TotemEvo = new System.Windows.Forms.Label();
+        this.CB_TotemEvo = new System.Windows.Forms.ComboBox();
+        this.CHK_AllyRand = new System.Windows.Forms.CheckBox();
+        this.CHK_AllyBST = new System.Windows.Forms.CheckBox();
+        this.L_AllyEvo = new System.Windows.Forms.Label();
+        this.CB_AllyEvo = new System.Windows.Forms.ComboBox();
+        this.L_TotemAura = new System.Windows.Forms.Label();
+        this.CB_TotemAura = new System.Windows.Forms.ComboBox();
+        this.L_TotemItem = new System.Windows.Forms.Label();
+        this.CB_TotemItemMode = new System.Windows.Forms.ComboBox();
+        this.CHK_TotemItemCons = new System.Windows.Forms.CheckBox();
+        this.CHK_TotemItemZ = new System.Windows.Forms.CheckBox();
+        this.L_AllyItem = new System.Windows.Forms.Label();
+        this.CB_AllyItemMode = new System.Windows.Forms.ComboBox();
+        this.CHK_AllyItemCons = new System.Windows.Forms.CheckBox();
+        this.CHK_AllyItemZ = new System.Windows.Forms.CheckBox();
+        this.CHK_TotemLevel = new System.Windows.Forms.CheckBox();
+        this.NUD_TotemLevelAmp = new System.Windows.Forms.NumericUpDown();
+        this.B_ConfigurePerTotem = new System.Windows.Forms.Button();
+        this.B_RandTotems = new System.Windows.Forms.Button();
         this.B_Save = new System.Windows.Forms.Button();
         this.B_Cancel = new System.Windows.Forms.Button();
         this.TC_Tabs.SuspendLayout();
@@ -214,6 +245,11 @@ partial class StaticEncounterEditor7
         ((System.ComponentModel.ISupportInitialize)(this.NUD_ForceFullyEvolved)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_LevelBoost)).BeginInit();
         this.GB_Rand.SuspendLayout();
+        this.GB_Starters.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_StarterMinBST)).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_StarterMaxBST)).BeginInit();
+        this.GB_Totems.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_TotemLevelAmp)).BeginInit();
         this.SuspendLayout();
         // 
         // TC_Tabs
@@ -229,7 +265,7 @@ partial class StaticEncounterEditor7
         this.TC_Tabs.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.TC_Tabs.Name = "TC_Tabs";
         this.TC_Tabs.SelectedIndex = 0;
-        this.TC_Tabs.Size = new System.Drawing.Size(675, 662);
+        this.TC_Tabs.Size = new System.Drawing.Size(675, 664);
         this.TC_Tabs.TabIndex = 0;
         // 
         // Tab_Gifts
@@ -1774,18 +1810,19 @@ partial class StaticEncounterEditor7
         // 
         // Tab_Randomizer
         // 
+        this.Tab_Randomizer.Controls.Add(this.GB_Totems);
+        this.Tab_Randomizer.Controls.Add(this.GB_Starters);
         this.Tab_Randomizer.Controls.Add(this.GB_Tweak);
         this.Tab_Randomizer.Controls.Add(this.B_ModifyLevel);
         this.Tab_Randomizer.Controls.Add(this.NUD_LevelBoost);
         this.Tab_Randomizer.Controls.Add(this.CHK_Level);
         this.Tab_Randomizer.Controls.Add(this.B_RandAll);
         this.Tab_Randomizer.Controls.Add(this.GB_Rand);
-        this.Tab_Randomizer.Controls.Add(this.B_Starters);
         this.Tab_Randomizer.Location = new System.Drawing.Point(4, 25);
         this.Tab_Randomizer.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.Tab_Randomizer.Name = "Tab_Randomizer";
         this.Tab_Randomizer.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.Tab_Randomizer.Size = new System.Drawing.Size(667, 633);
+        this.Tab_Randomizer.Size = new System.Drawing.Size(667, 635);
         this.Tab_Randomizer.TabIndex = 3;
         this.Tab_Randomizer.Text = "Randomizer Options";
         this.Tab_Randomizer.UseVisualStyleBackColor = true;
@@ -1795,15 +1832,13 @@ partial class StaticEncounterEditor7
         this.GB_Tweak.Controls.Add(this.CHK_Metronome);
         this.GB_Tweak.Controls.Add(this.CHK_RemoveShinyLock);
         this.GB_Tweak.Controls.Add(this.NUD_ForceFullyEvolved);
-        this.GB_Tweak.Controls.Add(this.CHK_ForceTotem);
         this.GB_Tweak.Controls.Add(this.CHK_ForceFullyEvolved);
-        this.GB_Tweak.Controls.Add(this.CHK_BasicStarter);
         this.GB_Tweak.Controls.Add(this.CHK_ReplaceLegend);
-        this.GB_Tweak.Location = new System.Drawing.Point(159, 302);
+        this.GB_Tweak.Location = new System.Drawing.Point(12, 278);
         this.GB_Tweak.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.GB_Tweak.Name = "GB_Tweak";
         this.GB_Tweak.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.GB_Tweak.Size = new System.Drawing.Size(344, 142);
+        this.GB_Tweak.Size = new System.Drawing.Size(316, 122);
         this.GB_Tweak.TabIndex = 509;
         this.GB_Tweak.TabStop = false;
         this.GB_Tweak.Text = "Extra Tweaks";
@@ -1811,7 +1846,7 @@ partial class StaticEncounterEditor7
         // CHK_Metronome
         // 
         this.CHK_Metronome.AutoSize = true;
-        this.CHK_Metronome.Location = new System.Drawing.Point(8, 117);
+        this.CHK_Metronome.Location = new System.Drawing.Point(10, 94);
         this.CHK_Metronome.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_Metronome.Name = "CHK_Metronome";
         this.CHK_Metronome.Size = new System.Drawing.Size(133, 20);
@@ -1824,7 +1859,7 @@ partial class StaticEncounterEditor7
         this.CHK_RemoveShinyLock.AutoSize = true;
         this.CHK_RemoveShinyLock.Checked = true;
         this.CHK_RemoveShinyLock.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RemoveShinyLock.Location = new System.Drawing.Point(8, 97);
+        this.CHK_RemoveShinyLock.Location = new System.Drawing.Point(10, 70);
         this.CHK_RemoveShinyLock.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_RemoveShinyLock.Name = "CHK_RemoveShinyLock";
         this.CHK_RemoveShinyLock.Size = new System.Drawing.Size(154, 20);
@@ -1834,7 +1869,7 @@ partial class StaticEncounterEditor7
         // 
         // NUD_ForceFullyEvolved
         // 
-        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(220, 76);
+        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(224, 44);
         this.NUD_ForceFullyEvolved.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.NUD_ForceFullyEvolved.Minimum = new decimal(new int[] {
             1,
@@ -1850,22 +1885,10 @@ partial class StaticEncounterEditor7
             0,
             0});
         // 
-        // CHK_ForceTotem
-        // 
-        this.CHK_ForceTotem.AutoSize = true;
-        this.CHK_ForceTotem.Location = new System.Drawing.Point(8, 58);
-        this.CHK_ForceTotem.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.CHK_ForceTotem.Name = "CHK_ForceTotem";
-        this.CHK_ForceTotem.Size = new System.Drawing.Size(249, 20);
-        this.CHK_ForceTotem.TabIndex = 305;
-        this.CHK_ForceTotem.Text = "Force Fully Evolved Totem Pokémon";
-        this.CHK_ForceTotem.UseVisualStyleBackColor = true;
-        // 
         // CHK_ForceFullyEvolved
         // 
-        this.CHK_ForceFullyEvolved.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_ForceFullyEvolved.AutoSize = true;
-        this.CHK_ForceFullyEvolved.Location = new System.Drawing.Point(8, 80);
+        this.CHK_ForceFullyEvolved.Location = new System.Drawing.Point(10, 46);
         this.CHK_ForceFullyEvolved.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_ForceFullyEvolved.Name = "CHK_ForceFullyEvolved";
         this.CHK_ForceFullyEvolved.Size = new System.Drawing.Size(196, 20);
@@ -1873,25 +1896,12 @@ partial class StaticEncounterEditor7
         this.CHK_ForceFullyEvolved.Text = "Force Fully Evolved at Level";
         this.CHK_ForceFullyEvolved.UseVisualStyleBackColor = true;
         // 
-        // CHK_BasicStarter
-        // 
-        this.CHK_BasicStarter.AutoSize = true;
-        this.CHK_BasicStarter.Checked = true;
-        this.CHK_BasicStarter.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_BasicStarter.Location = new System.Drawing.Point(8, 38);
-        this.CHK_BasicStarter.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.CHK_BasicStarter.Name = "CHK_BasicStarter";
-        this.CHK_BasicStarter.Size = new System.Drawing.Size(264, 20);
-        this.CHK_BasicStarter.TabIndex = 304;
-        this.CHK_BasicStarter.Text = "Basic Starter Pokémon with 2 Evolutions";
-        this.CHK_BasicStarter.UseVisualStyleBackColor = true;
-        // 
         // CHK_ReplaceLegend
         // 
         this.CHK_ReplaceLegend.AutoSize = true;
         this.CHK_ReplaceLegend.Checked = true;
         this.CHK_ReplaceLegend.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_ReplaceLegend.Location = new System.Drawing.Point(8, 18);
+        this.CHK_ReplaceLegend.Location = new System.Drawing.Point(10, 22);
         this.CHK_ReplaceLegend.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_ReplaceLegend.Name = "CHK_ReplaceLegend";
         this.CHK_ReplaceLegend.Size = new System.Drawing.Size(300, 20);
@@ -1901,10 +1911,10 @@ partial class StaticEncounterEditor7
         // 
         // B_ModifyLevel
         // 
-        this.B_ModifyLevel.Location = new System.Drawing.Point(408, 60);
+        this.B_ModifyLevel.Location = new System.Drawing.Point(246, 12);
         this.B_ModifyLevel.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.B_ModifyLevel.Name = "B_ModifyLevel";
-        this.B_ModifyLevel.Size = new System.Drawing.Size(93, 28);
+        this.B_ModifyLevel.Size = new System.Drawing.Size(82, 28);
         this.B_ModifyLevel.TabIndex = 512;
         this.B_ModifyLevel.Text = "× Current";
         this.B_ModifyLevel.UseVisualStyleBackColor = true;
@@ -1918,7 +1928,7 @@ partial class StaticEncounterEditor7
             0,
             0,
             131072});
-        this.NUD_LevelBoost.Location = new System.Drawing.Point(343, 62);
+        this.NUD_LevelBoost.Location = new System.Drawing.Point(182, 14);
         this.NUD_LevelBoost.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.NUD_LevelBoost.Maximum = new decimal(new int[] {
             3,
@@ -1939,7 +1949,7 @@ partial class StaticEncounterEditor7
         this.CHK_Level.AutoSize = true;
         this.CHK_Level.Checked = true;
         this.CHK_Level.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Level.Location = new System.Drawing.Point(167, 63);
+        this.CHK_Level.Location = new System.Drawing.Point(12, 16);
         this.CHK_Level.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_Level.Name = "CHK_Level";
         this.CHK_Level.Size = new System.Drawing.Size(157, 20);
@@ -1949,20 +1959,20 @@ partial class StaticEncounterEditor7
         // 
         // B_RandAll
         // 
-        this.B_RandAll.Location = new System.Drawing.Point(256, 454);
+        this.B_RandAll.Location = new System.Drawing.Point(12, 408);
         this.B_RandAll.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.B_RandAll.Name = "B_RandAll";
-        this.B_RandAll.Size = new System.Drawing.Size(163, 28);
+        this.B_RandAll.Size = new System.Drawing.Size(316, 32);
         this.B_RandAll.TabIndex = 509;
-        this.B_RandAll.Text = "Randomize All";
+        this.B_RandAll.Text = "Randomize Static && Gift Encounters";
         this.B_RandAll.UseVisualStyleBackColor = true;
         this.B_RandAll.Click += new System.EventHandler(this.B_RandAll_Click);
         // 
         // GB_Rand
         // 
+        this.GB_Rand.Controls.Add(this.CHK_LinkStatics);
         this.GB_Rand.Controls.Add(this.CHK_SpecialMove);
         this.GB_Rand.Controls.Add(this.CHK_RandomAbility);
-        this.GB_Rand.Controls.Add(this.CHK_RandomAura);
         this.GB_Rand.Controls.Add(this.CHK_AllowMega);
         this.GB_Rand.Controls.Add(this.CHK_Item);
         this.GB_Rand.Controls.Add(this.CHK_G7);
@@ -1975,19 +1985,32 @@ partial class StaticEncounterEditor7
         this.GB_Rand.Controls.Add(this.CHK_G3);
         this.GB_Rand.Controls.Add(this.CHK_G2);
         this.GB_Rand.Controls.Add(this.CHK_G1);
-        this.GB_Rand.Location = new System.Drawing.Point(159, 90);
+        this.GB_Rand.Location = new System.Drawing.Point(12, 46);
         this.GB_Rand.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.GB_Rand.Name = "GB_Rand";
         this.GB_Rand.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.GB_Rand.Size = new System.Drawing.Size(344, 191);
+        this.GB_Rand.Size = new System.Drawing.Size(316, 224);
         this.GB_Rand.TabIndex = 508;
         this.GB_Rand.TabStop = false;
         this.GB_Rand.Text = "Randomizer Options";
         // 
+        // CHK_LinkStatics
+        // 
+        this.CHK_LinkStatics.AutoSize = true;
+        this.CHK_LinkStatics.Checked = true;
+        this.CHK_LinkStatics.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_LinkStatics.Location = new System.Drawing.Point(12, 192);
+        this.CHK_LinkStatics.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+        this.CHK_LinkStatics.Name = "CHK_LinkStatics";
+        this.CHK_LinkStatics.Size = new System.Drawing.Size(230, 20);
+        this.CHK_LinkStatics.TabIndex = 303;
+        this.CHK_LinkStatics.Text = "Link Dual-Entry Legendaries/UBs";
+        this.CHK_LinkStatics.UseVisualStyleBackColor = true;
+        // 
         // CHK_SpecialMove
         // 
         this.CHK_SpecialMove.AutoSize = true;
-        this.CHK_SpecialMove.Location = new System.Drawing.Point(12, 166);
+        this.CHK_SpecialMove.Location = new System.Drawing.Point(12, 168);
         this.CHK_SpecialMove.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_SpecialMove.Name = "CHK_SpecialMove";
         this.CHK_SpecialMove.Size = new System.Drawing.Size(239, 20);
@@ -1998,7 +2021,7 @@ partial class StaticEncounterEditor7
         // CHK_RandomAbility
         // 
         this.CHK_RandomAbility.AutoSize = true;
-        this.CHK_RandomAbility.Location = new System.Drawing.Point(12, 148);
+        this.CHK_RandomAbility.Location = new System.Drawing.Point(12, 144);
         this.CHK_RandomAbility.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_RandomAbility.Name = "CHK_RandomAbility";
         this.CHK_RandomAbility.Size = new System.Drawing.Size(225, 20);
@@ -2006,21 +2029,10 @@ partial class StaticEncounterEditor7
         this.CHK_RandomAbility.Text = "Random Abilities (1, 2, or Hidden)";
         this.CHK_RandomAbility.UseVisualStyleBackColor = true;
         // 
-        // CHK_RandomAura
-        // 
-        this.CHK_RandomAura.AutoSize = true;
-        this.CHK_RandomAura.Location = new System.Drawing.Point(12, 129);
-        this.CHK_RandomAura.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
-        this.CHK_RandomAura.Name = "CHK_RandomAura";
-        this.CHK_RandomAura.Size = new System.Drawing.Size(213, 20);
-        this.CHK_RandomAura.TabIndex = 300;
-        this.CHK_RandomAura.Text = "Random Totem Pokémon Aura";
-        this.CHK_RandomAura.UseVisualStyleBackColor = true;
-        // 
         // CHK_AllowMega
         // 
         this.CHK_AllowMega.AutoSize = true;
-        this.CHK_AllowMega.Location = new System.Drawing.Point(12, 111);
+        this.CHK_AllowMega.Location = new System.Drawing.Point(12, 120);
         this.CHK_AllowMega.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_AllowMega.Name = "CHK_AllowMega";
         this.CHK_AllowMega.Size = new System.Drawing.Size(193, 20);
@@ -2033,7 +2045,7 @@ partial class StaticEncounterEditor7
         this.CHK_Item.AutoSize = true;
         this.CHK_Item.Checked = true;
         this.CHK_Item.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Item.Location = new System.Drawing.Point(12, 92);
+        this.CHK_Item.Location = new System.Drawing.Point(12, 96);
         this.CHK_Item.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_Item.Name = "CHK_Item";
         this.CHK_Item.Size = new System.Drawing.Size(146, 20);
@@ -2057,7 +2069,7 @@ partial class StaticEncounterEditor7
         // CHK_BST
         // 
         this.CHK_BST.AutoSize = true;
-        this.CHK_BST.Location = new System.Drawing.Point(171, 53);
+        this.CHK_BST.Location = new System.Drawing.Point(168, 56);
         this.CHK_BST.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_BST.Name = "CHK_BST";
         this.CHK_BST.Size = new System.Drawing.Size(144, 20);
@@ -2070,7 +2082,7 @@ partial class StaticEncounterEditor7
         this.CHK_E.AutoSize = true;
         this.CHK_E.Checked = true;
         this.CHK_E.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_E.Location = new System.Drawing.Point(171, 36);
+        this.CHK_E.Location = new System.Drawing.Point(168, 38);
         this.CHK_E.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_E.Name = "CHK_E";
         this.CHK_E.Size = new System.Drawing.Size(117, 20);
@@ -2083,7 +2095,7 @@ partial class StaticEncounterEditor7
         this.CHK_L.AutoSize = true;
         this.CHK_L.Checked = true;
         this.CHK_L.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_L.Location = new System.Drawing.Point(171, 18);
+        this.CHK_L.Location = new System.Drawing.Point(168, 18);
         this.CHK_L.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.CHK_L.Name = "CHK_L";
         this.CHK_L.Size = new System.Drawing.Size(120, 20);
@@ -2169,20 +2181,413 @@ partial class StaticEncounterEditor7
         this.CHK_G1.Text = "Gen 1";
         this.CHK_G1.UseVisualStyleBackColor = true;
         // 
+        // GB_Starters
+        // 
+        this.GB_Starters.Controls.Add(this.B_Starters);
+        this.GB_Starters.Controls.Add(this.CB_StarterHeldItem);
+        this.GB_Starters.Controls.Add(this.L_StarterHeldItem);
+        this.GB_Starters.Controls.Add(this.NUD_StarterMaxBST);
+        this.GB_Starters.Controls.Add(this.L_StarterBstDash);
+        this.GB_Starters.Controls.Add(this.NUD_StarterMinBST);
+        this.GB_Starters.Controls.Add(this.CHK_StarterBST);
+        this.GB_Starters.Controls.Add(this.CB_StarterTypeMode);
+        this.GB_Starters.Controls.Add(this.L_StarterTypeMode);
+        this.GB_Starters.Controls.Add(this.CHK_TwoEvos);
+        this.GB_Starters.Location = new System.Drawing.Point(340, 12);
+        this.GB_Starters.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+        this.GB_Starters.Name = "GB_Starters";
+        this.GB_Starters.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
+        this.GB_Starters.Size = new System.Drawing.Size(318, 206);
+        this.GB_Starters.TabIndex = 513;
+        this.GB_Starters.TabStop = false;
+        this.GB_Starters.Text = "Starter Pokémon";
+        // 
+        // CHK_TwoEvos
+        // 
+        this.CHK_TwoEvos.AutoSize = true;
+        this.CHK_TwoEvos.Checked = true;
+        this.CHK_TwoEvos.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_TwoEvos.Location = new System.Drawing.Point(10, 24);
+        this.CHK_TwoEvos.Name = "CHK_TwoEvos";
+        this.CHK_TwoEvos.Size = new System.Drawing.Size(232, 20);
+        this.CHK_TwoEvos.TabIndex = 0;
+        this.CHK_TwoEvos.Text = "Guarantee 2 Evolutions (3-Stage)";
+        this.CHK_TwoEvos.UseVisualStyleBackColor = true;
+        // 
+        // L_StarterTypeMode
+        // 
+        this.L_StarterTypeMode.AutoSize = true;
+        this.L_StarterTypeMode.Location = new System.Drawing.Point(10, 54);
+        this.L_StarterTypeMode.Name = "L_StarterTypeMode";
+        this.L_StarterTypeMode.Size = new System.Drawing.Size(80, 17);
+        this.L_StarterTypeMode.TabIndex = 1;
+        this.L_StarterTypeMode.Text = "Type Mode:";
+        // 
+        // CB_StarterTypeMode
+        // 
+        this.CB_StarterTypeMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_StarterTypeMode.FormattingEnabled = true;
+        this.CB_StarterTypeMode.Items.AddRange(new object[] {
+            "Any Types",
+            "Fire / Water / Grass",
+            "Any Type Triangle",
+            "Unique Types"});
+        this.CB_StarterTypeMode.Location = new System.Drawing.Point(116, 50);
+        this.CB_StarterTypeMode.Name = "CB_StarterTypeMode";
+        this.CB_StarterTypeMode.Size = new System.Drawing.Size(186, 24);
+        this.CB_StarterTypeMode.TabIndex = 2;
+        // 
+        // CHK_StarterBST
+        // 
+        this.CHK_StarterBST.AutoSize = true;
+        this.CHK_StarterBST.Location = new System.Drawing.Point(10, 84);
+        this.CHK_StarterBST.Name = "CHK_StarterBST";
+        this.CHK_StarterBST.Size = new System.Drawing.Size(60, 20);
+        this.CHK_StarterBST.TabIndex = 3;
+        this.CHK_StarterBST.Text = "BST:";
+        this.CHK_StarterBST.UseVisualStyleBackColor = true;
+        this.CHK_StarterBST.CheckedChanged += new System.EventHandler(this.CHK_StarterBST_CheckedChanged);
+        // 
+        // NUD_StarterMinBST
+        // 
+        this.NUD_StarterMinBST.Enabled = false;
+        this.NUD_StarterMinBST.Increment = new decimal(new int[] { 10, 0, 0, 0 });
+        this.NUD_StarterMinBST.Location = new System.Drawing.Point(116, 82);
+        this.NUD_StarterMinBST.Maximum = new decimal(new int[] { 999, 0, 0, 0 });
+        this.NUD_StarterMinBST.Minimum = new decimal(new int[] { 100, 0, 0, 0 });
+        this.NUD_StarterMinBST.Name = "NUD_StarterMinBST";
+        this.NUD_StarterMinBST.Size = new System.Drawing.Size(78, 22);
+        this.NUD_StarterMinBST.TabIndex = 4;
+        this.NUD_StarterMinBST.Value = new decimal(new int[] { 250, 0, 0, 0 });
+        // 
+        // L_StarterBstDash
+        // 
+        this.L_StarterBstDash.AutoSize = true;
+        this.L_StarterBstDash.Location = new System.Drawing.Point(200, 84);
+        this.L_StarterBstDash.Name = "L_StarterBstDash";
+        this.L_StarterBstDash.Size = new System.Drawing.Size(14, 17);
+        this.L_StarterBstDash.TabIndex = 5;
+        this.L_StarterBstDash.Text = "-";
+        // 
+        // NUD_StarterMaxBST
+        // 
+        this.NUD_StarterMaxBST.Enabled = false;
+        this.NUD_StarterMaxBST.Increment = new decimal(new int[] { 10, 0, 0, 0 });
+        this.NUD_StarterMaxBST.Location = new System.Drawing.Point(218, 82);
+        this.NUD_StarterMaxBST.Maximum = new decimal(new int[] { 999, 0, 0, 0 });
+        this.NUD_StarterMaxBST.Minimum = new decimal(new int[] { 100, 0, 0, 0 });
+        this.NUD_StarterMaxBST.Name = "NUD_StarterMaxBST";
+        this.NUD_StarterMaxBST.Size = new System.Drawing.Size(84, 22);
+        this.NUD_StarterMaxBST.TabIndex = 6;
+        this.NUD_StarterMaxBST.Value = new decimal(new int[] { 400, 0, 0, 0 });
+        // 
+        // L_StarterHeldItem
+        // 
+        this.L_StarterHeldItem.AutoSize = true;
+        this.L_StarterHeldItem.Location = new System.Drawing.Point(10, 116);
+        this.L_StarterHeldItem.Name = "L_StarterHeldItem";
+        this.L_StarterHeldItem.Size = new System.Drawing.Size(72, 17);
+        this.L_StarterHeldItem.TabIndex = 7;
+        this.L_StarterHeldItem.Text = "Held Item:";
+        // 
+        // CB_StarterHeldItem
+        // 
+        this.CB_StarterHeldItem.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_StarterHeldItem.FormattingEnabled = true;
+        this.CB_StarterHeldItem.Items.AddRange(new object[] {
+            "Unchanged",
+            "Random Item",
+            "Sensible Item"});
+        this.CB_StarterHeldItem.Location = new System.Drawing.Point(116, 112);
+        this.CB_StarterHeldItem.Name = "CB_StarterHeldItem";
+        this.CB_StarterHeldItem.Size = new System.Drawing.Size(186, 24);
+        this.CB_StarterHeldItem.TabIndex = 8;
+        // 
         // B_Starters
         // 
-        this.B_Starters.Location = new System.Drawing.Point(256, 490);
+        this.B_Starters.Location = new System.Drawing.Point(10, 154);
         this.B_Starters.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.B_Starters.Name = "B_Starters";
-        this.B_Starters.Size = new System.Drawing.Size(163, 28);
+        this.B_Starters.Size = new System.Drawing.Size(292, 34);
         this.B_Starters.TabIndex = 9;
         this.B_Starters.Text = "Randomize Starters";
         this.B_Starters.UseVisualStyleBackColor = true;
         this.B_Starters.Click += new System.EventHandler(this.B_Starters_Click);
         // 
+        // GB_Totems
+        // 
+        this.GB_Totems.Controls.Add(this.B_RandTotems);
+        this.GB_Totems.Controls.Add(this.B_ConfigurePerTotem);
+        this.GB_Totems.Controls.Add(this.NUD_TotemLevelAmp);
+        this.GB_Totems.Controls.Add(this.CHK_TotemLevel);
+        this.GB_Totems.Controls.Add(this.CHK_AllyItemZ);
+        this.GB_Totems.Controls.Add(this.CHK_AllyItemCons);
+        this.GB_Totems.Controls.Add(this.CB_AllyItemMode);
+        this.GB_Totems.Controls.Add(this.L_AllyItem);
+        this.GB_Totems.Controls.Add(this.CHK_TotemItemZ);
+        this.GB_Totems.Controls.Add(this.CHK_TotemItemCons);
+        this.GB_Totems.Controls.Add(this.CB_TotemItemMode);
+        this.GB_Totems.Controls.Add(this.L_TotemItem);
+        this.GB_Totems.Controls.Add(this.CB_TotemAura);
+        this.GB_Totems.Controls.Add(this.L_TotemAura);
+        this.GB_Totems.Controls.Add(this.CB_AllyEvo);
+        this.GB_Totems.Controls.Add(this.L_AllyEvo);
+        this.GB_Totems.Controls.Add(this.CHK_AllyBST);
+        this.GB_Totems.Controls.Add(this.CHK_AllyRand);
+        this.GB_Totems.Controls.Add(this.CB_TotemEvo);
+        this.GB_Totems.Controls.Add(this.L_TotemEvo);
+        this.GB_Totems.Controls.Add(this.CHK_TotemBST);
+        this.GB_Totems.Controls.Add(this.CHK_TotemRand);
+        this.GB_Totems.Location = new System.Drawing.Point(340, 224);
+        this.GB_Totems.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+        this.GB_Totems.Name = "GB_Totems";
+        this.GB_Totems.Padding = new System.Windows.Forms.Padding(4, 4, 4, 4);
+        this.GB_Totems.Size = new System.Drawing.Size(318, 398);
+        this.GB_Totems.TabIndex = 514;
+        this.GB_Totems.TabStop = false;
+        this.GB_Totems.Text = "Totem Battles";
+        // 
+        // CHK_TotemRand
+        // 
+        this.CHK_TotemRand.AutoSize = true;
+        this.CHK_TotemRand.Checked = true;
+        this.CHK_TotemRand.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_TotemRand.Location = new System.Drawing.Point(10, 22);
+        this.CHK_TotemRand.Name = "CHK_TotemRand";
+        this.CHK_TotemRand.Size = new System.Drawing.Size(110, 20);
+        this.CHK_TotemRand.TabIndex = 0;
+        this.CHK_TotemRand.Text = "Rand. Totem";
+        this.CHK_TotemRand.UseVisualStyleBackColor = true;
+        // 
+        // CHK_TotemBST
+        // 
+        this.CHK_TotemBST.AutoSize = true;
+        this.CHK_TotemBST.Location = new System.Drawing.Point(158, 22);
+        this.CHK_TotemBST.Name = "CHK_TotemBST";
+        this.CHK_TotemBST.Size = new System.Drawing.Size(102, 20);
+        this.CHK_TotemBST.TabIndex = 1;
+        this.CHK_TotemBST.Text = "Similar BST";
+        this.CHK_TotemBST.UseVisualStyleBackColor = true;
+        // 
+        // L_TotemEvo
+        // 
+        this.L_TotemEvo.AutoSize = true;
+        this.L_TotemEvo.Location = new System.Drawing.Point(10, 52);
+        this.L_TotemEvo.Name = "L_TotemEvo";
+        this.L_TotemEvo.Size = new System.Drawing.Size(78, 17);
+        this.L_TotemEvo.TabIndex = 2;
+        this.L_TotemEvo.Text = "Totem Evo:";
+        // 
+        // CB_TotemEvo
+        // 
+        this.CB_TotemEvo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_TotemEvo.FormattingEnabled = true;
+        this.CB_TotemEvo.Items.AddRange(new object[] {
+            "Any Stage",
+            "Max Evo for Level",
+            "Fully Evolved"});
+        this.CB_TotemEvo.Location = new System.Drawing.Point(114, 48);
+        this.CB_TotemEvo.Name = "CB_TotemEvo";
+        this.CB_TotemEvo.Size = new System.Drawing.Size(194, 24);
+        this.CB_TotemEvo.TabIndex = 3;
+        // 
+        // CHK_AllyRand
+        // 
+        this.CHK_AllyRand.AutoSize = true;
+        this.CHK_AllyRand.Checked = true;
+        this.CHK_AllyRand.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_AllyRand.Location = new System.Drawing.Point(10, 82);
+        this.CHK_AllyRand.Name = "CHK_AllyRand";
+        this.CHK_AllyRand.Size = new System.Drawing.Size(106, 20);
+        this.CHK_AllyRand.TabIndex = 4;
+        this.CHK_AllyRand.Text = "Rand. Allies";
+        this.CHK_AllyRand.UseVisualStyleBackColor = true;
+        // 
+        // CHK_AllyBST
+        // 
+        this.CHK_AllyBST.AutoSize = true;
+        this.CHK_AllyBST.Location = new System.Drawing.Point(158, 82);
+        this.CHK_AllyBST.Name = "CHK_AllyBST";
+        this.CHK_AllyBST.Size = new System.Drawing.Size(102, 20);
+        this.CHK_AllyBST.TabIndex = 5;
+        this.CHK_AllyBST.Text = "Similar BST";
+        this.CHK_AllyBST.UseVisualStyleBackColor = true;
+        // 
+        // L_AllyEvo
+        // 
+        this.L_AllyEvo.AutoSize = true;
+        this.L_AllyEvo.Location = new System.Drawing.Point(10, 112);
+        this.L_AllyEvo.Name = "L_AllyEvo";
+        this.L_AllyEvo.Size = new System.Drawing.Size(68, 17);
+        this.L_AllyEvo.TabIndex = 6;
+        this.L_AllyEvo.Text = "Ally Evo:";
+        // 
+        // CB_AllyEvo
+        // 
+        this.CB_AllyEvo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_AllyEvo.FormattingEnabled = true;
+        this.CB_AllyEvo.Items.AddRange(new object[] {
+            "Any Stage",
+            "Max Evo for Level",
+            "Fully Evolved"});
+        this.CB_AllyEvo.Location = new System.Drawing.Point(114, 108);
+        this.CB_AllyEvo.Name = "CB_AllyEvo";
+        this.CB_AllyEvo.Size = new System.Drawing.Size(194, 24);
+        this.CB_AllyEvo.TabIndex = 7;
+        // 
+        // L_TotemAura
+        // 
+        this.L_TotemAura.AutoSize = true;
+        this.L_TotemAura.Location = new System.Drawing.Point(10, 144);
+        this.L_TotemAura.Name = "L_TotemAura";
+        this.L_TotemAura.Size = new System.Drawing.Size(42, 17);
+        this.L_TotemAura.TabIndex = 8;
+        this.L_TotemAura.Text = "Aura:";
+        // 
+        // CB_TotemAura
+        // 
+        this.CB_TotemAura.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_TotemAura.FormattingEnabled = true;
+        this.CB_TotemAura.Items.AddRange(new object[] {
+            "Unchanged",
+            "Same Strength",
+            "Random (Any)"});
+        this.CB_TotemAura.Location = new System.Drawing.Point(114, 140);
+        this.CB_TotemAura.Name = "CB_TotemAura";
+        this.CB_TotemAura.Size = new System.Drawing.Size(194, 24);
+        this.CB_TotemAura.TabIndex = 9;
+        // 
+        // L_TotemItem
+        // 
+        this.L_TotemItem.AutoSize = true;
+        this.L_TotemItem.Location = new System.Drawing.Point(10, 176);
+        this.L_TotemItem.Name = "L_TotemItem";
+        this.L_TotemItem.Size = new System.Drawing.Size(80, 17);
+        this.L_TotemItem.TabIndex = 10;
+        this.L_TotemItem.Text = "Totem Item:";
+        // 
+        // CB_TotemItemMode
+        // 
+        this.CB_TotemItemMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_TotemItemMode.FormattingEnabled = true;
+        this.CB_TotemItemMode.Items.AddRange(new object[] {
+            "Unchanged",
+            "Random (All)",
+            "Sensible (Competitive)"});
+        this.CB_TotemItemMode.Location = new System.Drawing.Point(114, 172);
+        this.CB_TotemItemMode.Name = "CB_TotemItemMode";
+        this.CB_TotemItemMode.Size = new System.Drawing.Size(194, 24);
+        this.CB_TotemItemMode.TabIndex = 11;
+        // 
+        // CHK_TotemItemCons
+        // 
+        this.CHK_TotemItemCons.AutoSize = true;
+        this.CHK_TotemItemCons.Checked = true;
+        this.CHK_TotemItemCons.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_TotemItemCons.Location = new System.Drawing.Point(16, 202);
+        this.CHK_TotemItemCons.Name = "CHK_TotemItemCons";
+        this.CHK_TotemItemCons.Size = new System.Drawing.Size(140, 20);
+        this.CHK_TotemItemCons.TabIndex = 12;
+        this.CHK_TotemItemCons.Text = "Consumables Only";
+        this.CHK_TotemItemCons.UseVisualStyleBackColor = true;
+        // 
+        // CHK_TotemItemZ
+        // 
+        this.CHK_TotemItemZ.AutoSize = true;
+        this.CHK_TotemItemZ.Location = new System.Drawing.Point(184, 202);
+        this.CHK_TotemItemZ.Name = "CHK_TotemItemZ";
+        this.CHK_TotemItemZ.Size = new System.Drawing.Size(96, 20);
+        this.CHK_TotemItemZ.TabIndex = 13;
+        this.CHK_TotemItemZ.Text = "Z-Crystals";
+        this.CHK_TotemItemZ.UseVisualStyleBackColor = true;
+        // 
+        // L_AllyItem
+        // 
+        this.L_AllyItem.AutoSize = true;
+        this.L_AllyItem.Location = new System.Drawing.Point(10, 232);
+        this.L_AllyItem.Name = "L_AllyItem";
+        this.L_AllyItem.Size = new System.Drawing.Size(70, 17);
+        this.L_AllyItem.TabIndex = 14;
+        this.L_AllyItem.Text = "Ally Item:";
+        // 
+        // CB_AllyItemMode
+        // 
+        this.CB_AllyItemMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_AllyItemMode.FormattingEnabled = true;
+        this.CB_AllyItemMode.Items.AddRange(new object[] {
+            "Unchanged",
+            "Random (All)",
+            "Sensible (Competitive)"});
+        this.CB_AllyItemMode.Location = new System.Drawing.Point(114, 228);
+        this.CB_AllyItemMode.Name = "CB_AllyItemMode";
+        this.CB_AllyItemMode.Size = new System.Drawing.Size(194, 24);
+        this.CB_AllyItemMode.TabIndex = 15;
+        // 
+        // CHK_AllyItemCons
+        // 
+        this.CHK_AllyItemCons.AutoSize = true;
+        this.CHK_AllyItemCons.Location = new System.Drawing.Point(16, 258);
+        this.CHK_AllyItemCons.Name = "CHK_AllyItemCons";
+        this.CHK_AllyItemCons.Size = new System.Drawing.Size(140, 20);
+        this.CHK_AllyItemCons.TabIndex = 16;
+        this.CHK_AllyItemCons.Text = "Consumables Only";
+        this.CHK_AllyItemCons.UseVisualStyleBackColor = true;
+        // 
+        // CHK_AllyItemZ
+        // 
+        this.CHK_AllyItemZ.AutoSize = true;
+        this.CHK_AllyItemZ.Location = new System.Drawing.Point(184, 258);
+        this.CHK_AllyItemZ.Name = "CHK_AllyItemZ";
+        this.CHK_AllyItemZ.Size = new System.Drawing.Size(96, 20);
+        this.CHK_AllyItemZ.TabIndex = 17;
+        this.CHK_AllyItemZ.Text = "Z-Crystals";
+        this.CHK_AllyItemZ.UseVisualStyleBackColor = true;
+        // 
+        // CHK_TotemLevel
+        // 
+        this.CHK_TotemLevel.AutoSize = true;
+        this.CHK_TotemLevel.Location = new System.Drawing.Point(10, 290);
+        this.CHK_TotemLevel.Name = "CHK_TotemLevel";
+        this.CHK_TotemLevel.Size = new System.Drawing.Size(124, 20);
+        this.CHK_TotemLevel.TabIndex = 18;
+        this.CHK_TotemLevel.Text = "Multiply Levels:";
+        this.CHK_TotemLevel.UseVisualStyleBackColor = true;
+        // 
+        // NUD_TotemLevelAmp
+        // 
+        this.NUD_TotemLevelAmp.DecimalPlaces = 2;
+        this.NUD_TotemLevelAmp.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
+        this.NUD_TotemLevelAmp.Location = new System.Drawing.Point(224, 287);
+        this.NUD_TotemLevelAmp.Maximum = new decimal(new int[] { 3, 0, 0, 0 });
+        this.NUD_TotemLevelAmp.Name = "NUD_TotemLevelAmp";
+        this.NUD_TotemLevelAmp.Size = new System.Drawing.Size(84, 22);
+        this.NUD_TotemLevelAmp.TabIndex = 19;
+        this.NUD_TotemLevelAmp.Value = new decimal(new int[] { 1, 0, 0, 0 });
+        // 
+        // B_ConfigurePerTotem
+        // 
+        this.B_ConfigurePerTotem.Location = new System.Drawing.Point(10, 322);
+        this.B_ConfigurePerTotem.Name = "B_ConfigurePerTotem";
+        this.B_ConfigurePerTotem.Size = new System.Drawing.Size(298, 28);
+        this.B_ConfigurePerTotem.TabIndex = 20;
+        this.B_ConfigurePerTotem.Text = "Configure Per-Totem...";
+        this.B_ConfigurePerTotem.UseVisualStyleBackColor = true;
+        this.B_ConfigurePerTotem.Click += new System.EventHandler(this.B_ConfigurePerTotem_Click);
+        // 
+        // B_RandTotems
+        // 
+        this.B_RandTotems.Location = new System.Drawing.Point(10, 356);
+        this.B_RandTotems.Name = "B_RandTotems";
+        this.B_RandTotems.Size = new System.Drawing.Size(298, 28);
+        this.B_RandTotems.TabIndex = 21;
+        this.B_RandTotems.Text = "Randomize Totems";
+        this.B_RandTotems.UseVisualStyleBackColor = true;
+        this.B_RandTotems.Click += new System.EventHandler(this.B_RandTotems_Click);
+        // 
         // B_Save
         // 
-        this.B_Save.Location = new System.Drawing.Point(580, 638);
+        this.B_Save.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+        this.B_Save.Location = new System.Drawing.Point(591, 686);
         this.B_Save.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.B_Save.Name = "B_Save";
         this.B_Save.Size = new System.Drawing.Size(100, 28);
@@ -2193,7 +2598,8 @@ partial class StaticEncounterEditor7
         // 
         // B_Cancel
         // 
-        this.B_Cancel.Location = new System.Drawing.Point(472, 638);
+        this.B_Cancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+        this.B_Cancel.Location = new System.Drawing.Point(485, 686);
         this.B_Cancel.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
         this.B_Cancel.Name = "B_Cancel";
         this.B_Cancel.Size = new System.Drawing.Size(100, 28);
@@ -2206,7 +2612,7 @@ partial class StaticEncounterEditor7
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(707, 703);
+        this.ClientSize = new System.Drawing.Size(707, 724);
         this.Controls.Add(this.B_Cancel);
         this.Controls.Add(this.B_Save);
         this.Controls.Add(this.TC_Tabs);
@@ -2259,6 +2665,13 @@ partial class StaticEncounterEditor7
         ((System.ComponentModel.ISupportInitialize)(this.NUD_LevelBoost)).EndInit();
         this.GB_Rand.ResumeLayout(false);
         this.GB_Rand.PerformLayout();
+        this.GB_Starters.ResumeLayout(false);
+        this.GB_Starters.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_StarterMinBST)).EndInit();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_StarterMaxBST)).EndInit();
+        this.GB_Totems.ResumeLayout(false);
+        this.GB_Totems.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)(this.NUD_TotemLevelAmp)).EndInit();
         this.ResumeLayout(false);
 
     }
@@ -2382,7 +2795,6 @@ partial class StaticEncounterEditor7
     private System.Windows.Forms.ComboBox CB_GNature;
     private System.Windows.Forms.Label L_GNature;
     private System.Windows.Forms.Button B_ModifyLevel;
-    private System.Windows.Forms.CheckBox CHK_RandomAura;
     private System.Windows.Forms.CheckBox CHK_SpecialMove;
     private System.Windows.Forms.ComboBox CB_GAbility;
     private System.Windows.Forms.Label L_GAbility;
@@ -2395,11 +2807,43 @@ partial class StaticEncounterEditor7
     private System.Windows.Forms.Label L_TGender;
     private System.Windows.Forms.CheckBox CHK_ReplaceLegend;
     private System.Windows.Forms.GroupBox GB_Tweak;
-    private System.Windows.Forms.CheckBox CHK_ForceTotem;
-    private System.Windows.Forms.CheckBox CHK_BasicStarter;
     private System.Windows.Forms.NumericUpDown NUD_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_Metronome;
+    private System.Windows.Forms.CheckBox CHK_LinkStatics;
+    private System.Windows.Forms.GroupBox GB_Starters;
+    private System.Windows.Forms.CheckBox CHK_TwoEvos;
+    private System.Windows.Forms.Label L_StarterTypeMode;
+    private System.Windows.Forms.ComboBox CB_StarterTypeMode;
+    private System.Windows.Forms.CheckBox CHK_StarterBST;
+    private System.Windows.Forms.NumericUpDown NUD_StarterMinBST;
+    private System.Windows.Forms.Label L_StarterBstDash;
+    private System.Windows.Forms.NumericUpDown NUD_StarterMaxBST;
+    private System.Windows.Forms.Label L_StarterHeldItem;
+    private System.Windows.Forms.ComboBox CB_StarterHeldItem;
+    private System.Windows.Forms.GroupBox GB_Totems;
+    private System.Windows.Forms.CheckBox CHK_TotemRand;
+    private System.Windows.Forms.CheckBox CHK_TotemBST;
+    private System.Windows.Forms.Label L_TotemEvo;
+    private System.Windows.Forms.ComboBox CB_TotemEvo;
+    private System.Windows.Forms.CheckBox CHK_AllyRand;
+    private System.Windows.Forms.CheckBox CHK_AllyBST;
+    private System.Windows.Forms.Label L_AllyEvo;
+    private System.Windows.Forms.ComboBox CB_AllyEvo;
+    private System.Windows.Forms.Label L_TotemAura;
+    private System.Windows.Forms.ComboBox CB_TotemAura;
+    private System.Windows.Forms.Label L_TotemItem;
+    private System.Windows.Forms.ComboBox CB_TotemItemMode;
+    private System.Windows.Forms.CheckBox CHK_TotemItemCons;
+    private System.Windows.Forms.CheckBox CHK_TotemItemZ;
+    private System.Windows.Forms.Label L_AllyItem;
+    private System.Windows.Forms.ComboBox CB_AllyItemMode;
+    private System.Windows.Forms.CheckBox CHK_AllyItemCons;
+    private System.Windows.Forms.CheckBox CHK_AllyItemZ;
+    private System.Windows.Forms.CheckBox CHK_TotemLevel;
+    private System.Windows.Forms.NumericUpDown NUD_TotemLevelAmp;
+    private System.Windows.Forms.Button B_ConfigurePerTotem;
+    private System.Windows.Forms.Button B_RandTotems;
     private System.Windows.Forms.Label L_SOS1;
     private System.Windows.Forms.NumericUpDown NUD_Ally1;
     private System.Windows.Forms.Label L_SOS2;

@@ -31,6 +31,8 @@ public partial class StaticEncounterEditor6 : Form
         CB_HeldItem.Items.AddRange(itemlist);
         LoadData();
         RandSettings.GetFormSettings(this, tabPage2.Controls);
+        new ToolTip().SetToolTip(CHK_LinkStatics, "Synchronizes multi-entry story encounters (e.g. Xerneas/Yveltal in XY, Kyogre/Groudon/Deoxys in ORAS) to the same species and form.");
+        FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
     }
 
     private readonly string FieldPath = Path.Combine(Main.RomFSPath, "DllField.cro");
@@ -173,26 +175,45 @@ public partial class StaticEncounterEditor6 : Form
         if (CHK_E.Checked) finalEvo = [.. finalEvo, .. Mythical];
 
         var items = Randomizer.GetRandomItemList();
+        var linkedMap = CHK_LinkStatics.Checked
+            ? StaticTotemEnhancementEngine.BuildLinkedPrimaryMap(StaticTotemEnhancementEngine.GetLinkedStaticGroupsGen6(Main.Config.ORAS))
+            : new System.Collections.Generic.Dictionary<int, int>();
+
         for (int i = 0; i < LB_Encounters.Items.Count; i++)
         {
             LB_Encounters.SelectedIndex = i;
             int species = CB_Species.SelectedIndex;
+            int form;
 
-            // replace Legendaries with another Legendary
-            if (CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(species))
+            if (linkedMap.TryGetValue(i, out int primaryIdx) && primaryIdx < i)
             {
-                int randLegend() => (int)(Util.Random32() % ReplaceLegend.Length);
-                species = ReplaceLegend[randLegend()];
+                species = EncounterData[primaryIdx].Species;
+                form = EncounterData[primaryIdx].Form;
             }
-
-            // every other entry
             else
             {
-                species = specrand.GetRandomSpecies(species);
-            }
+                // replace Legendaries with another Legendary
+                if (CHK_ReplaceLegend.Checked && ReplaceLegend.Contains(species))
+                {
+                    int randLegend() => (int)(Util.Random32() % ReplaceLegend.Length);
+                    species = ReplaceLegend[randLegend()];
+                }
+                else
+                {
+                    species = specrand.GetRandomSpecies(species);
+                }
 
-            if (CHK_AllowMega.Checked)
-                formrand.AllowMega = true;
+                if (CHK_AllowMega.Checked)
+                    formrand.AllowMega = true;
+
+                if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !finalEvo.Contains(species))
+                {
+                    int randFinalEvo() => (int)(Util.Random32() % finalEvo.Length);
+                    species = finalEvo[randFinalEvo()];
+                }
+
+                form = formrand.GetRandomForme(species);
+            }
 
             if (CHK_Item.Checked)
                 CB_HeldItem.SelectedIndex = items[Util.Random32() % items.Length];
@@ -206,16 +227,11 @@ public partial class StaticEncounterEditor6 : Form
             if (CHK_RandomAbility.Checked)
                 CB_Ability.SelectedIndex = (Util.Rand.Next(1, 4)); // 1, 2 , or H
 
-            if (CHK_ForceFullyEvolved.Checked && NUD_Level.Value >= NUD_ForceFullyEvolved.Value && !finalEvo.Contains(species))
-            {
-                int randFinalEvo() => (int)(Util.Random32() % finalEvo.Length);
-                species = finalEvo[randFinalEvo()];
-            }
-
             CB_Species.SelectedIndex = species;
-            NUD_Form.Value = formrand.GetRandomForme(species);
+            NUD_Form.Value = form;
             CB_Gender.SelectedIndex = 0; // random
         }
+        SaveEntry();
         WinFormsUtil.Alert("Randomized all Static Encounters according to specification!");
     }
 

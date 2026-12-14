@@ -273,6 +273,11 @@ public partial class RSWE : Form
         RSWE_Load();
         OpenQuick(Directory.GetFiles("encdata"));
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
+
+        var tip = new ToolTip();
+        tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
+        tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
+        tip.SetToolTip(CHK_SyncFirstEnc, "Syncs the scripted first wild battle on Route 101 (the fixed Lv. 3 Wurmple stored separately in DllField.cro) with whatever species replaced Wurmple on Route 101, avoiding an unrandomized or inconsistent opening encounter.");
     }
 
     private readonly ComboBox[] All_Species;
@@ -294,6 +299,8 @@ public partial class RSWE : Form
         specieslist[0] = "---";
 
         CB_FormeList.Items.AddRange(formlist);
+        CB_WildMode.SelectedIndex = 0;
+        CB_StageFilter.SelectedIndex = 0;
 
         // Clear & Reset Data
         for (int i = 0; i < All_Max.Length; i++)
@@ -624,12 +631,51 @@ public partial class RSWE : Form
         };
         rand.Initialize();
 
+        var wildOptions = new WildRandomizerOptions
+        {
+            Mode = (WildReplacementMode)Math.Max(0, CB_WildMode.SelectedIndex),
+            StageFilter = (WildStageFilter)Math.Max(0, CB_StageFilter.SelectedIndex),
+            MatchBST = CHK_BST.Checked,
+            SyncFirstFixedEncounter = CHK_SyncFirstEnc.Checked,
+        };
+        var engine = new WildEncounterEnhancementEngine(Main.Config, rand, wildOptions);
+
         int[] slotArray = Enumerable.Range(0, All_Max.Length).Select(a => a).ToArray();
+        bool oneToOneMode = wildOptions.Mode is WildReplacementMode.AreaOneToOne or WildReplacementMode.RouteOneToOne or WildReplacementMode.GlobalOneToOne;
+        int route101Species = 0;
+        int route101Form = 0;
 
         for (int i = 0; i < CB_LocationID.Items.Count; i++) // for every location
         {
             CB_LocationID.SelectedIndex = i;
             if (!HasData()) continue; // Don't randomize if doesn't have data.
+
+            string areaKey = CB_LocationID.Text ?? $"Area{i}";
+            string routeKey = areaKey;
+            bool isRoute101 = route101Species == 0 && areaKey.Contains("101", StringComparison.OrdinalIgnoreCase);
+            int trackedWurmpleSlot = -1;
+            if (isRoute101)
+            {
+                for (int g = 0; g < 12; g++)
+                {
+                    if (All_Species[g].SelectedIndex == WildEncounterEnhancementEngine.WurmpleSpeciesId)
+                    {
+                        trackedWurmpleSlot = g;
+                        break;
+                    }
+                }
+                if (trackedWurmpleSlot < 0)
+                {
+                    for (int g = 0; g < 12; g++)
+                    {
+                        if (All_Species[g].SelectedIndex > 0)
+                        {
+                            trackedWurmpleSlot = g;
+                            break;
+                        }
+                    }
+                }
+            }
 
             // Assign Levels
             if (CHK_Level.Checked)
@@ -638,40 +684,62 @@ public partial class RSWE : Form
                     All_Min[l].Value = All_Max[l].Value = All_Max[l].Value <= 1 ? All_Max[l].Value : Math.Max(1, Math.Min(100, (int)(leveldiff * All_Max[l].Value)));
             }
 
-            // Get a new list of Pokemon so that DexNav does not crash.
             int[] list = new int[All_Max.Length];
-            int used = 19;
-
-            // Count up how many slots are active.
+            var activeSlots = new System.Collections.Generic.List<int>(All_Max.Length);
             for (int s = 0; s < All_Max.Length; s++)
             {
                 if (All_Species[s].SelectedIndex > 0)
-                    list[s] = All_Species[s].SelectedIndex;
-            }
-
-            // At most 18, but don't chew if there's only a few slots.
-            int cons = list.Count(a => a != 0);
-            int[] RandomList = new int[cons > 18 ? 18 - (cons / 8) : cons];
-
-            // Fill Location List
-            for (int s = 0; s < RandomList.Length; s++)
-                RandomList[s] = rand.GetRandomSpecies(All_Species[s].SelectedIndex);
-
-            // Assign Slots
-            while (used < RandomList.Distinct().Count() || used > 18) // Can just arbitrarily assign slots.
-            {
-                Util.Shuffle(slotArray);
-                for (int s = 0; s < All_Max.Length; s++)
                 {
-                    int slot = slotArray[s];
-                    if (All_Species[slot].SelectedIndex != 0) // If the slot is in use
-                        list[slot] = RandomList[Util.Rand.Next(0, RandomList.Length)];
+                    list[s] = All_Species[s].SelectedIndex;
+                    activeSlots.Add(s);
                 }
-                used = CountUnique(list);
-                if (used != RandomList.Length)
-                    ShuffleSlots(ref list);
-                used = CountUnique(list);
             }
+
+            if (activeSlots.Count == 0)
+                continue;
+
+            if (oneToOneMode)
+            {
+                foreach (int slot in activeSlots)
+                {
+                    int orig = All_Species[slot].SelectedIndex;
+                    int lv = Math.Max(1, (int)All_Max[slot].Value);
+                    list[slot] = engine.PickSpecies(orig, lv, areaKey, routeKey);
+                }
+                if (CountUnique(list) > 18)
+                    ShuffleSlots(ref list);
+            }
+            else
+            {
+                int used = 19;
+                int cons = activeSlots.Count;
+                int[] RandomList = new int[cons > 18 ? 18 - (cons / 8) : cons];
+
+                for (int s = 0; s < RandomList.Length; s++)
+                {
+                    int srcSlot = activeSlots[s % activeSlots.Count];
+                    int orig = All_Species[srcSlot].SelectedIndex;
+                    int lv = Math.Max(1, (int)All_Max[srcSlot].Value);
+                    RandomList[s] = engine.PickSpecies(orig, lv, areaKey, routeKey);
+                }
+
+                int tries = 0;
+                while ((used < RandomList.Distinct().Count() || used > 18) && tries++ < 40)
+                {
+                    Util.Shuffle(slotArray);
+                    for (int s = 0; s < All_Max.Length; s++)
+                    {
+                        int slot = slotArray[s];
+                        if (All_Species[slot].SelectedIndex != 0)
+                            list[slot] = RandomList[Util.Rand.Next(0, RandomList.Length)];
+                    }
+                    used = CountUnique(list);
+                    if (used != RandomList.Length)
+                        ShuffleSlots(ref list);
+                    used = CountUnique(list);
+                }
+            }
+
             // If Distinct Hordes are selected, homogenize
             int hordeslot = 0;
             if (CHK_HomogeneousHordes.Checked)
@@ -693,8 +761,18 @@ public partial class RSWE : Form
                 }
             }
 
+            if (trackedWurmpleSlot >= 0 && All_Species[trackedWurmpleSlot].SelectedIndex > 0)
+            {
+                route101Species = All_Species[trackedWurmpleSlot].SelectedIndex;
+                route101Form = (int)All_Forms[trackedWurmpleSlot].Value;
+            }
+
             B_Save_Click(sender, e);
         }
+
+        if (CHK_SyncFirstEnc.Checked && route101Species > 0)
+            WildEncounterEnhancementEngine.SyncORASRoute101Wurmple(Main.RomFSPath, route101Species, route101Form);
+
         Enabled = true;
         WinFormsUtil.Alert("Randomized all Wild Encounters according to specification!", "Press the Dump Tables button to view the new Wild Encounter information!");
     }

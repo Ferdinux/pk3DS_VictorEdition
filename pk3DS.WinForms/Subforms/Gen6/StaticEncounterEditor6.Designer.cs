@@ -51,6 +51,7 @@ partial class StaticEncounterEditor6
         this.tabPage2 = new System.Windows.Forms.TabPage();
         this.B_ModifyLevel = new System.Windows.Forms.Button();
         this.GB_Tweak = new System.Windows.Forms.GroupBox();
+        this.CHK_LinkStatics = new System.Windows.Forms.CheckBox();
         this.CHK_ReplaceLegend = new System.Windows.Forms.CheckBox();
         this.CHK_RandomAbility = new System.Windows.Forms.CheckBox();
         this.CHK_RemoveShinyLock = new System.Windows.Forms.CheckBox();
@@ -310,6 +311,7 @@ partial class StaticEncounterEditor6
         // 
         // GB_Tweak
         // 
+        this.GB_Tweak.Controls.Add(this.CHK_LinkStatics);
         this.GB_Tweak.Controls.Add(this.CHK_ReplaceLegend);
         this.GB_Tweak.Controls.Add(this.CHK_AllowMega);
         this.GB_Tweak.Controls.Add(this.CHK_RandomAbility);
@@ -329,10 +331,22 @@ partial class StaticEncounterEditor6
         this.GB_Tweak.Controls.Add(this.CHK_ForceFullyEvolved);
         this.GB_Tweak.Location = new System.Drawing.Point(5, 66);
         this.GB_Tweak.Name = "GB_Tweak";
-        this.GB_Tweak.Size = new System.Drawing.Size(258, 185);
+        this.GB_Tweak.Size = new System.Drawing.Size(258, 206);
         this.GB_Tweak.TabIndex = 509;
         this.GB_Tweak.TabStop = false;
         this.GB_Tweak.Text = "Extra Randomization Tweaks";
+        // 
+        // CHK_LinkStatics
+        // 
+        this.CHK_LinkStatics.AutoSize = true;
+        this.CHK_LinkStatics.Checked = true;
+        this.CHK_LinkStatics.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_LinkStatics.Location = new System.Drawing.Point(9, 182);
+        this.CHK_LinkStatics.Name = "CHK_LinkStatics";
+        this.CHK_LinkStatics.Size = new System.Drawing.Size(218, 17);
+        this.CHK_LinkStatics.TabIndex = 517;
+        this.CHK_LinkStatics.Text = "Link Dual-Entry Statics (Xerneas/Yveltal)";
+        this.CHK_LinkStatics.UseVisualStyleBackColor = true;
         // 
         // CHK_ReplaceLegend
         // 
@@ -642,4 +656,5 @@ partial class StaticEncounterEditor6
     private System.Windows.Forms.CheckBox CHK_ReplaceLegend;
     private System.Windows.Forms.NumericUpDown NUD_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_ForceFullyEvolved;
+    private System.Windows.Forms.CheckBox CHK_LinkStatics;
 }

@@ -1,4 +1,5 @@
 ﻿using pk3DS.Core;
+using pk3DS.Core.Randomizers;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +11,9 @@ namespace pk3DS.WinForms;
 public partial class MartEditor7UU : Form
 {
     private readonly string CROPath = Path.Combine(Main.RomFSPath, "Shop.cro");
+    private ExclusionSyncController exclusionSync;
+    private HashSet<int> selectedMarts;
+    private const string MartSelectionKey = "MartEditor7UU";
 
     public MartEditor7UU()
     {
@@ -17,6 +21,7 @@ public partial class MartEditor7UU : Form
         {
             WinFormsUtil.Error("CRO does not exist! Closing.", CROPath);
             Close();
+            return;
         }
         InitializeComponent();
 
@@ -31,6 +36,20 @@ public partial class MartEditor7UU : Form
         CB_LocationBPItem.Items.AddRange(locationsBP);
         CB_Location.SelectedIndex =
             CB_LocationBPItem.SelectedIndex = 0;
+
+        RandSettings.GetFormSettings(this, GB_RandOptions.Controls);
+        exclusionSync = ShopPickupUiHelper.CreateShopSync(Main.Config, CHK_BanBad, CHK_BanOP, CHK_BanRegular, B_Exclusions);
+        selectedMarts = MartSelectionStore.Load(MartSelectionKey, locations.Length, defaultSpecialStart: 8);
+        UpdateSelectMartsButton();
+        ShopPickupUiHelper.AttachMartToolTips(
+            new ToolTip(),
+            B_SelectMarts, CHK_BanBad, CHK_BanOP, CHK_BanRegular,
+            CHK_GuaranteeEvo, CHK_GuaranteeX, B_Exclusions, B_CheapCandies);
+        FormClosing += (_, _) =>
+        {
+            MartSelectionStore.Save(MartSelectionKey, selectedMarts);
+            RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
+        };
     }
 
     private const int ofs_Item = 0x50BC;
@@ -86,6 +105,7 @@ public partial class MartEditor7UU : Form
     {
         if (entryItem > -1) SetListItem();
         if (entryBPItem > -1) SetListBPItem();
+        RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
         File.WriteAllBytes(CROPath, data);
         Close();
     }
@@ -177,33 +197,76 @@ public partial class MartEditor7UU : Form
         }
     }
 
+    private void UpdateSelectMartsButton()
+    {
+        B_SelectMarts.Text = $"Select Marts ({selectedMarts.Count}/{locations.Length})...";
+    }
+
+    private void B_SelectMarts_Click(object sender, EventArgs e)
+    {
+        using var dlg = new MartSelectionForm(locations, selectedMarts, specialStartIndex: 8);
+        if (dlg.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        selectedMarts = dlg.SelectedMartIndices;
+        MartSelectionStore.Save(MartSelectionKey, selectedMarts);
+        UpdateSelectMartsButton();
+    }
+
+    private void B_Exclusions_Click(object sender, EventArgs e)
+    {
+        exclusionSync.OpenDialog(this);
+    }
+
+    private void B_CheapCandies_Click(object sender, EventArgs e)
+    {
+        if (entryItem > -1) SetListItem();
+        int updated = ShopPickupEnhancementEngine.ApplyCheapRareCandiesInMemory(
+            Main.Config, data, ofs_Item, len_Items, [0, 1, 2, 3, 4, 5, 6, 7]);
+        GetListItem();
+        WinFormsUtil.Alert($"Rare Candy price set to 10 Pokedollars and placed in {updated} main Poké Mart(s).", "Press Save to keep your changes.");
+    }
+
     private void RandomizeItems()
     {
+        if (selectedMarts.Count == 0)
+        {
+            WinFormsUtil.Alert("No Poké Marts selected.", "Click 'Select Marts...' to choose at least one mart to randomize.");
+            return;
+        }
+
         if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize mart inventories?"))
             return;
 
-        int[] validItems = Randomizer.GetRandomItemList();
+        if (entryItem > -1) SetListItem();
 
-        int ctr = 0;
-        Util.Shuffle(validItems);
+        var pool = ShopPickupEnhancementEngine.BuildItemPool(
+            Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems);
 
-        bool specialOnly = DialogResult.Yes == WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize only special marts?", "Will leave regular necessities intact.");
-        int start = specialOnly ? 8 : 0;
-        for (int i = start; i < CB_Location.Items.Count; i++)
+        var modifiable = new List<int>();
+        int cursor = 0;
+        for (int i = 0; i < CB_Location.Items.Count && i < len_Items.Length; i++)
         {
-            CB_Location.SelectedIndex = i;
-            for (int r = 0; r < dgv.Rows.Count; r++)
+            if (selectedMarts.Contains(i))
             {
-                int currentItem = Array.IndexOf(itemlist, dgv.Rows[r].Cells[1].Value);
-                if (CHK_XItems.Checked && XItems.Contains(currentItem))
-                    continue;
-                if (BannedItems.Contains(currentItem))
-                    continue;
-                dgv.Rows[r].Cells[1].Value = itemlist[validItems[ctr++]];
-                if (ctr < validItems.Length) continue;
-                Util.Shuffle(validItems); ctr = 0;
+                for (int r = 0; r < len_Items[i]; r++)
+                {
+                    int slotOfs = ofs_Item + cursor + (r * 2);
+                    int currentItem = BitConverter.ToUInt16(data, slotOfs);
+                    if (!BannedItems.Contains(currentItem))
+                        modifiable.Add(slotOfs);
+                }
             }
+            cursor += len_Items[i] * 2;
         }
+
+        int[] generated = ShopPickupEnhancementEngine.GenerateShopItems(
+            modifiable.Count, pool, CHK_GuaranteeEvo.Checked, CHK_GuaranteeX.Checked, Main.Config);
+
+        for (int k = 0; k < modifiable.Count; k++)
+            Array.Copy(BitConverter.GetBytes((ushort)generated[k]), 0, data, modifiable[k], 2);
+
+        GetListItem();
         WinFormsUtil.Alert("Randomized!");
     }
 
@@ -212,7 +275,8 @@ public partial class MartEditor7UU : Form
         if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize BP inventories?"))
             return;
 
-        int[] validItems = Randomizer.GetRandomItemList();
+        int[] validItems = [.. ShopPickupEnhancementEngine.BuildItemPool(
+            Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems)];
 
         int ctr = 0;
         Util.Shuffle(validItems);

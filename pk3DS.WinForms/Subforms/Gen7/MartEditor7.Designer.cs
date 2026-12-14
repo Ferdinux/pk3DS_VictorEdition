@@ -45,9 +45,19 @@ partial class MartEditor7
         this.dgvIndexBP = new System.Windows.Forms.DataGridViewTextBoxColumn();
         this.dgvItemBP = new System.Windows.Forms.DataGridViewComboBoxColumn();
         this.dgvPriceBP = new System.Windows.Forms.DataGridViewTextBoxColumn();
-        this.CHK_XItems = new System.Windows.Forms.CheckBox();
+        this.GB_RandOptions = new System.Windows.Forms.GroupBox();
+        this.L_CandiesNote = new System.Windows.Forms.Label();
+        this.B_CheapCandies = new System.Windows.Forms.Button();
+        this.B_Exclusions = new System.Windows.Forms.Button();
+        this.CHK_GuaranteeX = new System.Windows.Forms.CheckBox();
+        this.CHK_GuaranteeEvo = new System.Windows.Forms.CheckBox();
+        this.CHK_BanRegular = new System.Windows.Forms.CheckBox();
+        this.CHK_BanOP = new System.Windows.Forms.CheckBox();
+        this.CHK_BanBad = new System.Windows.Forms.CheckBox();
+        this.B_SelectMarts = new System.Windows.Forms.Button();
         ((System.ComponentModel.ISupportInitialize)(this.dgv)).BeginInit();
         ((System.ComponentModel.ISupportInitialize)(this.dgvbp)).BeginInit();
+        this.GB_RandOptions.SuspendLayout();
         this.SuspendLayout();
         // 
         // CB_Location
@@ -112,7 +122,7 @@ partial class MartEditor7
         // 
         // B_Save
         // 
-        this.B_Save.Location = new System.Drawing.Point(559, 326);
+        this.B_Save.Location = new System.Drawing.Point(796, 326);
         this.B_Save.Name = "B_Save";
         this.B_Save.Size = new System.Drawing.Size(68, 23);
         this.B_Save.TabIndex = 4;
@@ -122,7 +132,7 @@ partial class MartEditor7
         // 
         // B_Cancel
         // 
-        this.B_Cancel.Location = new System.Drawing.Point(485, 326);
+        this.B_Cancel.Location = new System.Drawing.Point(722, 326);
         this.B_Cancel.Name = "B_Cancel";
         this.B_Cancel.Size = new System.Drawing.Size(68, 23);
         this.B_Cancel.TabIndex = 5;
@@ -199,24 +209,124 @@ partial class MartEditor7
         this.dgvPriceBP.Name = "dgvPriceBP";
         this.dgvPriceBP.Width = 65;
         // 
-        // CHK_XItems
+        // GB_RandOptions
         // 
-        this.CHK_XItems.AutoSize = true;
-        this.CHK_XItems.Checked = true;
-        this.CHK_XItems.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_XItems.Location = new System.Drawing.Point(106, 330);
-        this.CHK_XItems.Name = "CHK_XItems";
-        this.CHK_XItems.Size = new System.Drawing.Size(200, 17);
-        this.CHK_XItems.TabIndex = 304;
-        this.CHK_XItems.Text = "Don\'t Randomize X Items (Speedrun)";
-        this.CHK_XItems.UseVisualStyleBackColor = true;
+        this.GB_RandOptions.Controls.Add(this.L_CandiesNote);
+        this.GB_RandOptions.Controls.Add(this.B_CheapCandies);
+        this.GB_RandOptions.Controls.Add(this.B_Exclusions);
+        this.GB_RandOptions.Controls.Add(this.CHK_GuaranteeX);
+        this.GB_RandOptions.Controls.Add(this.CHK_GuaranteeEvo);
+        this.GB_RandOptions.Controls.Add(this.CHK_BanRegular);
+        this.GB_RandOptions.Controls.Add(this.CHK_BanOP);
+        this.GB_RandOptions.Controls.Add(this.CHK_BanBad);
+        this.GB_RandOptions.Controls.Add(this.B_SelectMarts);
+        this.GB_RandOptions.Location = new System.Drawing.Point(640, 33);
+        this.GB_RandOptions.Name = "GB_RandOptions";
+        this.GB_RandOptions.Size = new System.Drawing.Size(224, 284);
+        this.GB_RandOptions.TabIndex = 11;
+        this.GB_RandOptions.TabStop = false;
+        this.GB_RandOptions.Text = "Mart Randomizer Options";
+        // 
+        // B_SelectMarts
+        // 
+        this.B_SelectMarts.Location = new System.Drawing.Point(10, 17);
+        this.B_SelectMarts.Name = "B_SelectMarts";
+        this.B_SelectMarts.Size = new System.Drawing.Size(204, 23);
+        this.B_SelectMarts.TabIndex = 0;
+        this.B_SelectMarts.Text = "Select Marts...";
+        this.B_SelectMarts.UseVisualStyleBackColor = true;
+        this.B_SelectMarts.Click += new System.EventHandler(this.B_SelectMarts_Click);
+        // 
+        // CHK_BanBad
+        // 
+        this.CHK_BanBad.AutoSize = true;
+        this.CHK_BanBad.Checked = true;
+        this.CHK_BanBad.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_BanBad.Location = new System.Drawing.Point(10, 44);
+        this.CHK_BanBad.Name = "CHK_BanBad";
+        this.CHK_BanBad.Size = new System.Drawing.Size(98, 17);
+        this.CHK_BanBad.TabIndex = 1;
+        this.CHK_BanBad.Text = "Ban Bad Items";
+        this.CHK_BanBad.UseVisualStyleBackColor = true;
+        // 
+        // CHK_BanOP
+        // 
+        this.CHK_BanOP.AutoSize = true;
+        this.CHK_BanOP.Checked = true;
+        this.CHK_BanOP.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_BanOP.Location = new System.Drawing.Point(10, 66);
+        this.CHK_BanOP.Name = "CHK_BanOP";
+        this.CHK_BanOP.Size = new System.Drawing.Size(121, 17);
+        this.CHK_BanOP.TabIndex = 2;
+        this.CHK_BanOP.Text = "Ban OP Shop Items";
+        this.CHK_BanOP.UseVisualStyleBackColor = true;
+        // 
+        // CHK_BanRegular
+        // 
+        this.CHK_BanRegular.AutoSize = true;
+        this.CHK_BanRegular.Checked = true;
+        this.CHK_BanRegular.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_BanRegular.Location = new System.Drawing.Point(10, 88);
+        this.CHK_BanRegular.Name = "CHK_BanRegular";
+        this.CHK_BanRegular.Size = new System.Drawing.Size(141, 17);
+        this.CHK_BanRegular.TabIndex = 3;
+        this.CHK_BanRegular.Text = "Ban Regular Shop Items";
+        this.CHK_BanRegular.UseVisualStyleBackColor = true;
+        // 
+        // CHK_GuaranteeEvo
+        // 
+        this.CHK_GuaranteeEvo.AutoSize = true;
+        this.CHK_GuaranteeEvo.Location = new System.Drawing.Point(10, 112);
+        this.CHK_GuaranteeEvo.Name = "CHK_GuaranteeEvo";
+        this.CHK_GuaranteeEvo.Size = new System.Drawing.Size(134, 17);
+        this.CHK_GuaranteeEvo.TabIndex = 4;
+        this.CHK_GuaranteeEvo.Text = "Guarantee Evo Stones";
+        this.CHK_GuaranteeEvo.UseVisualStyleBackColor = true;
+        // 
+        // CHK_GuaranteeX
+        // 
+        this.CHK_GuaranteeX.AutoSize = true;
+        this.CHK_GuaranteeX.Location = new System.Drawing.Point(10, 134);
+        this.CHK_GuaranteeX.Name = "CHK_GuaranteeX";
+        this.CHK_GuaranteeX.Size = new System.Drawing.Size(119, 17);
+        this.CHK_GuaranteeX.TabIndex = 5;
+        this.CHK_GuaranteeX.Text = "Guarantee X Items";
+        this.CHK_GuaranteeX.UseVisualStyleBackColor = true;
+        // 
+        // B_Exclusions
+        // 
+        this.B_Exclusions.Location = new System.Drawing.Point(10, 162);
+        this.B_Exclusions.Name = "B_Exclusions";
+        this.B_Exclusions.Size = new System.Drawing.Size(204, 26);
+        this.B_Exclusions.TabIndex = 6;
+        this.B_Exclusions.Text = "Excluded Items...";
+        this.B_Exclusions.UseVisualStyleBackColor = true;
+        this.B_Exclusions.Click += new System.EventHandler(this.B_Exclusions_Click);
+        // 
+        // B_CheapCandies
+        // 
+        this.B_CheapCandies.Location = new System.Drawing.Point(10, 194);
+        this.B_CheapCandies.Name = "B_CheapCandies";
+        this.B_CheapCandies.Size = new System.Drawing.Size(204, 28);
+        this.B_CheapCandies.TabIndex = 7;
+        this.B_CheapCandies.Text = "Add Cheap Rare Candies (10 ₽)";
+        this.B_CheapCandies.UseVisualStyleBackColor = true;
+        this.B_CheapCandies.Click += new System.EventHandler(this.B_CheapCandies_Click);
+        // 
+        // L_CandiesNote
+        // 
+        this.L_CandiesNote.Location = new System.Drawing.Point(10, 228);
+        this.L_CandiesNote.Name = "L_CandiesNote";
+        this.L_CandiesNote.Size = new System.Drawing.Size(204, 48);
+        this.L_CandiesNote.TabIndex = 8;
+        this.L_CandiesNote.Text = "Replaces 1 fixed slot in main marts with Rare Candy at 10 ₽ without resizing shop tables.";
         // 
         // MartEditor7
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(639, 361);
-        this.Controls.Add(this.CHK_XItems);
+        this.ClientSize = new System.Drawing.Size(876, 361);
+        this.Controls.Add(this.GB_RandOptions);
         this.Controls.Add(this.dgvbp);
         this.Controls.Add(this.B_RandomizeBP);
         this.Controls.Add(this.label1);
@@ -228,12 +338,14 @@ partial class MartEditor7
         this.Controls.Add(this.dgv);
         this.Controls.Add(this.CB_Location);
         this.MaximizeBox = false;
-        this.MinimumSize = new System.Drawing.Size(340, 400);
+        this.MinimumSize = new System.Drawing.Size(892, 400);
         this.Name = "MartEditor7";
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
         this.Text = "Mart Editor";
         ((System.ComponentModel.ISupportInitialize)(this.dgv)).EndInit();
         ((System.ComponentModel.ISupportInitialize)(this.dgvbp)).EndInit();
+        this.GB_RandOptions.ResumeLayout(false);
+        this.GB_RandOptions.PerformLayout();
         this.ResumeLayout(false);
         this.PerformLayout();
 
@@ -256,5 +368,14 @@ partial class MartEditor7
     private System.Windows.Forms.DataGridViewTextBoxColumn dgvIndexBP;
     private System.Windows.Forms.DataGridViewComboBoxColumn dgvItemBP;
     private System.Windows.Forms.DataGridViewTextBoxColumn dgvPriceBP;
-    private System.Windows.Forms.CheckBox CHK_XItems;
+    private System.Windows.Forms.GroupBox GB_RandOptions;
+    private System.Windows.Forms.Button B_SelectMarts;
+    private System.Windows.Forms.CheckBox CHK_BanBad;
+    private System.Windows.Forms.CheckBox CHK_BanOP;
+    private System.Windows.Forms.CheckBox CHK_BanRegular;
+    private System.Windows.Forms.CheckBox CHK_GuaranteeEvo;
+    private System.Windows.Forms.CheckBox CHK_GuaranteeX;
+    private System.Windows.Forms.Button B_Exclusions;
+    private System.Windows.Forms.Button B_CheapCandies;
+    private System.Windows.Forms.Label L_CandiesNote;
 }

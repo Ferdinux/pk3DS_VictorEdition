@@ -48,6 +48,12 @@ partial class SMWE
         this.B_Paste = new System.Windows.Forms.Button();
         this.B_Copy = new System.Windows.Forms.Button();
         this.GB_Tweak = new System.Windows.Forms.GroupBox();
+        this.CHK_SyncFirstEnc = new System.Windows.Forms.CheckBox();
+        this.CHK_SeparateDayNight = new System.Windows.Forms.CheckBox();
+        this.CB_StageFilter = new System.Windows.Forms.ComboBox();
+        this.L_StageFilter = new System.Windows.Forms.Label();
+        this.CB_WildMode = new System.Windows.Forms.ComboBox();
+        this.L_WildMode = new System.Windows.Forms.Label();
         this.CB_SlotRand = new System.Windows.Forms.ComboBox();
         this.L_SOS = new System.Windows.Forms.Label();
         this.CHK_G7 = new System.Windows.Forms.CheckBox();
@@ -487,6 +493,9 @@ partial class SMWE
         // 
         // GB_Encounters
         // 
+        this.GB_Encounters.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
         this.GB_Encounters.Controls.Add(this.L_Sand);
         this.GB_Encounters.Controls.Add(this.L_Hail);
         this.GB_Encounters.Controls.Add(this.L_Rain);
@@ -694,7 +703,7 @@ partial class SMWE
         this.GB_Encounters.Controls.Add(this.NUP_Rate1);
         this.GB_Encounters.Location = new System.Drawing.Point(14, 39);
         this.GB_Encounters.Name = "GB_Encounters";
-        this.GB_Encounters.Size = new System.Drawing.Size(1138, 561);
+        this.GB_Encounters.Size = new System.Drawing.Size(1138, 631);
         this.GB_Encounters.TabIndex = 430;
         this.GB_Encounters.TabStop = false;
         this.GB_Encounters.Text = "Encounters (100%)";
@@ -778,6 +787,12 @@ partial class SMWE
         // 
         // GB_Tweak
         // 
+        this.GB_Tweak.Controls.Add(this.CHK_SyncFirstEnc);
+        this.GB_Tweak.Controls.Add(this.CHK_SeparateDayNight);
+        this.GB_Tweak.Controls.Add(this.CB_StageFilter);
+        this.GB_Tweak.Controls.Add(this.L_StageFilter);
+        this.GB_Tweak.Controls.Add(this.CB_WildMode);
+        this.GB_Tweak.Controls.Add(this.L_WildMode);
         this.GB_Tweak.Controls.Add(this.CB_SlotRand);
         this.GB_Tweak.Controls.Add(this.L_SOS);
         this.GB_Tweak.Controls.Add(this.CHK_G7);
@@ -797,10 +812,85 @@ partial class SMWE
         this.GB_Tweak.Controls.Add(this.CHK_Level);
         this.GB_Tweak.Location = new System.Drawing.Point(14, 405);
         this.GB_Tweak.Name = "GB_Tweak";
-        this.GB_Tweak.Size = new System.Drawing.Size(282, 150);
+        this.GB_Tweak.Size = new System.Drawing.Size(282, 220);
         this.GB_Tweak.TabIndex = 507;
         this.GB_Tweak.TabStop = false;
         this.GB_Tweak.Text = "Extra Randomization Tweaks";
+        // 
+        // L_WildMode
+        // 
+        this.L_WildMode.AutoSize = true;
+        this.L_WildMode.Location = new System.Drawing.Point(16, 148);
+        this.L_WildMode.Name = "L_WildMode";
+        this.L_WildMode.Size = new System.Drawing.Size(37, 13);
+        this.L_WildMode.TabIndex = 300;
+        this.L_WildMode.Text = "Mode:";
+        // 
+        // CB_WildMode
+        // 
+        this.CB_WildMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_WildMode.DropDownWidth = 175;
+        this.CB_WildMode.FormattingEnabled = true;
+        this.CB_WildMode.Items.AddRange(new object[] {
+            "Random",
+            "Area 1-to-1",
+            "Route 1-to-1",
+            "Global 1-to-1",
+            "Catch 'Em All",
+            "Type-Themed Areas"});
+        this.CB_WildMode.Location = new System.Drawing.Point(100, 145);
+        this.CB_WildMode.Name = "CB_WildMode";
+        this.CB_WildMode.Size = new System.Drawing.Size(166, 21);
+        this.CB_WildMode.TabIndex = 301;
+        // 
+        // L_StageFilter
+        // 
+        this.L_StageFilter.AutoSize = true;
+        this.L_StageFilter.Location = new System.Drawing.Point(16, 174);
+        this.L_StageFilter.Name = "L_StageFilter";
+        this.L_StageFilter.Size = new System.Drawing.Size(62, 13);
+        this.L_StageFilter.TabIndex = 302;
+        this.L_StageFilter.Text = "Evo Stage:";
+        // 
+        // CB_StageFilter
+        // 
+        this.CB_StageFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.CB_StageFilter.DropDownWidth = 175;
+        this.CB_StageFilter.FormattingEnabled = true;
+        this.CB_StageFilter.Items.AddRange(new object[] {
+            "Any Stage",
+            "Match Original Stage",
+            "Basic / Unevolved Only",
+            "Fully Evolved Only",
+            "No Premature Evos"});
+        this.CB_StageFilter.Location = new System.Drawing.Point(100, 171);
+        this.CB_StageFilter.Name = "CB_StageFilter";
+        this.CB_StageFilter.Size = new System.Drawing.Size(166, 21);
+        this.CB_StageFilter.TabIndex = 303;
+        // 
+        // CHK_SeparateDayNight
+        // 
+        this.CHK_SeparateDayNight.AutoSize = true;
+        this.CHK_SeparateDayNight.Checked = true;
+        this.CHK_SeparateDayNight.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SeparateDayNight.Location = new System.Drawing.Point(19, 197);
+        this.CHK_SeparateDayNight.Name = "CHK_SeparateDayNight";
+        this.CHK_SeparateDayNight.Size = new System.Drawing.Size(134, 17);
+        this.CHK_SeparateDayNight.TabIndex = 304;
+        this.CHK_SeparateDayNight.Text = "Separate Day && Night";
+        this.CHK_SeparateDayNight.UseVisualStyleBackColor = true;
+        // 
+        // CHK_SyncFirstEnc
+        // 
+        this.CHK_SyncFirstEnc.AutoSize = true;
+        this.CHK_SyncFirstEnc.Checked = true;
+        this.CHK_SyncFirstEnc.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SyncFirstEnc.Location = new System.Drawing.Point(162, 197);
+        this.CHK_SyncFirstEnc.Name = "CHK_SyncFirstEnc";
+        this.CHK_SyncFirstEnc.Size = new System.Drawing.Size(92, 17);
+        this.CHK_SyncFirstEnc.TabIndex = 305;
+        this.CHK_SyncFirstEnc.Text = "Sync Pikipek";
+        this.CHK_SyncFirstEnc.UseVisualStyleBackColor = true;
         // 
         // CB_SlotRand
         // 
@@ -3144,7 +3234,7 @@ partial class SMWE
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(1161, 612);
+        this.ClientSize = new System.Drawing.Size(1161, 682);
         this.Controls.Add(this.CopySOS);
         this.Controls.Add(this.B_Export);
         this.Controls.Add(this.CB_TableID);
@@ -3512,4 +3602,10 @@ partial class SMWE
     private System.Windows.Forms.Label L_Rain;
     private System.Windows.Forms.Label L_Weather1;
     private System.Windows.Forms.Label L_Weather0;
+    private System.Windows.Forms.Label L_WildMode;
+    private System.Windows.Forms.ComboBox CB_WildMode;
+    private System.Windows.Forms.Label L_StageFilter;
+    private System.Windows.Forms.ComboBox CB_StageFilter;
+    private System.Windows.Forms.CheckBox CHK_SeparateDayNight;
+    private System.Windows.Forms.CheckBox CHK_SyncFirstEnc;
 }

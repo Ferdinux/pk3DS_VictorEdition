@@ -83,6 +83,7 @@ partial class GiftEditor6
         this.CHK_G1 = new System.Windows.Forms.CheckBox();
         this.L_Mega = new System.Windows.Forms.Label();
         this.CHK_ReplaceMega = new System.Windows.Forms.CheckBox();
+        this.CHK_SkipStarters = new System.Windows.Forms.CheckBox();
         this.NUD_LevelBoost = new System.Windows.Forms.NumericUpDown();
         this.CHK_Level = new System.Windows.Forms.CheckBox();
         ((System.ComponentModel.ISupportInitialize)(this.NUD_Level)).BeginInit();
@@ -526,6 +527,7 @@ partial class GiftEditor6
         // 
         this.tabPage2.Controls.Add(this.B_ModifyLevel);
         this.tabPage2.Controls.Add(this.GB_Tweak);
+        this.tabPage2.Controls.Add(this.CHK_SkipStarters);
         this.tabPage2.Controls.Add(this.L_Mega);
         this.tabPage2.Controls.Add(this.CHK_ReplaceMega);
         this.tabPage2.Controls.Add(this.NUD_LevelBoost);
@@ -767,6 +769,18 @@ partial class GiftEditor6
         this.L_Mega.Text = "XY - Lucario\nORAS - Latias/Latios";
         this.L_Mega.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
         // 
+        // CHK_SkipStarters
+        // 
+        this.CHK_SkipStarters.AutoSize = true;
+        this.CHK_SkipStarters.Checked = true;
+        this.CHK_SkipStarters.CheckState = System.Windows.Forms.CheckState.Checked;
+        this.CHK_SkipStarters.Location = new System.Drawing.Point(7, 229);
+        this.CHK_SkipStarters.Name = "CHK_SkipStarters";
+        this.CHK_SkipStarters.Size = new System.Drawing.Size(173, 17);
+        this.CHK_SkipStarters.TabIndex = 515;
+        this.CHK_SkipStarters.Text = "Skip Starter Gifts (keep synced)";
+        this.CHK_SkipStarters.UseVisualStyleBackColor = true;
+        // 
         // CHK_ReplaceMega
         // 
         this.CHK_ReplaceMega.AutoSize = true;
@@ -912,4 +926,5 @@ partial class GiftEditor6
     private System.Windows.Forms.CheckBox CHK_RandomAbility;
     private System.Windows.Forms.NumericUpDown NUD_ForceFullyEvolved;
     private System.Windows.Forms.CheckBox CHK_ForceFullyEvolved;
+    private System.Windows.Forms.CheckBox CHK_SkipStarters;
 }

@@ -40,12 +40,18 @@ public partial class SMWE : Form
         LoadData();
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
 
+        var tip = new ToolTip();
         var weather = string.Format("If weather is active, create a random number.{0}If 0, use slot 0.{0}If <= 10, use slot 1.{0}Else, pick an SOS table and a slot.", Environment.NewLine);
-        new ToolTip().SetToolTip(L_AddSOS, weather);
+        tip.SetToolTip(L_AddSOS, weather);
         var sos = new[] { L_SOS1, L_SOS2, L_SOS3, L_SOS4, L_SOS5, L_SOS6, L_SOS7 };
         var rates = new[] { 1, 1, 1, 10, 10, 10, 67 };
         for (int i = 0; i < sos.Length; i++)
-            new ToolTip().SetToolTip(sos[i], $"Table Selection Rate: {rates[i]}%");
+            tip.SetToolTip(sos[i], $"Table Selection Rate: {rates[i]}%");
+
+        tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per table.");
+        tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
+        tip.SetToolTip(CHK_SeparateDayNight, "When checked, Day and Night tables randomize independently. Uncheck to mirror Day species onto Night.");
+        tip.SetToolTip(CHK_SyncFirstEnc, "Syncs the fixed Route 1 Lv 3 Pikipek encounter with whatever replaces Pikipek on Route 1.");
 
         // ExportEncounters("um", "uu");
     }
@@ -135,6 +141,8 @@ public partial class SMWE : Form
         CB_LocationID.Items.AddRange(Areas.Select(a => a.Name).ToArray());
 
         CB_SlotRand.SelectedIndex = 0;
+        CB_WildMode.SelectedIndex = 0;
+        CB_StageFilter.SelectedIndex = 0;
         CB_LocationID.SelectedIndex = 0;
 
         loadingdata = false;
@@ -424,10 +432,22 @@ public partial class SMWE : Form
             AllowMega = CHK_MegaForm.Checked,
             AllowAlolanForm = true,
         };
+        var options = new WildRandomizerOptions
+        {
+            Mode = (WildReplacementMode)Math.Max(0, CB_WildMode.SelectedIndex),
+            StageFilter = (WildStageFilter)Math.Max(0, CB_StageFilter.SelectedIndex),
+            MatchBST = CHK_BST.Checked,
+            SeparateDayNight = CHK_SeparateDayNight.Checked,
+            SyncFirstFixedEncounter = CHK_SyncFirstEnc.Checked,
+        };
+        var engine = new WildEncounterEnhancementEngine(Main.Config, rnd, options);
         var wild7 = new Wild7Randomizer
         {
+            Config = Main.Config,
             RandSpec = rnd,
             RandForm = form,
+            Engine = engine,
+            Options = options,
             TableRandomizationOption = CB_SlotRand.SelectedIndex,
             LevelAmplifier = NUD_LevelAmp.Value,
             ModifyLevel = CHK_Level.Checked,
