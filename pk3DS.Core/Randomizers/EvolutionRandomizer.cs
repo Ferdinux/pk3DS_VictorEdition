@@ -10,14 +10,48 @@ namespace pk3DS.Core.Randomizers;
 public sealed class EvolutionTweakOptions
 {
     public bool RemoveImpossibleEvolutions { get; set; }
+    public int TradeEvolutionLevel { get; set; } = 37;
     public bool FixMoveBasedEvolutions { get; set; }
+    public int MoveEvoFallbackLevel { get; set; } = 45;
     public bool CapEvolutionLevels { get; set; }
     public int MaxEvolutionLevel { get; set; } = 40;
     public bool LowerFriendshipTo160 { get; set; }
+    public int FriendshipThreshold { get; set; } = 160;
     public bool FixInkayEvolution { get; set; }
     public bool FixPartySpeciesEvolutions { get; set; }
     public bool UnifyRockruffUSUM { get; set; }
     public bool RemoveDayNightRestrictions { get; set; }
+}
+
+public enum EvolutionTweakCategory
+{
+    ImpossibleEvos,
+    MoveBasedEvos,
+    CapLevels,
+    Friendship,
+    FixInkay,
+    PartySpecies,
+    DayNight,
+    RockruffUnify,
+}
+
+public sealed class EvolutionTweakChange
+{
+    public int SpeciesIndex { get; init; }
+    public string SpeciesName { get; init; } = string.Empty;
+    public int SlotIndex { get; init; }
+    public EvolutionTweakCategory Category { get; init; }
+    public string CategoryLabel { get; init; } = string.Empty;
+    public string BeforeText { get; init; } = string.Empty;
+    public string AfterText { get; init; } = string.Empty;
+}
+
+public sealed class EvolutionTweakPreviewResult
+{
+    public List<EvolutionTweakChange> Changes { get; init; } = [];
+    public EvolutionTweakReport Report { get; init; } = new();
+    public int AffectedPokemonCount { get; init; }
+    public string FriendshipStatus { get; init; } = string.Empty;
 }
 
 public sealed class EvolutionTweakReport
@@ -45,8 +79,8 @@ public class EvolutionRandomizer : IRandomizer
     private static readonly HashSet<int> LevelThresholdMethodsGen7 =
         [.. LevelThresholdMethodsGen6, 36, 37, 38, 39, 40, 41];
 
-    private static readonly byte[] FriendshipLocatorGen6 = [0xDC, 0x00, 0x50, 0xE3, 0xBC, 0x00, 0x00, 0x2A];
-    private static readonly byte[] FriendshipLocatorGen7 = [0xDC, 0x00, 0x50, 0xE3, 0xF7, 0x00, 0x00, 0x2A];
+    private static readonly byte[] FriendshipTailGen6 = [0x00, 0x50, 0xE3, 0xBC, 0x00, 0x00, 0x2A];
+    private static readonly byte[] FriendshipTailGen7 = [0x00, 0x50, 0xE3, 0xF7, 0x00, 0x00, 0x2A];
 
     private readonly EvolutionSet[] Evolutions;
     private readonly GameConfig Config;
@@ -85,52 +119,193 @@ public class EvolutionRandomizer : IRandomizer
     public EvolutionTweakReport ExecuteTweaks(EvolutionTweakOptions opts, string exeFSPath = null)
     {
         ArgumentNullException.ThrowIfNull(opts);
+        return RunTweaksInternal(Evolutions, opts, exeFSPath, dryRun: false, touched: null);
+    }
+
+    public EvolutionTweakPreviewResult PreviewTweaks(
+        EvolutionTweakOptions opts,
+        string exeFSPath,
+        string[] speciesNames,
+        string[] methodNames,
+        string[] itemNames,
+        string[] moveNames,
+        string[] typeNames)
+    {
+        ArgumentNullException.ThrowIfNull(opts);
+
+        var cloned = CloneEvolutionSets();
+        var beforeSnapshots = new (int Method, int Argument, int Species, int Form, int Level)[cloned.Length][];
+        for (int s = 0; s < cloned.Length; s++)
+        {
+            var evos = cloned[s]?.PossibleEvolutions;
+            if (evos == null)
+            {
+                beforeSnapshots[s] = [];
+                continue;
+            }
+
+            beforeSnapshots[s] = new (int, int, int, int, int)[evos.Length];
+            for (int k = 0; k < evos.Length; k++)
+                beforeSnapshots[s][k] = (evos[k].Method, evos[k].Argument, evos[k].Species, evos[k].Form, evos[k].Level);
+        }
+
+        var touched = new Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory>();
+        var report = RunTweaksInternal(cloned, opts, exeFSPath, dryRun: true, touched);
+        var changes = new List<EvolutionTweakChange>();
+
+        for (int s = 1; s < cloned.Length; s++)
+        {
+            var evos = cloned[s]?.PossibleEvolutions;
+            var orig = beforeSnapshots[s];
+            if (evos == null || orig.Length == 0)
+                continue;
+
+            string monName = SafeName(speciesNames, s, $"#{s:000}");
+            for (int k = 0; k < evos.Length && k < orig.Length; k++)
+            {
+                var before = orig[k];
+                var after = evos[k];
+                bool changed = before.Method != after.Method
+                    || before.Argument != after.Argument
+                    || before.Species != after.Species
+                    || before.Form != after.Form
+                    || before.Level != after.Level;
+
+                if (!changed)
+                    continue;
+
+                var cat = touched.TryGetValue((s, k), out var recorded)
+                    ? recorded
+                    : EvolutionTweakCategory.ImpossibleEvos;
+
+                changes.Add(new EvolutionTweakChange
+                {
+                    SpeciesIndex = s,
+                    SpeciesName = $"{monName} (#{s:000})",
+                    SlotIndex = k + 1,
+                    Category = cat,
+                    CategoryLabel = GetCategoryLabel(cat),
+                    BeforeText = FormatSlot(before.Method, before.Argument, before.Species, before.Form, before.Level, speciesNames, methodNames, itemNames, moveNames, typeNames),
+                    AfterText = FormatSlot(after.Method, after.Argument, after.Species, after.Form, after.Level, speciesNames, methodNames, itemNames, moveNames, typeNames),
+                });
+            }
+        }
+
+        if (opts.LowerFriendshipTo160)
+        {
+            int target = Math.Clamp(opts.FriendshipThreshold, 1, 255);
+            var (found, currentVal, status) = InspectFriendshipThreshold(exeFSPath, target);
+            report.FriendshipStatus = status;
+            if (found && currentVal != target)
+            {
+                changes.Add(new EvolutionTweakChange
+                {
+                    SpeciesIndex = -1,
+                    SpeciesName = "[Global ExeFS code.bin]",
+                    SlotIndex = 0,
+                    Category = EvolutionTweakCategory.Friendship,
+                    CategoryLabel = GetCategoryLabel(EvolutionTweakCategory.Friendship),
+                    BeforeText = $"Friendship threshold >= {currentVal}",
+                    AfterText = $"Friendship threshold >= {target}",
+                });
+            }
+        }
+
+        int affectedMons = changes.Where(c => c.SpeciesIndex > 0).Select(c => c.SpeciesIndex).Distinct().Count();
+        return new EvolutionTweakPreviewResult
+        {
+            Changes = changes,
+            Report = report,
+            AffectedPokemonCount = affectedMons,
+            FriendshipStatus = report.FriendshipStatus,
+        };
+    }
+
+    private EvolutionSet[] CloneEvolutionSets()
+    {
+        var copy = new EvolutionSet[Evolutions.Length];
+        for (int i = 0; i < Evolutions.Length; i++)
+        {
+            byte[] raw = Evolutions[i].Write();
+            copy[i] = Config.Generation == 6 ? new EvolutionSet6(raw) : new EvolutionSet7(raw);
+        }
+        return copy;
+    }
+
+    private EvolutionTweakReport RunTweaksInternal(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakOptions opts,
+        string exeFSPath,
+        bool dryRun,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
+    {
         var report = new EvolutionTweakReport();
 
         if (opts.RemoveImpossibleEvolutions)
-            ApplyImpossibleEvolutions(opts.FixMoveBasedEvolutions, report);
+            ApplyImpossibleEvolutions(targetEvos, opts, report, touched);
 
         if (opts.UnifyRockruffUSUM && Config.USUM)
-            ApplyUnifyRockruffUSUM(report);
+            ApplyUnifyRockruffUSUM(targetEvos, report, touched);
 
         if (opts.FixInkayEvolution)
-            ApplyFixInkay(report);
+            ApplyFixInkay(targetEvos, report, touched);
 
         if (opts.FixPartySpeciesEvolutions)
-            ApplyFixPartySpecies(report);
+            ApplyFixPartySpecies(targetEvos, report, touched);
 
         if (opts.RemoveDayNightRestrictions)
-            ApplyRemoveDayNightRestrictions(report);
+            ApplyRemoveDayNightRestrictions(targetEvos, report, touched);
 
         if (opts.CapEvolutionLevels)
-            ApplyCapEvolutionLevels(Math.Clamp(opts.MaxEvolutionLevel, 10, 100), report);
+            ApplyCapEvolutionLevels(targetEvos, Math.Clamp(opts.MaxEvolutionLevel, 10, 100), report, touched);
 
         if (opts.LowerFriendshipTo160)
-            report.FriendshipStatus = PatchFriendshipThreshold(exeFSPath);
+        {
+            int threshold = Math.Clamp(opts.FriendshipThreshold, 1, 255);
+            report.FriendshipStatus = dryRun
+                ? InspectFriendshipThreshold(exeFSPath, threshold).Status
+                : PatchFriendshipThreshold(exeFSPath, threshold);
+        }
 
         return report;
     }
 
-    private void ApplyImpossibleEvolutions(bool fixMoveBased, EvolutionTweakReport report)
+    private static void RecordTouch(Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched, int speciesIdx, int slotIdx, EvolutionTweakCategory category)
     {
-        for (int i = 0; i < Evolutions.Length; i++)
+        if (touched != null)
+            touched[(speciesIdx, slotIdx)] = category;
+    }
+
+    private void ApplyImpossibleEvolutions(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakOptions opts,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
+    {
+        int tradeLevel = Math.Clamp(opts.TradeEvolutionLevel, 1, 100);
+        int moveFallbackLevel = Math.Clamp(opts.MoveEvoFallbackLevel, 1, 100);
+        bool fixMoveBased = opts.FixMoveBasedEvolutions;
+
+        for (int i = 0; i < targetEvos.Length; i++)
         {
-            var evos = Evolutions[i]?.PossibleEvolutions;
+            var evos = targetEvos[i]?.PossibleEvolutions;
             if (evos == null)
                 continue;
 
             var extraHeldNightSlots = new List<(int Species, int Item, int Form)>();
 
-            foreach (var v in evos)
+            for (int k = 0; k < evos.Length; k++)
             {
+                var v = evos[k];
                 if (v.Method == 0)
                     continue;
 
                 switch (v.Method)
                 {
-                    case 5: // Pure Trade -> Level 37
-                        SetLevelEvolution(v, 37);
+                    case 5: // Pure Trade -> Configurable Level (default 37)
+                        SetLevelEvolution(v, tradeLevel);
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
                     case 6: // Trade with Held Item
@@ -147,6 +322,7 @@ public class EvolutionRandomizer : IRandomizer
                             extraHeldNightSlots.Add((v.Species, v.Argument, v.Form));
                         }
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
                     case 7: // Trade for opposite (Karrablast <-> Shelmet) -> Level Up with Party
@@ -154,12 +330,14 @@ public class EvolutionRandomizer : IRandomizer
                         v.Method = 22;
                         v.Level = 0;
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
                     case 21 when fixMoveBased: // Level Up with Move
-                        int learnLevel = FindMoveLearnLevel(i, v.Argument);
+                        int learnLevel = FindMoveLearnLevel(i, v.Argument, moveFallbackLevel);
                         SetLevelEvolution(v, learnLevel);
                         report.MoveBasedConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.MoveBasedEvos);
                         break;
 
                     case 36 when Config.Generation == 7: // Cosmoem version-specific
@@ -168,6 +346,7 @@ public class EvolutionRandomizer : IRandomizer
                         if (v.Level <= 0)
                             v.Level = 53;
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
                     case 37 when Config.Generation == 7: // Rockruff version-specific Day
@@ -176,6 +355,7 @@ public class EvolutionRandomizer : IRandomizer
                         if (v.Level <= 0)
                             v.Level = 25;
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
                     case 38 when Config.Generation == 7: // Rockruff version-specific Night
@@ -184,6 +364,7 @@ public class EvolutionRandomizer : IRandomizer
                         if (v.Level <= 0)
                             v.Level = 25;
                         report.ImpossibleConverted++;
+                        RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
                 }
             }
@@ -193,54 +374,86 @@ public class EvolutionRandomizer : IRandomizer
             {
                 bool alreadyHasNight = evos.Any(e => e.Method == 20 && e.Species == species && e.Argument == item && e.Form == form);
                 if (!alreadyHasNight)
-                    TryAddEvolution(evos, 20, item, species, form, 0);
+                {
+                    int addedSlot = TryAddEvolution(evos, 20, item, species, form, 0);
+                    if (addedSlot >= 0)
+                        RecordTouch(touched, i, addedSlot, EvolutionTweakCategory.ImpossibleEvos);
+                }
             }
         }
     }
 
-    private void ApplyUnifyRockruffUSUM(EvolutionTweakReport report)
+    private void ApplyUnifyRockruffUSUM(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
         const int rockruffSpecies = 744;
         const int lycanrocSpecies = 745;
 
-        if (rockruffSpecies < Evolutions.Length)
+        if (rockruffSpecies < targetEvos.Length)
         {
-            var baseEvos = Evolutions[rockruffSpecies]?.PossibleEvolutions;
+            var baseEvos = targetEvos[rockruffSpecies]?.PossibleEvolutions;
             if (baseEvos != null)
             {
                 bool hasDusk = baseEvos.Any(e => e.Species == lycanrocSpecies && e.Form == 2 && e.Method is 40 or 8);
                 if (!hasDusk && InsertPriorityEvolution(baseEvos, 40, 0, lycanrocSpecies, 2, 25))
+                {
                     report.RockruffUnified++;
+                    for (int k = 0; k < baseEvos.Length; k++)
+                    {
+                        if (baseEvos[k].Method != 0)
+                            RecordTouch(touched, rockruffSpecies, k, EvolutionTweakCategory.RockruffUnify);
+                    }
+                }
             }
         }
 
         int ownTempoIdx = Config.Personal != null ? Config.Personal.GetFormIndex(rockruffSpecies, 1) : -1;
-        if (ownTempoIdx > 0 && ownTempoIdx < Evolutions.Length && ownTempoIdx != rockruffSpecies)
+        if (ownTempoIdx > 0 && ownTempoIdx < targetEvos.Length && ownTempoIdx != rockruffSpecies)
         {
-            var otEvos = Evolutions[ownTempoIdx]?.PossibleEvolutions;
+            var otEvos = targetEvos[ownTempoIdx]?.PossibleEvolutions;
             if (otEvos != null)
             {
                 bool hasMidday = otEvos.Any(e => e.Species == lycanrocSpecies && e.Form == 0 && e.Method != 0);
-                if (!hasMidday && TryAddEvolution(otEvos, 32, 0, lycanrocSpecies, 0, 25))
-                    report.RockruffUnified++;
+                if (!hasMidday)
+                {
+                    int slot = TryAddEvolution(otEvos, 32, 0, lycanrocSpecies, 0, 25);
+                    if (slot >= 0)
+                    {
+                        report.RockruffUnified++;
+                        RecordTouch(touched, ownTempoIdx, slot, EvolutionTweakCategory.RockruffUnify);
+                    }
+                }
 
                 bool hasMidnight = otEvos.Any(e => e.Species == lycanrocSpecies && e.Form == 1 && e.Method != 0);
-                if (!hasMidnight && TryAddEvolution(otEvos, 33, 0, lycanrocSpecies, 1, 25))
-                    report.RockruffUnified++;
+                if (!hasMidnight)
+                {
+                    int slot = TryAddEvolution(otEvos, 33, 0, lycanrocSpecies, 1, 25);
+                    if (slot >= 0)
+                    {
+                        report.RockruffUnified++;
+                        RecordTouch(touched, ownTempoIdx, slot, EvolutionTweakCategory.RockruffUnify);
+                    }
+                }
             }
         }
     }
 
-    private void ApplyFixInkay(EvolutionTweakReport report)
+    private void ApplyFixInkay(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
-        foreach (var evoSet in Evolutions)
+        for (int i = 0; i < targetEvos.Length; i++)
         {
-            var evos = evoSet?.PossibleEvolutions;
+            var evos = targetEvos[i]?.PossibleEvolutions;
             if (evos == null)
                 continue;
 
-            foreach (var v in evos)
+            for (int k = 0; k < evos.Length; k++)
             {
+                var v = evos[k];
                 if (v.Method != 28) // Level Up with 3DS Upside Down
                     continue;
 
@@ -249,34 +462,43 @@ public class EvolutionRandomizer : IRandomizer
                     lvl = 30;
                 SetLevelEvolution(v, lvl);
                 report.InkayFixed++;
+                RecordTouch(touched, i, k, EvolutionTweakCategory.FixInkay);
             }
         }
     }
 
-    private void ApplyFixPartySpecies(EvolutionTweakReport report)
+    private void ApplyFixPartySpecies(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
-        foreach (var evoSet in Evolutions)
+        for (int i = 0; i < targetEvos.Length; i++)
         {
-            var evos = evoSet?.PossibleEvolutions;
+            var evos = targetEvos[i]?.PossibleEvolutions;
             if (evos == null)
                 continue;
 
-            foreach (var v in evos)
+            for (int k = 0; k < evos.Length; k++)
             {
+                var v = evos[k];
                 if (v.Method != 22) // Level Up with Party Species
                     continue;
 
                 SetLevelEvolution(v, 35);
                 report.PartyFixed++;
+                RecordTouch(touched, i, k, EvolutionTweakCategory.PartySpecies);
             }
         }
     }
 
-    private void ApplyRemoveDayNightRestrictions(EvolutionTweakReport report)
+    private void ApplyRemoveDayNightRestrictions(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
-        foreach (var evoSet in Evolutions)
+        for (int i = 0; i < targetEvos.Length; i++)
         {
-            var evos = evoSet?.PossibleEvolutions;
+            var evos = targetEvos[i]?.PossibleEvolutions;
             if (evos == null)
                 continue;
 
@@ -303,6 +525,7 @@ public class EvolutionRandomizer : IRandomizer
                         v.Argument = ItemDuskStone;
                         v.Level = 0;
                         report.DayNightConverted++;
+                        RecordTouch(touched, i, idx, EvolutionTweakCategory.DayNight);
                         break;
 
                     case 2: // Friendship Morning/Day
@@ -317,6 +540,7 @@ public class EvolutionRandomizer : IRandomizer
                             v.Method = 1; // Friendship Any Time
                         }
                         report.DayNightConverted++;
+                        RecordTouch(touched, i, idx, EvolutionTweakCategory.DayNight);
                         break;
 
                     case 3: // Friendship Night
@@ -331,6 +555,7 @@ public class EvolutionRandomizer : IRandomizer
                             v.Method = 1; // Friendship Any Time
                         }
                         report.DayNightConverted++;
+                        RecordTouch(touched, i, idx, EvolutionTweakCategory.DayNight);
                         break;
 
                     case 32: // Level @ Morning/Day
@@ -349,6 +574,7 @@ public class EvolutionRandomizer : IRandomizer
                             SetLevelEvolution(v, lvl);
                         }
                         report.DayNightConverted++;
+                        RecordTouch(touched, i, idx, EvolutionTweakCategory.DayNight);
                         break;
 
                     case 33: // Level @ Night
@@ -367,6 +593,7 @@ public class EvolutionRandomizer : IRandomizer
                             SetLevelEvolution(v, lvl);
                         }
                         report.DayNightConverted++;
+                        RecordTouch(touched, i, idx, EvolutionTweakCategory.DayNight);
                         break;
 
                     case 19: // Held Item (Day) -> ensure Night twin also exists
@@ -389,33 +616,42 @@ public class EvolutionRandomizer : IRandomizer
 
             foreach (var (pairMethod, item, species, form) in extraHeldPairs)
             {
-                if (TryAddEvolution(evos, pairMethod, item, species, form, 0))
+                int slot = TryAddEvolution(evos, pairMethod, item, species, form, 0);
+                if (slot >= 0)
+                {
                     report.DayNightConverted++;
+                    RecordTouch(touched, i, slot, EvolutionTweakCategory.DayNight);
+                }
             }
         }
     }
 
-    private void ApplyCapEvolutionLevels(int maxLevel, EvolutionTweakReport report)
+    private void ApplyCapEvolutionLevels(
+        EvolutionSet[] targetEvos,
+        int maxLevel,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
         int maxIntermediateLevel = (int)Math.Ceiling(0.75 * maxLevel);
         var hasFurtherEvos = new HashSet<int>();
-        for (int s = 1; s < Evolutions.Length; s++)
+        for (int s = 1; s < targetEvos.Length; s++)
         {
-            var list = Evolutions[s]?.PossibleEvolutions;
+            var list = targetEvos[s]?.PossibleEvolutions;
             if (list != null && list.Any(e => e.Method != 0 && e.Method != 15 && e.Species > 0 && e.Species != s))
                 hasFurtherEvos.Add(s);
         }
 
         var levelMethods = Config.Generation == 6 ? LevelThresholdMethodsGen6 : LevelThresholdMethodsGen7;
 
-        foreach (var evoSet in Evolutions)
+        for (int i = 0; i < targetEvos.Length; i++)
         {
-            var evos = evoSet?.PossibleEvolutions;
+            var evos = targetEvos[i]?.PossibleEvolutions;
             if (evos == null)
                 continue;
 
-            foreach (var v in evos)
+            for (int k = 0; k < evos.Length; k++)
             {
+                var v = evos[k];
                 if (v.Method == 0 || v.Species <= 0 || !levelMethods.Contains(v.Method))
                     continue;
 
@@ -428,6 +664,7 @@ public class EvolutionRandomizer : IRandomizer
                 {
                     SetLevelValueOnly(v, targetCap);
                     report.LevelsCapped++;
+                    RecordTouch(touched, i, k, EvolutionTweakCategory.CapLevels);
                 }
             }
         }
@@ -447,7 +684,7 @@ public class EvolutionRandomizer : IRandomizer
         return false;
     }
 
-    private int FindMoveLearnLevel(int speciesIndex, int moveId)
+    private int FindMoveLearnLevel(int speciesIndex, int moveId, int fallbackLevel)
     {
         var learnsets = Config.Learnsets;
         if (learnsets != null && moveId > 0 && speciesIndex > 0 && speciesIndex < learnsets.Length)
@@ -462,8 +699,103 @@ public class EvolutionRandomizer : IRandomizer
                 }
             }
         }
-        return 45;
+        return fallbackLevel;
     }
+
+    public static string GetCategoryLabel(EvolutionTweakCategory cat) => cat switch
+    {
+        EvolutionTweakCategory.ImpossibleEvos => "Impossible / Trade Evo",
+        EvolutionTweakCategory.MoveBasedEvos => "Move-Based Evo",
+        EvolutionTweakCategory.CapLevels => "Level Cap",
+        EvolutionTweakCategory.Friendship => "Friendship Threshold",
+        EvolutionTweakCategory.FixInkay => "Inkay Upside-Down Fix",
+        EvolutionTweakCategory.PartySpecies => "Party Species Fix",
+        EvolutionTweakCategory.DayNight => "Day/Night Restriction",
+        EvolutionTweakCategory.RockruffUnify => "Rockruff Unify (USUM)",
+        _ => cat.ToString(),
+    };
+
+    private string FormatSlot(
+        int method,
+        int argument,
+        int species,
+        int form,
+        int level,
+        string[] speciesNames,
+        string[] methodNames,
+        string[] itemNames,
+        string[] moveNames,
+        string[] typeNames)
+    {
+        if (method == 0 || species <= 0)
+            return "(Empty slot)";
+
+        string methodName = SafeName(methodNames, method, $"Method {method}");
+        string targetName = SafeName(speciesNames, species, $"#{species:000}");
+        if (Config.Generation == 7 && form > 0)
+            targetName += $" (Form {form})";
+
+        string paramText = string.Empty;
+        switch (method)
+        {
+            case 4:
+            case >= 9 and <= 15:
+            case 23:
+            case 24:
+            case 28:
+            case 30:
+            case 31:
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            case 39:
+            case 40:
+            case 41:
+                int lvl = Config.Generation == 6 ? argument : level;
+                paramText = $" [Lv. {lvl}]";
+                break;
+
+            case 6:
+            case 8:
+            case 17:
+            case 18:
+            case 19:
+            case 20:
+            case 42:
+                paramText = $" [{SafeName(itemNames, argument, $"Item {argument}")}]";
+                break;
+
+            case 21:
+                paramText = $" [{SafeName(moveNames, argument, $"Move {argument}")}]";
+                break;
+
+            case 22:
+                paramText = $" [{SafeName(speciesNames, argument, $"#{argument:000}")}]";
+                break;
+
+            case 16:
+                paramText = $" [Beauty >= {argument}]";
+                break;
+
+            case 29:
+                paramText = $" [{SafeName(typeNames, argument, $"Type {argument}")}]";
+                break;
+
+            case 36:
+            case 37:
+            case 38:
+                paramText = level > 0 ? $" [Lv. {level}]" : string.Empty;
+                break;
+        }
+
+        return $"{methodName}{paramText} -> {targetName}";
+    }
+
+    private static string SafeName(string[] table, int idx, string fallback) =>
+        table != null && idx >= 0 && idx < table.Length && !string.IsNullOrWhiteSpace(table[idx])
+            ? table[idx]
+            : fallback;
 
     private int GetEvolutionLevel(EvolutionMethod v) =>
         Config.Generation == 6 ? v.Argument : v.Level;
@@ -490,7 +822,7 @@ public class EvolutionRandomizer : IRandomizer
         }
     }
 
-    private static bool TryAddEvolution(EvolutionMethod[] evos, int method, int argument, int species, int form, int level)
+    private static int TryAddEvolution(EvolutionMethod[] evos, int method, int argument, int species, int form, int level)
     {
         for (int i = 0; i < evos.Length; i++)
         {
@@ -504,10 +836,10 @@ public class EvolutionRandomizer : IRandomizer
                     Form = form,
                     Level = level,
                 };
-                return true;
+                return i;
             }
         }
-        return false;
+        return -1;
     }
 
     private static bool InsertPriorityEvolution(EvolutionMethod[] evos, int method, int argument, int species, int form, int level)
@@ -530,8 +862,61 @@ public class EvolutionRandomizer : IRandomizer
         return true;
     }
 
-    private string PatchFriendshipThreshold(string exeFSPath)
+    private int FindFriendshipPatchOffset(byte[] data)
     {
+        byte[] tail = Config.Generation == 6 ? FriendshipTailGen6 : FriendshipTailGen7;
+        int searchStart = 0x100001;
+        while (searchStart <= data.Length - tail.Length)
+        {
+            int hit = Util.IndexOfBytes(data, tail, searchStart, 0);
+            if (hit < 0)
+                return -1;
+
+            int offset = hit - 1;
+            if (offset >= 0 && offset + 39 < data.Length
+                && data[offset + 13] == 0x00 && data[offset + 14] == 0x50 && data[offset + 15] == 0xE3
+                && data[offset + 37] == 0x00 && data[offset + 38] == 0x50 && data[offset + 39] == 0xE3)
+            {
+                return offset;
+            }
+
+            searchStart = hit + 1;
+        }
+        return -1;
+    }
+
+    public (bool Found, int CurrentValue, string Status) InspectFriendshipThreshold(string exeFSPath, int targetThreshold)
+    {
+        targetThreshold = Math.Clamp(targetThreshold, 1, 255);
+        if (string.IsNullOrWhiteSpace(exeFSPath) || !Directory.Exists(exeFSPath))
+            return (false, -1, "Skipped (ExeFS folder not available).");
+
+        string codeBinPath = ExeFS.FindCodeBin(exeFSPath);
+        if (string.IsNullOrEmpty(codeBinPath) || !File.Exists(codeBinPath))
+            return (false, -1, "Skipped (code.bin not found in ExeFS).");
+
+        byte[] data = File.ReadAllBytes(codeBinPath);
+        if (data.Length % 0x200 != 0)
+            return (false, -1, "Skipped (code.bin is compressed; decompress ExeFS first).");
+
+        int offset = FindFriendshipPatchOffset(data);
+        if (offset < 0)
+            return (false, -1, "Skipped (friendship pattern not found in code.bin).");
+
+        int current = data[offset];
+        bool allMatch = data[offset] == (byte)targetThreshold
+            && data[offset + 12] == (byte)targetThreshold
+            && data[offset + 36] == (byte)targetThreshold;
+
+        string status = allMatch
+            ? $"Already set to {targetThreshold} in code.bin."
+            : $"Will patch code.bin ({current} -> {targetThreshold}).";
+        return (true, current, status);
+    }
+
+    private string PatchFriendshipThreshold(string exeFSPath, int targetThreshold)
+    {
+        targetThreshold = Math.Clamp(targetThreshold, 1, 255);
         if (string.IsNullOrWhiteSpace(exeFSPath) || !Directory.Exists(exeFSPath))
             return "Skipped (ExeFS folder not available).";
 
@@ -543,29 +928,19 @@ public class EvolutionRandomizer : IRandomizer
         if (data.Length % 0x200 != 0)
             return "Skipped (code.bin is compressed; decompress ExeFS first).";
 
-        byte[] locator = Config.Generation == 6 ? FriendshipLocatorGen6 : FriendshipLocatorGen7;
-        int offset = Util.IndexOfBytes(data, locator, 0x100000, 0);
-        if (offset < 0 || offset + 36 >= data.Length)
-        {
-            // Check if already patched (0xA0 instead of 0xDC at locator[0])
-            byte[] patchedLocator = (byte[])locator.Clone();
-            patchedLocator[0] = 0xA0;
-            int alreadyOffset = Util.IndexOfBytes(data, patchedLocator, 0x100000, 0);
-            if (alreadyOffset >= 0 && alreadyOffset + 36 < data.Length &&
-                data[alreadyOffset] == 160 && data[alreadyOffset + 12] == 160 && data[alreadyOffset + 36] == 160)
-            {
-                return "Already patched (220 -> 160 in code.bin).";
-            }
+        int offset = FindFriendshipPatchOffset(data);
+        if (offset < 0)
             return "Skipped (friendship pattern not found in code.bin).";
-        }
 
+        int prevVal = data[offset];
+        byte targetByte = (byte)targetThreshold;
         int patchedCount = 0;
         int[] subOffsets = [0, 12, 36];
         foreach (int rel in subOffsets)
         {
-            if (data[offset + rel] == 220)
+            if (data[offset + rel] != targetByte)
             {
-                data[offset + rel] = 160;
+                data[offset + rel] = targetByte;
                 patchedCount++;
             }
         }
@@ -573,10 +948,10 @@ public class EvolutionRandomizer : IRandomizer
         if (patchedCount > 0)
         {
             File.WriteAllBytes(codeBinPath, data);
-            return $"Patched code.bin ({patchedCount} thresholds: 220 -> 160).";
+            return $"Patched code.bin ({patchedCount} thresholds: {prevVal} -> {targetThreshold}).";
         }
 
-        return "Already patched (160).";
+        return $"Already set to {targetThreshold} in code.bin.";
     }
 
     private void Randomize(EvolutionSet evo, int i)

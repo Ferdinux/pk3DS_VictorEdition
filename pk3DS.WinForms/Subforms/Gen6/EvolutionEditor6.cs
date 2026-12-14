@@ -60,6 +60,7 @@ public partial class EvolutionEditor6 : Form
             "Level Up (@) at Night",
             "Level Up Female (SetForm 1)",
         ];
+        methodNames = evolutionMethods;
 
         mb = [CB_M1, CB_M2, CB_M3, CB_M4, CB_M5, CB_M6, CB_M7, CB_M8];
         pb = [CB_P1, CB_P2, CB_P3, CB_P4, CB_P5, CB_P6, CB_P7, CB_P8];
@@ -80,6 +81,7 @@ public partial class EvolutionEditor6 : Form
     }
 
     private ToolTip tweakToolTip;
+    private readonly string[] methodNames;
 
     private void InitTweakToolTips()
     {
@@ -92,21 +94,36 @@ public partial class EvolutionEditor6 : Form
         };
         Disposed += (_, _) => tweakToolTip.Dispose();
 
-        tweakToolTip.SetToolTip(CHK_ImpossibleEvos, "Replaces Trade evolutions with Lv. 37, Trade+Item with Level Up Holding Item (both Day and Night), Slowpoke -> Slowking with Water Stone, and Karrablast/Shelmet with Party co-evolution.");
-        tweakToolTip.SetToolTip(CHK_FixMoveEvos, "Replaces Level Up with Move evolutions (e.g., Piloswine, Yanma, Lickitung) with pure Level Up at the move's learn level (or Lv. 45 if Lv. 1).");
+        string impTip = "Replaces pure Trade evolutions with Level Up at the chosen level (default: 37), Trade+Item with Level Up Holding Item (Day && Night), Slowpoke -> Slowking with Water Stone, and Karrablast/Shelmet with Party co-evolution.";
+        tweakToolTip.SetToolTip(CHK_ImpossibleEvos, impTip);
+        tweakToolTip.SetToolTip(NUD_TradeEvoLevel, "Target level for pure Trade evolutions when converting to Level Up (default: 37).");
+
+        string moveTip = "Replaces Level Up with Move evolutions (e.g., Piloswine, Yanma, Lickitung) with pure Level Up at the level the move appears in that Pokémon's learnset, or this fallback level (default: 45) if the move is at Lv. 1 or missing.";
+        tweakToolTip.SetToolTip(CHK_FixMoveEvos, moveTip);
+        tweakToolTip.SetToolTip(NUD_MoveEvoFallback, "Fallback level used for Move-Based evolutions when the move is learned at Lv. 1 or missing from the learnset (default: 45).");
+
         string capTip = "Caps final evolution levels at this value (and intermediate 3-stage evolutions at 75% of this value, e.g., Lv. 30 / Lv. 40).";
         tweakToolTip.SetToolTip(CHK_CapEvoLevels, capTip);
         tweakToolTip.SetToolTip(NUD_MaxEvoLevel, capTip);
-        tweakToolTip.SetToolTip(CHK_LowerFriendship, "Patches ExeFS code.bin so all Friendship evolutions require 160 happiness instead of 220.");
+
+        string friendTip = "Patches ExeFS code.bin so Friendship evolutions require this value (1-255, default: 160 instead of 220). Re-applying adjusts any previously patched threshold.";
+        tweakToolTip.SetToolTip(CHK_LowerFriendship, friendTip);
+        tweakToolTip.SetToolTip(NUD_FriendshipThreshold, friendTip);
+
         tweakToolTip.SetToolTip(CHK_FixInkay, "Changes Inkay's upside-down 3DS requirement to standard Level Up at Lv. 30 (works cleanly on emulators).");
         tweakToolTip.SetToolTip(CHK_FixPartyEvos, "Replaces Level Up with Party Species (e.g., Mantyke, or Karrablast/Shelmet after Trade fix) with pure Level Up at Lv. 35.");
         tweakToolTip.SetToolTip(CHK_RemoveDayNight, "Paired Day/Night evolutions (e.g., Espeon/Umbreon) use Sun/Moon Stones; single Day/Night evolutions become anytime; Item Day/Night works anytime.");
+        tweakToolTip.SetToolTip(B_PreviewTweaks, "Simulates selected tweaks in memory (no files modified) and lists every affected Pokémon.");
+        tweakToolTip.SetToolTip(B_ApplyTweaks, "Applies all checked tweaks to evolutions (and patches ExeFS code.bin if Lower Friendship is checked).");
     }
 
     private void UpdateTweakControlsEnabled()
     {
+        NUD_TradeEvoLevel.Enabled = CHK_ImpossibleEvos.Checked;
         CHK_FixMoveEvos.Enabled = CHK_ImpossibleEvos.Checked;
+        NUD_MoveEvoFallback.Enabled = CHK_ImpossibleEvos.Checked && CHK_FixMoveEvos.Checked;
         NUD_MaxEvoLevel.Enabled = CHK_CapEvoLevels.Checked;
+        NUD_FriendshipThreshold.Enabled = CHK_LowerFriendship.Checked;
     }
 
     private void CHK_EvoTweaks_Changed(object sender, EventArgs e) => UpdateTweakControlsEnabled();
@@ -188,6 +205,37 @@ public partial class EvolutionEditor6 : Form
         WinFormsUtil.Alert("All Pokémon's Evolutions have been randomized!");
     }
 
+    private EvolutionTweakOptions BuildTweakOptions() => new()
+    {
+        RemoveImpossibleEvolutions = CHK_ImpossibleEvos.Checked,
+        TradeEvolutionLevel = (int)NUD_TradeEvoLevel.Value,
+        FixMoveBasedEvolutions = CHK_ImpossibleEvos.Checked && CHK_FixMoveEvos.Checked,
+        MoveEvoFallbackLevel = (int)NUD_MoveEvoFallback.Value,
+        CapEvolutionLevels = CHK_CapEvoLevels.Checked,
+        MaxEvolutionLevel = (int)NUD_MaxEvoLevel.Value,
+        LowerFriendshipTo160 = CHK_LowerFriendship.Checked,
+        FriendshipThreshold = (int)NUD_FriendshipThreshold.Value,
+        FixInkayEvolution = CHK_FixInkay.Checked,
+        FixPartySpeciesEvolutions = CHK_FixPartyEvos.Checked,
+        RemoveDayNightRestrictions = CHK_RemoveDayNight.Checked,
+    };
+
+    private void B_PreviewTweaks_Click(object sender, EventArgs e)
+    {
+        SetList();
+        var evos = files.Select(z => new EvolutionSet6(z)).ToArray();
+        var evoRand = new EvolutionRandomizer(Main.Config, evos);
+        var opts = BuildTweakOptions();
+        var preview = evoRand.PreviewTweaks(opts, Main.ExeFSPath, specieslist, methodNames, itemlist, movelist, typelist);
+
+        using var dlg = new EvolutionTweaksPreviewForm(preview, speciesIdx =>
+        {
+            if (speciesIdx > 0 && speciesIdx < CB_Species.Items.Count)
+                CB_Species.SelectedIndex = speciesIdx;
+        });
+        dlg.ShowDialog(this);
+    }
+
     private void B_ApplyTweaks_Click(object sender, EventArgs e)
     {
         if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Apply selected evolution tweaks?", "This updates evolution methods in memory (and code.bin if Lower Friendship is checked)."))
@@ -196,17 +244,7 @@ public partial class EvolutionEditor6 : Form
         SetList();
         var evos = files.Select(z => new EvolutionSet6(z)).ToArray();
         var evoRand = new EvolutionRandomizer(Main.Config, evos);
-        var opts = new EvolutionTweakOptions
-        {
-            RemoveImpossibleEvolutions = CHK_ImpossibleEvos.Checked,
-            FixMoveBasedEvolutions = CHK_ImpossibleEvos.Checked && CHK_FixMoveEvos.Checked,
-            CapEvolutionLevels = CHK_CapEvoLevels.Checked,
-            MaxEvolutionLevel = (int)NUD_MaxEvoLevel.Value,
-            LowerFriendshipTo160 = CHK_LowerFriendship.Checked,
-            FixInkayEvolution = CHK_FixInkay.Checked,
-            FixPartySpeciesEvolutions = CHK_FixPartyEvos.Checked,
-            RemoveDayNightRestrictions = CHK_RemoveDayNight.Checked,
-        };
+        var opts = BuildTweakOptions();
 
         var report = evoRand.ExecuteTweaks(opts, Main.ExeFSPath);
         evos.Select(z => z.Write()).ToArray().CopyTo(files, 0);

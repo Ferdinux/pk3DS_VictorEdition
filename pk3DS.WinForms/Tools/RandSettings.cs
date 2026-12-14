@@ -44,6 +44,36 @@ public static class RandSettings
         return [.. result];
     }
 
+    public static string GetRawSetting(string section, string key)
+    {
+        if (string.IsNullOrWhiteSpace(section) || string.IsNullOrWhiteSpace(key))
+            return null;
+        if (!Settings.TryGetValue(section, out var list))
+            return null;
+        return list.Find(z => z.Name == key)?.Value;
+    }
+
+    public static void SetRawSetting(string section, string key, string value)
+    {
+        if (string.IsNullOrWhiteSpace(section) || string.IsNullOrWhiteSpace(key))
+            return;
+        if (!Settings.TryGetValue(section, out var list))
+        {
+            list = [];
+            Settings.Add(section, list);
+        }
+        var pair = list.Find(z => z.Name == key);
+        if (pair == null)
+        {
+            pair = new NameValue(key) { Value = value };
+            list.Add(pair);
+        }
+        else
+        {
+            pair.Value = value;
+        }
+    }
+
     public static void GetFormSettings(Form form, Control.ControlCollection controls)
     {
         if (!Settings.TryGetValue(form.Name, out var list))

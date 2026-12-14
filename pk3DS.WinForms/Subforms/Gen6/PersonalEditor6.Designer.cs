@@ -155,6 +155,7 @@ partial class PersonalEditor6
         this.CHK_SmartTMType = new System.Windows.Forms.CheckBox();
         this.CHK_SmartTMLevelUp = new System.Windows.Forms.CheckBox();
         this.CHK_SmartTMFollowEvos = new System.Windows.Forms.CheckBox();
+        this.B_TMCompatConfig = new System.Windows.Forms.Button();
         this.B_Randomize = new System.Windows.Forms.Button();
         this.PB_MonSprite = new System.Windows.Forms.PictureBox();
         this.B_Dump = new System.Windows.Forms.Button();
@@ -1228,6 +1229,7 @@ partial class PersonalEditor6
         // 
         // GB_Randomizer
         // 
+        this.GB_Randomizer.Controls.Add(this.B_TMCompatConfig);
         this.GB_Randomizer.Controls.Add(this.CHK_SmartTMFollowEvos);
         this.GB_Randomizer.Controls.Add(this.CHK_SmartTMLevelUp);
         this.GB_Randomizer.Controls.Add(this.CHK_SmartTMType);
@@ -1347,6 +1349,16 @@ partial class PersonalEditor6
         this.CHK_SmartTMFollowEvos.TabIndex = 31;
         this.CHK_SmartTMFollowEvos.Text = "TMs/Tutors Follow Evos";
         this.CHK_SmartTMFollowEvos.UseVisualStyleBackColor = true;
+        // 
+        // B_TMCompatConfig
+        // 
+        this.B_TMCompatConfig.Location = new System.Drawing.Point(185, 195);
+        this.B_TMCompatConfig.Name = "B_TMCompatConfig";
+        this.B_TMCompatConfig.Size = new System.Drawing.Size(154, 23);
+        this.B_TMCompatConfig.TabIndex = 32;
+        this.B_TMCompatConfig.Text = "Configure Rates...";
+        this.B_TMCompatConfig.UseVisualStyleBackColor = true;
+        this.B_TMCompatConfig.Click += new System.EventHandler(this.B_TMCompatConfig_Click);
         // 
         // CHK_Shuffle
         // 
@@ -1840,4 +1852,5 @@ partial class PersonalEditor6
     private System.Windows.Forms.CheckBox CHK_SmartTMType;
     private System.Windows.Forms.CheckBox CHK_SmartTMLevelUp;
     private System.Windows.Forms.CheckBox CHK_SmartTMFollowEvos;
+    private System.Windows.Forms.Button B_TMCompatConfig;
 }

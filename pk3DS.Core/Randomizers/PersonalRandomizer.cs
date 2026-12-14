@@ -11,9 +11,7 @@ public class PersonalRandomizer : IRandomizer
 {
     private readonly Random rnd = Util.Rand;
 
-    private const decimal LearnTMPercent = 35; // Average Learnable TMs is 35.260.
     private const decimal LearnTypeTutorPercent = 2; //136 special tutor moves learnable by species in Untouched ORAS.
-    private const decimal LearnMoveTutorPercent = 30; //10001 tutor moves learnable by 826 species in Untouched ORAS.
     private const int tmcount = 100;
     private const int eggGroupCount = 16;
 
@@ -52,6 +50,14 @@ public class PersonalRandomizer : IRandomizer
     public bool SmartTMCompatPreferSameType { get; set; } = true;
     public bool SmartTMCompatLevelUpSanity { get; set; } = true;
     public bool SmartTMCompatFollowEvos { get; set; } = true;
+
+    public int ClassicTMHMPercent { get; set; } = 35;
+    public int ClassicMoveTutorPercent { get; set; } = 30;
+    public int SmartSameTypePercent { get; set; } = 90;
+    public int SmartNormalTypePercent { get; set; } = 50;
+    public int SmartOtherTypePercent { get; set; } = 25;
+    public int FollowEvoNewTypePercent { get; set; } = 90;
+    public int FollowEvoOtherPercent { get; set; } = 10;
 
     public ushort[] MoveIDsTMs { private get; set; }
     public ushort[] MoveIDsHMs { private get; set; }
@@ -258,9 +264,9 @@ public class PersonalRandomizer : IRandomizer
                 {
                     toTm[j] = true;
                 }
-                else if (SmartTMCompatPreferSameType && ShouldInheritForNewType(fromPi, toPi, moveId, out bool learned))
+                else
                 {
-                    toTm[j] = learned;
+                    toTm[j] = RollFollowEvoBonus(fromPi, toPi, moveId);
                 }
             }
             toPi.TMHM = toTm;
@@ -297,9 +303,9 @@ public class PersonalRandomizer : IRandomizer
                     {
                         toSt[g][b] = true;
                     }
-                    else if (SmartTMCompatPreferSameType && ShouldInheritForNewType(fromPi, toPi, moveId, out bool learned))
+                    else
                     {
-                        toSt[g][b] = learned;
+                        toSt[g][b] = RollFollowEvoBonus(fromPi, toPi, moveId);
                     }
                 }
             }
@@ -307,19 +313,21 @@ public class PersonalRandomizer : IRandomizer
         }
     }
 
-    private bool ShouldInheritForNewType(PersonalInfo fromPi, PersonalInfo toPi, int moveId, out bool learned)
+    private bool IsNewlyGainedType(PersonalInfo fromPi, PersonalInfo toPi, int moveId)
     {
         if (moveId <= 0 || Moves == null || moveId >= Moves.Length)
-        {
-            learned = false;
             return false;
-        }
 
         int mvType = Moves[moveId].Type;
-        bool isNewType = (toPi.Types[0] == mvType && !fromPi.Types.Contains(mvType))
-                      || (toPi.Types[1] == mvType && !fromPi.Types.Contains(mvType));
-        learned = rnd.Next(0, 100) < (isNewType ? 90 : 10);
-        return true;
+        return (toPi.Types[0] == mvType && !fromPi.Types.Contains(mvType))
+            || (toPi.Types[1] == mvType && !fromPi.Types.Contains(mvType));
+    }
+
+    private bool RollFollowEvoBonus(PersonalInfo fromPi, PersonalInfo toPi, int moveId)
+    {
+        bool isNewType = SmartTMCompatPreferSameType && IsNewlyGainedType(fromPi, toPi, moveId);
+        int chance = Math.Clamp(isNewType ? FollowEvoNewTypePercent : FollowEvoOtherPercent, 0, 100);
+        return chance > 0 && rnd.Next(0, 100) < chance;
     }
 
     public void Randomize(PersonalInfo z, int index)
@@ -366,15 +374,19 @@ public class PersonalRandomizer : IRandomizer
             return true;
 
         if (!SmartTMCompatPreferSameType || moveId <= 0 || Moves == null || moveId >= Moves.Length)
-            return rnd.Next(0, 100) < fallbackPercent;
+        {
+            int pct = Math.Clamp(fallbackPercent, 0, 100);
+            return pct > 0 && rnd.Next(0, 100) < pct;
+        }
 
         int mvType = Moves[moveId].Type;
         bool sameType = z.Types[0] == mvType || z.Types[1] == mvType;
         int prob = isSpecialTypeTutor
             ? (sameType ? 60 : 5)
-            : (sameType ? 90 : (mvType == 0 ? 50 : 25));
+            : (sameType ? SmartSameTypePercent : (mvType == 0 ? SmartNormalTypePercent : SmartOtherTypePercent));
 
-        return rnd.Next(0, 100) < prob;
+        prob = Math.Clamp(prob, 0, 100);
+        return prob > 0 && rnd.Next(0, 100) < prob;
     }
 
     private void RandomizeTMHM(PersonalInfo z, HashSet<int> learnsetMoves)
@@ -386,7 +398,7 @@ public class PersonalRandomizer : IRandomizer
             for (int j = 0; j < tmcount && j < tms.Length; j++)
             {
                 int moveId = MoveIDsTMs != null && j < MoveIDsTMs.Length ? MoveIDsTMs[j] : 0;
-                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTMPercent);
+                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, ClassicTMHMPercent);
             }
         }
 
@@ -396,7 +408,7 @@ public class PersonalRandomizer : IRandomizer
             {
                 int hmIdx = j - tmcount;
                 int moveId = MoveIDsHMs != null && hmIdx < MoveIDsHMs.Length ? MoveIDsHMs[hmIdx] : 0;
-                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnTMPercent);
+                tms[j] = ShouldLearnMove(z, moveId, learnsetMoves, ClassicTMHMPercent);
             }
         }
 
@@ -430,7 +442,7 @@ public class PersonalRandomizer : IRandomizer
                 int moveId = MoveIDsSpecialTutors != null && flatIdx < MoveIDsSpecialTutors.Length
                     ? MoveIDsSpecialTutors[flatIdx]
                     : 0;
-                tutor[i] = ShouldLearnMove(z, moveId, learnsetMoves, (int)LearnMoveTutorPercent);
+                tutor[i] = ShouldLearnMove(z, moveId, learnsetMoves, ClassicMoveTutorPercent);
                 flatIdx++;
             }
         }

@@ -36,6 +36,7 @@ public partial class PersonalEditor7 : Form
         Setup();
         CB_Species.SelectedIndex = 1;
         LoadBannedAbilities();
+        tmTutorConfig = PersonalTmTutorConfig.LoadFromRandSettings();
         RandSettings.GetFormSettings(this, TP_Randomizer.Controls);
         CHK_Ability_CheckedChanged(null, null);
         CHK_TMCompat_CheckedChanged(null, null);
@@ -44,6 +45,7 @@ public partial class PersonalEditor7 : Form
     }
 
     private HashSet<int> bannedAbilities = [];
+    private PersonalTmTutorConfig tmTutorConfig = new();
     private ToolTip enhancementToolTip;
 
     private string AbilityPresetsDirectory => Path.Combine(Application.StartupPath, "AbilityPresets");
@@ -73,6 +75,16 @@ public partial class PersonalEditor7 : Form
         UpdateBannedAbilitiesButton();
     }
 
+    private void B_TMCompatConfig_Click(object sender, EventArgs e)
+    {
+        using var dlg = new PersonalTmTutorConfigForm(tmTutorConfig, CHK_SmartTMType.Checked, CHK_SmartTMFollowEvos.Checked);
+        if (dlg.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        tmTutorConfig = dlg.ResultConfig;
+        tmTutorConfig.SaveToRandSettings();
+    }
+
     private void InitEnhancementToolTips()
     {
         enhancementToolTip = new ToolTip
@@ -89,9 +101,10 @@ public partial class PersonalEditor7 : Form
         enhancementToolTip.SetToolTip(CHK_EnsureTwoAbils, "Guarantees two distinct normal abilities (Ability 1 != Ability 2) whenever enough unbanned abilities exist.");
         enhancementToolTip.SetToolTip(CHK_AbilsFollowEvos, "Copies randomized abilities from pre-evolutions up their evolution chain.");
         enhancementToolTip.SetToolTip(B_BannedAbilities, "Open filter/exclusion list to ban Useless/Form, Negative, Trapping, Bad, or custom abilities.");
-        enhancementToolTip.SetToolTip(CHK_SmartTMType, "Prefers matching STAB types when randomizing TMs/Tutors (90% same type, 50% Normal, 25% other).");
+        enhancementToolTip.SetToolTip(CHK_SmartTMType, "Completely replaces Classic TM && Tutor base rates with your configured Same-Type / Normal / Other percentages (default: 90% / 50% / 25%).");
         enhancementToolTip.SetToolTip(CHK_SmartTMLevelUp, "Always grants TM/Tutor compatibility for moves the Pokémon already learns by level-up.");
-        enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon retain all TMs/Tutors of pre-evolutions (plus 90% chance for any newly gained type).");
+        enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon inherit 100% of pre-evo TMs/Tutors and replace the base roll on unlearned moves with your configured New Type (needs Smart Type Compat, default 90%) && Other New Moves (default 10%) chances instead of stacking.");
+        enhancementToolTip.SetToolTip(B_TMCompatConfig, "Configure learning chances for Classic TM && Tutors, Smart Type Compat, and Follow Evos rates.");
     }
     #region Global Variables
     private readonly byte[][] files;
@@ -432,6 +445,13 @@ public partial class PersonalEditor7 : Form
             SmartTMCompatPreferSameType = CHK_SmartTMType.Checked,
             SmartTMCompatLevelUpSanity = CHK_SmartTMLevelUp.Checked,
             SmartTMCompatFollowEvos = CHK_SmartTMFollowEvos.Checked,
+            ClassicTMHMPercent = tmTutorConfig.ClassicTMHMPercent,
+            ClassicMoveTutorPercent = tmTutorConfig.ClassicMoveTutorPercent,
+            SmartSameTypePercent = tmTutorConfig.SmartSameTypePercent,
+            SmartNormalTypePercent = tmTutorConfig.SmartNormalTypePercent,
+            SmartOtherTypePercent = tmTutorConfig.SmartOtherTypePercent,
+            FollowEvoNewTypePercent = tmTutorConfig.FollowEvoNewTypePercent,
+            FollowEvoOtherPercent = tmTutorConfig.FollowEvoOtherPercent,
             MoveIDsTMs = TMs,
             MoveIDsTypeTutors = tutormoves,
             MoveIDsSpecialTutors = compatTutors,
@@ -572,11 +592,13 @@ public partial class PersonalEditor7 : Form
         CHK_SmartTMType.Enabled = active;
         CHK_SmartTMLevelUp.Enabled = active;
         CHK_SmartTMFollowEvos.Enabled = active;
+        B_TMCompatConfig.Enabled = active;
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
         if (entry > -1) SaveEntry();
+        tmTutorConfig.SaveToRandSettings();
         RandSettings.SetFormSettings(this, TP_Randomizer.Controls);
     }
 }
