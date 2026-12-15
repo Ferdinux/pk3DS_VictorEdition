@@ -147,7 +147,7 @@ public sealed class MoveTutorHandler
     private byte[] codeData;
     private byte[] croData;
 
-    public string GameKey => config.ORAS ? "ORAS" : config.USUM ? "USUM" : config.Version.ToString();
+    public string GameKey => config.GameKey;
     public string[] LocationNames => config.ORAS ? OrasLocationNames : UsumLocationNames;
     public int UnpairedCount { get; private set; }
     public bool HasTMsLoaded { get; private set; }

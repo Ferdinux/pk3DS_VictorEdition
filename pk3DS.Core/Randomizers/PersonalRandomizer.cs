@@ -89,11 +89,21 @@ public class PersonalRandomizer : IRandomizer
     public void Execute()
     {
         PrepareAbilityPool();
+        var originalWonderGuardIndices = new HashSet<int>();
+        if (PreserveShedinjaWonderGuard)
+        {
+            for (int i = 1; i < Table.Length; i++)
+            {
+                if (Table[i].Abilities.Contains(AbilityFilterCatalog.WonderGuardId))
+                    originalWonderGuardIndices.Add(i);
+            }
+        }
+
         for (var i = 1; i < Table.Length; i++)
             Randomize(Table[i], i);
 
         if (ModifyAbilities && AbilitiesFollowEvolutions)
-            PropagateAbilitiesUpEvolutions(Table, Evos);
+            PropagateAbilitiesUpEvolutions(Table, Evos, originalWonderGuardIndices);
 
         if ((SmartTMCompatFollowEvos || TMInheritance) && (ModifyLearnsetTM || ModifyLearnsetHM || ModifyLearnsetTypeTutors || ModifyLearnsetMoveTutors))
             PropagateMoveCompatUpEvolutions(Table, Evos);
@@ -126,7 +136,25 @@ public class PersonalRandomizer : IRandomizer
 
     private List<int> allowedAbilityPool = [];
 
-    private bool[] BuildHasPreEvolutionMap(PersonalInfo[] table, EvolutionSet[] evos)
+    private int[] BuildFormByIndexMap(PersonalInfo[] table)
+    {
+        var formByIdx = new int[table.Length];
+        int maxSpecies = Math.Min(Game?.MaxSpeciesID ?? (table.Length - 1), table.Length - 1);
+        for (int sp = 1; sp <= maxSpecies; sp++)
+        {
+            formByIdx[sp] = 0;
+            int formeCount = table[sp].FormeCount;
+            for (int f = 1; f < formeCount; f++)
+            {
+                int idx = table[sp].FormeIndex(sp, f);
+                if (idx > 0 && idx < table.Length)
+                    formByIdx[idx] = f;
+            }
+        }
+        return formByIdx;
+    }
+
+    private bool[] BuildHasPreEvolutionMap(PersonalInfo[] table, EvolutionSet[] evos, int[] formByIdx)
     {
         var hasPreEvo = new bool[table.Length];
         if (evos == null)
@@ -137,11 +165,12 @@ public class PersonalRandomizer : IRandomizer
             var list = evos[s]?.PossibleEvolutions;
             if (list == null)
                 continue;
+            int parentForm = formByIdx[s];
             foreach (var evo in list)
             {
                 if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
                     continue;
-                int form = evo.Form >= 0 ? evo.Form : 0;
+                int form = evo.Form >= 0 ? evo.Form : parentForm;
                 int evoIdx = table[evo.Species].FormeIndex(evo.Species, form);
                 if (evoIdx <= 0 || evoIdx >= table.Length)
                     evoIdx = evo.Species;
@@ -152,12 +181,13 @@ public class PersonalRandomizer : IRandomizer
         return hasPreEvo;
     }
 
-    private void PropagateAbilitiesUpEvolutions(PersonalInfo[] table, EvolutionSet[] evos)
+    private void PropagateAbilitiesUpEvolutions(PersonalInfo[] table, EvolutionSet[] evos, HashSet<int> originalWonderGuardIndices)
     {
         if (evos == null || evos.Length == 0)
             return;
 
-        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos);
+        int[] formByIdx = BuildFormByIndexMap(table);
+        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos, formByIdx);
         var visited = new HashSet<int>();
 
         void Traverse(int fromIdx)
@@ -170,17 +200,18 @@ public class PersonalRandomizer : IRandomizer
                 return;
 
             var srcAbils = table[fromIdx].Abilities;
+            int parentForm = formByIdx[fromIdx];
             foreach (var evo in list)
             {
                 if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
                     continue;
 
-                int targetForm = evo.Form >= 0 ? evo.Form : 0;
+                int targetForm = evo.Form >= 0 ? evo.Form : parentForm;
                 int evoIdx = table[evo.Species].FormeIndex(evo.Species, targetForm);
                 if (evoIdx <= 0 || evoIdx >= table.Length)
                     evoIdx = evo.Species;
 
-                if (PreserveShedinjaWonderGuard && table[evoIdx].Abilities.Contains(AbilityFilterCatalog.WonderGuardId))
+                if (PreserveShedinjaWonderGuard && originalWonderGuardIndices.Contains(evoIdx))
                     continue;
 
                 table[evoIdx].Abilities = (int[])srcAbils.Clone();
@@ -200,7 +231,8 @@ public class PersonalRandomizer : IRandomizer
         if (evos == null || evos.Length == 0)
             return;
 
-        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos);
+        int[] formByIdx = BuildFormByIndexMap(table);
+        bool[] hasPreEvo = BuildHasPreEvolutionMap(table, evos, formByIdx);
         var visited = new HashSet<int>();
 
         void Traverse(int fromIdx)
@@ -213,12 +245,13 @@ public class PersonalRandomizer : IRandomizer
                 return;
 
             var fromPi = table[fromIdx];
+            int parentForm = formByIdx[fromIdx];
             foreach (var evo in list)
             {
                 if (evo.Method == 0 || evo.Species <= 0 || evo.Species >= table.Length)
                     continue;
 
-                int targetForm = evo.Form >= 0 ? evo.Form : 0;
+                int targetForm = evo.Form >= 0 ? evo.Form : parentForm;
                 int evoIdx = table[evo.Species].FormeIndex(evo.Species, targetForm);
                 if (evoIdx <= 0 || evoIdx >= table.Length)
                     evoIdx = evo.Species;
@@ -426,9 +459,13 @@ public class PersonalRandomizer : IRandomizer
             t[i] = ShouldLearnMove(z, moveId, learnsetMoves, ClassicTypeTutorPercent, isSpecialTypeTutor: true);
         }
 
-        // Make sure Rayquaza can learn Dragon Ascent.
-        if (!Game.XY && index is 384 or 814 && t.Length > 7)
-            t[7] = true;
+        // Make sure Rayquaza and Mega Rayquaza can learn Dragon Ascent.
+        if (!Game.XY && t.Length > 7)
+        {
+            int megaRayIdx = Game.Personal != null ? Game.Personal.GetFormIndex(384, 1) : -1;
+            if (index == 384 || (megaRayIdx > 0 && index == megaRayIdx))
+                t[7] = true;
+        }
 
         z.TypeTutors = t;
     }

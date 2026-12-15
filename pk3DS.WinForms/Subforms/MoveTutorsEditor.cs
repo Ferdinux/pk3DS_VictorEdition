@@ -85,12 +85,14 @@ public sealed class MoveTutorsEditor : Form
             ? MoveTutorsExclusionForm.ReadExcludedFile(LastExcludedPath, validMoveIds)
             : handler.GetDefaultBrokenMoves();
 
+        var summaryFont = new Font(Font, FontStyle.Bold);
         L_Summary = new Label
         {
             AutoSize = true,
             Location = new Point(12, 12),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = summaryFont,
         };
+        Disposed += (_, _) => summaryFont.Dispose();
 
         var lblLocation = new Label
         {
@@ -372,6 +374,29 @@ public sealed class MoveTutorsEditor : Form
 
         RandSettings.GetFormSettings(this, GB_Randomizer.Controls);
         RandSettings.GetFormSettings(this, GB_Compat.Controls);
+        B_ConfigureExcluded.Enabled = CHK_ExcludeMoves.Checked;
+        NUD_GoodDamagingPct.Enabled = CHK_ForceGoodDamaging.Checked;
+        NUD_FixedBP.Enabled = CHK_SetFixedBP.Checked;
+        CHK_FollowEvos.Enabled = RB_CompatSameType.Checked || RB_CompatRandom.Checked;
+        if (!handler.HasTMsLoaded)
+        {
+            CHK_AvoidTMs.Checked = false;
+            CHK_AvoidTMs.Enabled = false;
+        }
+
+        var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_AvoidTMs, "Avoids assigning moves that are already taught by current TMs/HMs in code.bin.");
+        tip.SetToolTip(CHK_ForceGoodDamaging, "Guarantees at least this percentage of randomized tutor moves are strong damaging moves (Power >= 60, Accuracy >= 85).");
+        tip.SetToolTip(CHK_ExcludeMoves, "Excludes the selected moves from the tutor randomizer pool.");
+        tip.SetToolTip(B_ConfigureExcluded, "Opens the interactive list to customize excluded tutor moves and load/save presets.");
+        tip.SetToolTip(CHK_SetFixedBP, "Sets a uniform BP cost on all unlocked Move Tutor rows when randomizing.");
+        tip.SetToolTip(RB_CompatUnchanged, "Leaves every Pokémon's Personal tutor compatibility flags untouched.");
+        tip.SetToolTip(RB_CompatSameType, "Randomizes tutor compatibility favoring STAB (90%), Normal (50%), and other types (25%).");
+        tip.SetToolTip(RB_CompatRandom, "Randomizes tutor compatibility with an independent 50% chance per Pokémon.");
+        tip.SetToolTip(RB_CompatFull, "Allows every Pokémon to learn every Move Tutor move.");
+        tip.SetToolTip(CHK_FollowEvos, "Evolved Pokémon inherit all tutor compatibility from their pre-evolutions.");
+
         UpdateExclusionLabel();
         UpdateSummary();
         PopulateGrid();
@@ -417,7 +442,7 @@ public sealed class MoveTutorsEditor : Form
         int paired = slots.Count(s => s.IsPaired);
         L_Summary.Text = handler.GameKey == "ORAS"
             ? $"ORAS — {slots.Count} Battle Resort Move Tutors ({paired}/{slots.Count} Shop + Compatibility paired)"
-            : $"USUM — {slots.Count} Beach & Battle Tree Move Tutors ({paired}/{slots.Count} Shop.cro + code.bin paired)";
+            : $"USUM — {slots.Count} Beach && Battle Tree Move Tutors ({paired}/{slots.Count} Shop.cro + code.bin paired)";
 
         var warnings = new List<string>();
         if (handler.UnpairedCount > 0)

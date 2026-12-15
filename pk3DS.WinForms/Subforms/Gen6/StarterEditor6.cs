@@ -19,11 +19,13 @@ public partial class StarterEditor6 : Form
         {
             WinFormsUtil.Error("CRO does not exist! Closing.", CROPath);
             Close();
+            return;
         }
         if (!File.Exists(FieldPath))
         {
             WinFormsUtil.Error("CRO does not exist! Closing.", FieldPath);
             Close();
+            return;
         }
         InitializeComponent();
 
@@ -52,7 +54,8 @@ public partial class StarterEditor6 : Form
         RandSettings.GetFormSettings(this, groupBox1.Controls);
 
         var tip = new ToolTip();
-        tip.SetToolTip(CHK_TwoEvos, "Restricts starter choices to base-stage Pokemon belonging to a 3-stage evolutionary line.");
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_TwoEvos, "Restricts starter choices to base-stage Pokémon belonging to a 3-stage evolutionary line.");
         tip.SetToolTip(CB_TypeMode, "Any: unrestricted types. F/W/G: Grass/Fire/Water slots. Any Triangle: picks 3 types forming a weakness cycle. Unique: no shared types per trio.");
         tip.SetToolTip(CB_HeldItem, "Sets held items on starter Gift entries inside DllField.cro while staying synced with DllPoke3Select.cro.");
         tip.SetToolTip(CHK_BSTRange, "Restricts starter Base Stat Total between the Min and Max values.");

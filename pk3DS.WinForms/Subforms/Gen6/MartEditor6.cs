@@ -223,7 +223,7 @@ public partial class MartEditor6 : Form
 
         int updated = ShopPickupEnhancementEngine.ApplyCheapRareCandiesInMemory(Main.Config, data, offset, entries, targets);
         GetList();
-        WinFormsUtil.Alert($"Rare Candy price set to 10 Pokedollars and placed in {updated} main Poké Mart(s).", "Press Save to keep your changes.");
+        WinFormsUtil.Alert($"Rare Candy price set to 10 Pokédollars and placed in {updated} main Poké Mart(s).", "Press Save to keep your changes.");
     }
 
     private void B_Randomize_Click(object sender, EventArgs e)

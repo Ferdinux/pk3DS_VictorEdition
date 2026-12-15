@@ -41,8 +41,9 @@ public static class PresetManager
         string[] lines = RandSettings.Save();
         File.WriteAllLines(path, lines, Encoding.Unicode);
 
-        // Also flush default randsettings.txt
-        File.WriteAllLines(RandSettings.FileName, lines, Encoding.Unicode);
+        // Also flush default randsettings.txt in the resolved root directory
+        string root = string.IsNullOrEmpty(baseDir) ? AppDomain.CurrentDomain.BaseDirectory : baseDir;
+        File.WriteAllLines(Path.Combine(root, RandSettings.FileName), lines, Encoding.Unicode);
         return safe;
     }
 
@@ -55,7 +56,8 @@ public static class PresetManager
 
         string[] lines = File.ReadAllLines(path);
         RandSettings.Load(lines);
-        File.WriteAllLines(RandSettings.FileName, RandSettings.Save(), Encoding.Unicode);
+        string root = string.IsNullOrEmpty(baseDir) ? AppDomain.CurrentDomain.BaseDirectory : baseDir;
+        File.WriteAllLines(Path.Combine(root, RandSettings.FileName), RandSettings.Save(), Encoding.Unicode);
     }
 
     public static bool DeletePreset(string name, string baseDir = null)

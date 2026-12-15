@@ -236,7 +236,8 @@ internal static class ShopPickupUiHelper
         tip.SetToolTip(chkGuaranteeEvo, "Guarantees that all available Evolution Stones appear across the selected randomized marts.");
         tip.SetToolTip(chkGuaranteeX, "Guarantees that all X-Items (X Attack, X Speed, Dire Hit, etc.) appear across the selected randomized marts.");
         tip.SetToolTip(bExclusions, "Opens an interactive list to inspect or customize individual excluded items for Poké Marts (independent of Pickup and Field Items).");
-        tip.SetToolTip(bCheapCandies, "Sets Rare Candy buy price to 10 Pokedollars and places it in one fixed slot in main Poké Marts without resizing shops.");
+        tip.SetToolTip(bCheapCandies, "Sets Rare Candy buy price to 10 Pokédollars and places it in one fixed slot in main Poké Marts without resizing shops.");
+        bExclusions.Disposed += (_, _) => tip.Dispose();
     }
 
     public static void AttachPickupToolTips(
@@ -248,5 +249,6 @@ internal static class ShopPickupUiHelper
         tip.SetToolTip(chkBanBad, "Toggles junk/cosmetic/no-effect items inside Pickup's Excluded Items list.");
         tip.SetToolTip(chkBanOp, "Toggles OP/money items (Rare Candy, Master Ball, Max Revive, Lucky Egg, Nuggets) inside Pickup's Excluded Items list.");
         tip.SetToolTip(bExclusions, "Opens an interactive list to inspect or customize individual excluded items for Pickup (independent of Poké Marts and Field Items).");
+        bExclusions.Disposed += (_, _) => tip.Dispose();
     }
 }

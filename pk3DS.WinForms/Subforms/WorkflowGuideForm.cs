@@ -29,7 +29,7 @@ public sealed class WorkflowGuideForm : Form
             "Randomize moves/learnsets/TMs/tutors after evolutions so trainers get accurate moves.",
             [new("B_Move", "Moves"), new("B_LevelUp", "Level-Up"), new("B_TMHM", "TMs"), new("B_MoveTutor", "Tutors")]),
         new("ItemsTrades", "3. Starters, Static/Gifts, Field Items, Trades && Marts",
-            "Set starters first so Rival teams can mirror them; randomize items, trades and marts.",
+            "Set starters first so Rival teams can mirror them; randomize items, trades, marts and Cheap Rare Candies.",
             [new("B_Starter", "Starters"), new("B_FieldItems", "Field Items"), new("B_InGameTrades", "Trades"), new("B_Mart", "Marts")]),
         new("Wild", "4. Wild Encounters",
             "Randomize wild Pokémon routes and areas.",
@@ -38,7 +38,7 @@ public sealed class WorkflowGuideForm : Form
             "Randomize trainers last so teams use the final starters, stats, evolutions and movesets.",
             [new("B_Trainer", "Trainers")]),
         new("Patches", "6. 3DS Patches, Economy && Modern Updaters",
-            "Apply Fastest Text, National Dex, Balanced Prices, Cheap Candies, or Gen 7-9 updates.",
+            "Apply Fastest Text, National Dex, Balanced Shop Prices, or Gen 7-9 stat/move updates.",
             [new("B_PatchesTweaks", "Patches && Tweaks")]),
         new("Output", "7. Export Spoiler / Audit Log && LayeredFS",
             "Generate the readable .txt Spoiler Log + AI/Dev .json Audit Report and build the <TitleID> mod folder.",
@@ -62,6 +62,7 @@ public sealed class WorkflowGuideForm : Form
 
     private void InitializeLayout()
     {
+        Name = nameof(WorkflowGuideForm);
         Text = "Modular Workflow Guide (Recommended Order)";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
         MaximizeBox = false;
@@ -77,6 +78,9 @@ public sealed class WorkflowGuideForm : Form
         };
         Controls.Add(lblIntro);
 
+        var boldFont = new Font(Font, FontStyle.Bold);
+        Disposed += (_, _) => boldFont.Dispose();
+
         int y = 48;
         foreach (var step in Steps)
         {
@@ -91,7 +95,7 @@ public sealed class WorkflowGuideForm : Form
                 Text = step.Title,
                 Location = new Point(10, 12),
                 Size = new Size(490, 20),
-                Font = new Font(Font, FontStyle.Bold),
+                Font = boldFont,
             };
             chk.CheckedChanged += (_, _) =>
             {
@@ -107,7 +111,7 @@ public sealed class WorkflowGuideForm : Form
                 Location = new Point(512, 13),
                 Size = new Size(92, 18),
                 TextAlign = ContentAlignment.MiddleRight,
-                Font = new Font(Font, FontStyle.Bold),
+                Font = boldFont,
             };
 
             var lblHint = new Label
@@ -150,8 +154,6 @@ public sealed class WorkflowGuideForm : Form
             Controls.Add(gb);
             y += 66;
         }
-
-        RefreshStates();
     }
 
     public void RefreshStates()

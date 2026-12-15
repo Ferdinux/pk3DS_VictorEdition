@@ -35,7 +35,9 @@ public partial class GiftEditor6 : Form
         CB_Nature.Items.Add("Random");
         CB_Nature.Items.AddRange(natureslist.Take(25).ToArray());
         RandSettings.GetFormSettings(this, tabPage2.Controls);
-        new ToolTip().SetToolTip(CHK_SkipStarters, "Leaves starter Gift entries untouched during Gift randomization. Any manual starter edits still auto-sync to DllPoke3Select.cro on Save.");
+        var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_SkipStarters, "Leaves starter Gift entries untouched during Gift randomization. Any manual starter edits still auto-sync to DllPoke3Select.cro on Save.");
         FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
 
         LoadData();

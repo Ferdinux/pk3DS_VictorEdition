@@ -39,6 +39,7 @@ public sealed class LayeredFsExportDialog : Form
 
     private void InitializeLayout()
     {
+        Name = nameof(LayeredFsExportDialog);
         Text = "Export to LayeredFS (Citra / Azahar / Luma3DS)";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -153,13 +154,15 @@ public sealed class LayeredFsExportDialog : Form
         gbSource.Controls.AddRange([RB_SessionDiff, RB_CleanBaseDiff, TB_CleanBaseDir, B_BrowseCleanBase, btnScan]);
         Controls.Add(gbSource);
 
+        var summaryFont = new Font(Font, FontStyle.Bold);
         L_PreviewSummary = new Label
         {
             Location = new Point(12, 208),
             Size = new Size(556, 18),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = summaryFont,
             Text = "Scanning modified files...",
         };
+        Disposed += (_, _) => summaryFont.Dispose();
         LB_ModifiedFiles = new ListBox
         {
             Location = new Point(12, 228),
@@ -282,9 +285,9 @@ public sealed class LayeredFsExportDialog : Form
     private void B_Export_Click(object sender, EventArgs e)
     {
         string titleId = ExtractTitleId();
-        if (titleId.Length != 16)
+        if (titleId.Length != 16 || !titleId.All(Uri.IsHexDigit))
         {
-            WinFormsUtil.Alert("Enter or select a valid 16-character Title ID (e.g. 000400000011C500).");
+            WinFormsUtil.Alert("Enter or select a valid 16-character hexadecimal Title ID (e.g. 000400000011C500).");
             return;
         }
 

@@ -573,6 +573,7 @@ public static class StaticTotemEnhancementEngine
         rng ??= Util.Rand;
 
         var allTotemIndices = GetTotemIndices(config.USUM);
+        formRand.AllowMega = options.AllowMegaForms;
         var targetIndices = options.IncludeInactiveVersionBattles
             ? GetOrderedTotemIndices(config.USUM)
             : GetOrderedTotemIndices(config.ExactVersion, includeInactive: false);
@@ -630,7 +631,7 @@ public static class StaticTotemEnhancementEngine
             if (effectiveRule.AuraMode != TotemAuraMode.Unchanged && totem.Aura > 0)
                 totem.Aura = GetRandomizedAura(totem.Aura, effectiveRule.AuraMode, rng);
 
-            ApplyHeldItemRule(totem, effectiveRule.TotemItem, config, evoValidator, rng);
+            ApplyHeldItemRule(totem, effectiveRule.TotemItem, config, evoValidator, learnRand, rng);
 
             modifiedTotems++;
 
@@ -661,7 +662,7 @@ public static class StaticTotemEnhancementEngine
                     ally.RelearnMoves = learnRand.GetCurrentMoves(ally.Species, ally.Form, ally.Level, 4);
                 }
 
-                ApplyHeldItemRule(ally, allyItemRule, config, evoValidator, rng);
+                ApplyHeldItemRule(ally, allyItemRule, config, evoValidator, learnRand, rng);
             }
         }
 
@@ -673,10 +674,28 @@ public static class StaticTotemEnhancementEngine
         TotemHeldItemRule itemRule,
         GameConfig config,
         TrainerEvolutionValidator evoValidator,
+        LearnsetRandomizer learnRand,
         Random rng)
     {
         if (itemRule == null || itemRule.Mode == TrainerHeldItemMode.Unchanged)
             return;
+
+        int[] effectiveMoves = entry.RelearnMoves;
+        if (effectiveMoves == null || effectiveMoves.All(m => m == 0))
+            effectiveMoves = learnRand.GetCurrentMoves(entry.Species, entry.Form, entry.Level, 4);
+
+        if (config.Generation == 7
+            && itemRule.Mode == TrainerHeldItemMode.Sensible
+            && itemRule.RandomUsableZCrystals
+            && rng.Next(100) < 35)
+        {
+            ushort zCrystal = PickTotemUsableZCrystal(config, entry.Species, entry.Form, effectiveMoves, rng);
+            if (zCrystal > 0)
+            {
+                entry.HeldItem = zCrystal;
+                return;
+            }
+        }
 
         ushort picked = SensibleHeldItemPicker.PickHeldItem(
             config,
@@ -685,11 +704,47 @@ public static class StaticTotemEnhancementEngine
             entry.Form,
             entry.Level,
             abilitySlot: 1,
-            entry.RelearnMoves,
+            effectiveMoves,
             itemRule.ToTrainerHeldItemOptions(),
             rng);
         if (picked > 0)
             entry.HeldItem = picked;
+    }
+
+    private static ushort PickTotemUsableZCrystal(
+        GameConfig config,
+        int species,
+        int form,
+        IReadOnlyList<int> moves,
+        Random rng)
+    {
+        if (config?.Moves == null || moves == null || moves.Count == 0)
+            return 0;
+
+        int formIdx = config.Personal != null ? config.Personal.GetFormIndex(species, form) : species;
+        if (formIdx <= 0 || config.Personal == null || formIdx >= config.Personal.Table.Length)
+            formIdx = Math.Clamp(species, 0, (config.Personal?.Table.Length ?? 1) - 1);
+        var pi = config.Personal?[formIdx];
+
+        var stabDamaging = new List<int>(moves.Count);
+        var anyDamaging = new List<int>(moves.Count);
+        foreach (int mvId in moves)
+        {
+            if (mvId <= 0 || mvId >= config.Moves.Length)
+                continue;
+            var mv = config.Moves[mvId];
+            if (mv.Category is 1 or 2)
+            {
+                anyDamaging.Add(mvId);
+                if (pi != null && (pi.Types[0] == mv.Type || pi.Types[1] == mv.Type))
+                    stabDamaging.Add(mvId);
+            }
+        }
+
+        IReadOnlyList<int> preferred = stabDamaging.Count > 0
+            ? stabDamaging
+            : anyDamaging.Count > 0 ? anyDamaging : moves;
+        return SensibleHeldItemPicker.PickUsableZCrystal(config, preferred, rng);
     }
 
     private static int PickSpeciesForRule(

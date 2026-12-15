@@ -95,6 +95,8 @@ public sealed class WildEncounterEnhancementEngine
         int dash = primary.IndexOf(" - ", StringComparison.Ordinal);
         if (dash >= 0 && int.TryParse(primary[..dash].Trim(), out _))
             primary = primary[(dash + 3)..].Trim();
+        else if (primary.EndsWith(" -", StringComparison.Ordinal) && int.TryParse(primary[..^2].Trim(), out _))
+            primary = string.Empty;
 
         int paren = primary.LastIndexOf('(');
         if (paren > 0 && primary.EndsWith(')'))
@@ -231,7 +233,7 @@ public sealed class WildEncounterEnhancementEngine
     private void RefillCatchEmAllBag()
     {
         int[] shuffled = (int[])allowedSpecies.Clone();
-        Util.Shuffle(shuffled);
+        rng.Shuffle(shuffled);
         foreach (int s in shuffled)
             catchEmAllBag.Enqueue(s);
     }

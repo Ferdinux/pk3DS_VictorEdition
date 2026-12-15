@@ -94,7 +94,7 @@ public partial class EvolutionEditor6 : Form
         };
         Disposed += (_, _) => tweakToolTip.Dispose();
 
-        string impTip = "Replaces pure Trade evolutions with Level Up at the chosen level (default: 37), Trade+Item with Level Up Holding Item (Day && Night), Slowpoke -> Slowking with Water Stone, and Karrablast/Shelmet with Party co-evolution.";
+        string impTip = "Replaces pure Trade evolutions with Level Up at the chosen level (default: 37), Trade+Item with Level Up Holding Item (Day & Night), Slowpoke -> Slowking with Water Stone, and Karrablast/Shelmet with Party co-evolution.";
         tweakToolTip.SetToolTip(CHK_ImpossibleEvos, impTip);
         tweakToolTip.SetToolTip(NUD_TradeEvoLevel, "Target level for pure Trade evolutions when converting to Level Up (default: 37).");
 

@@ -1021,8 +1021,7 @@ public partial class SMTE : Form
                 }
                 int upperBound = duplicateHighest ? highest : Math.Max(lowest, highest - 1);
                 int avgLevel = (int)tr.Pokemon.Average(pk => pk.Level);
-                var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
-                int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
+                int avgSpec = FindClosestBaseSpeciesByBST(avgBST);
 
                 // Independent +0..+5 team size increase
                 int addCount = noBuff ? 0 : teamRules.GetAdditionalCount(tier);
@@ -1051,13 +1050,14 @@ public partial class SMTE : Form
                 {
                     for (int p = tr.NumPokemon; p < effectiveMin; p++)
                     {
-                        tr.Pokemon.Add(new TrainerPoke7
+                        int insertIdx = Math.Max(0, tr.Pokemon.Count - 1);
+                        tr.Pokemon.Insert(insertIdx, new TrainerPoke7
                         {
                             Species = rnd.GetRandomSpecies(avgSpec),
                             Level = avgLevel,
                         });
                     }
-                    tr.NumPokemon = effectiveMin;
+                    tr.NumPokemon = tr.Pokemon.Count;
                 }
                 if (tr.NumPokemon > NUD_RMax.Value)
                 {
@@ -1086,7 +1086,6 @@ public partial class SMTE : Form
 
             var alreadyPlaced = new HashSet<int>();
             var usedTypes = new HashSet<int>();
-            var preservedMegaSlots = new HashSet<int>();
 
             // PKM Properties
             foreach (int slotIdx in slotOrder)
@@ -1096,8 +1095,6 @@ public partial class SMTE : Form
                     pk.Level = Randomizer.GetModifiedLevel(pk.Level, NUD_LevelBoost.Value);
 
                 bool preserveMegaStone = CHK_ReplaceMega.Checked && MegaDictionary.Values.Any(z => z.Contains(pk.Item));
-                if (preserveMegaStone)
-                    preservedMegaSlots.Add(slotIdx);
 
                 if (canSpecies && CHK_RandomPKM.Checked)
                 {
@@ -1138,6 +1135,12 @@ public partial class SMTE : Form
                             Util.Rand);
 
                         pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
+                        if (canItems && RivalStarterHandler.IsMegaStone(pk.Item) && !RivalStarterHandler.DoesSpeciesMatchMegaStone(pk.Species, pk.Item))
+                            pk.Item = 0;
+                        if (canItems && !heldItemOpts.RandomUsableZCrystals
+                            && SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(pk.Item)
+                            && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(pk.Species, pk.Form, pk.Item))
+                            pk.Item = 0;
                     }
 
                     if (canOther)
@@ -1157,6 +1160,12 @@ public partial class SMTE : Form
                         pk.Species = evoSpecies;
                         pk.Form = evoForm;
                         evolvedLine = true;
+                        if (canItems && RivalStarterHandler.IsMegaStone(pk.Item) && !RivalStarterHandler.DoesSpeciesMatchMegaStone(pk.Species, pk.Item))
+                            pk.Item = 0;
+                        if (canItems && !heldItemOpts.RandomUsableZCrystals
+                            && SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(pk.Item)
+                            && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(pk.Species, pk.Form, pk.Item))
+                            pk.Item = 0;
                     }
                 }
 
@@ -1210,7 +1219,7 @@ public partial class SMTE : Form
                 }
             }
 
-            if (rivalHandler != null && (canSpecies || canMoves))
+            if (rivalHandler != null && canSpecies)
             {
                 rivalHandler.ApplyToGen7Trainer(
                     i,
@@ -1221,7 +1230,8 @@ public partial class SMTE : Form
                     learn,
                     canMoves ? CB_Moves.SelectedIndex : 0,
                     canMoves && CHK_ForceHighPower.Checked,
-                    (int)NUD_ForceHighPower.Value);
+                    (int)NUD_ForceHighPower.Value,
+                    canItems);
             }
 
             // Apply Usable Z-Crystals and Held Items AFTER moves and rival starter are finalized.
@@ -1231,11 +1241,20 @@ public partial class SMTE : Form
                 {
                     foreach (var pk in tr.Pokemon)
                     {
-                        if (SensibleHeldItemPicker.IsGenericZCrystal(pk.Item))
+                        bool needsUsableZ = SensibleHeldItemPicker.IsGenericZCrystal(pk.Item)
+                            || (SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(pk.Item)
+                                && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(pk.Species, pk.Form, pk.Item));
+                        if (needsUsableZ)
                         {
-                            ushort zCrystal = SensibleHeldItemPicker.PickUsableZCrystal(Main.Config, pk.Moves, Util.Rand);
+                            int[] effMoves = pk.Moves.Any(m => m != 0)
+                                ? pk.Moves
+                                : learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
+                            ushort zCrystal = SensibleHeldItemPicker.PickUsableZCrystal(Main.Config, effMoves, Util.Rand);
                             if (zCrystal > 0)
                                 pk.Item = zCrystal;
+                            else if (SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(pk.Item)
+                                && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(pk.Species, pk.Form, pk.Item))
+                                pk.Item = 0;
                         }
                     }
                 }
@@ -1258,17 +1277,19 @@ public partial class SMTE : Form
 
                     for (int p = 0; p < tr.Pokemon.Count; p++)
                     {
-                        if (preservedMegaSlots.Contains(p))
+                        var pk = tr.Pokemon[p];
+                        bool hasCompatibleZ = SensibleHeldItemPicker.IsGenericZCrystal(pk.Item)
+                            || SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(pk.Species, pk.Form, pk.Item);
+                        if (hasCompatibleZ || RivalStarterHandler.DoesSpeciesMatchMegaStone(pk.Species, pk.Item))
                             continue;
                         if (heldItemOpts.HighestLevelOnly && p != highestIdx)
                             continue;
 
-                        var pk = tr.Pokemon[p];
-                        if (SensibleHeldItemPicker.IsAnyZCrystal(pk.Item))
-                            continue;
-
+                        int[] effMoves = pk.Moves.Any(m => m != 0)
+                            ? pk.Moves
+                            : learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
                         pk.Item = SensibleHeldItemPicker.PickHeldItem(
-                            Main.Config, evoValidator, pk.Species, pk.Form, pk.Level, pk.Ability, pk.Moves, heldItemOpts, Util.Rand);
+                            Main.Config, evoValidator, pk.Species, pk.Form, pk.Level, pk.Ability, effMoves, heldItemOpts, Util.Rand);
                     }
                 }
             }
@@ -1277,6 +1298,23 @@ public partial class SMTE : Form
         }
         LoadEntry();
         WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
+    }
+
+    private static int FindClosestBaseSpeciesByBST(int targetBST)
+    {
+        int maxSpecies = Math.Min(Main.Config.MaxSpeciesID, Main.SpeciesStat.Length - 1);
+        int bestSpecies = 1;
+        int bestDiff = int.MaxValue;
+        for (int s = 1; s <= maxSpecies; s++)
+        {
+            int diff = Math.Abs(targetBST - Main.SpeciesStat[s].BST);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                bestSpecies = s;
+            }
+        }
+        return bestSpecies;
     }
 
     private void B_HighAttack_Click(object sender, EventArgs e)

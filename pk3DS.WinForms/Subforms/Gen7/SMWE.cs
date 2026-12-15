@@ -41,6 +41,7 @@ public partial class SMWE : Form
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
 
         var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
         var weather = string.Format("If weather is active, create a random number.{0}If 0, use slot 0.{0}If <= 10, use slot 1.{0}Else, pick an SOS table and a slot.", Environment.NewLine);
         tip.SetToolTip(L_AddSOS, weather);
         var sos = new[] { L_SOS1, L_SOS2, L_SOS3, L_SOS4, L_SOS5, L_SOS6, L_SOS7 };

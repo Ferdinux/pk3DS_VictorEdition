@@ -109,16 +109,18 @@ public sealed class InGameTradesEditor : Form
                 : fieldItemHandler.GetDefaultBadItems();
         }
 
+        var summaryFont = new Font(Font, FontStyle.Bold);
         L_Summary = new Label
         {
             AutoSize = true,
             Location = new Point(12, 12),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = summaryFont,
             Text = $"{handler.GameKey} — {entries.Count} In-Game NPC Trades " +
                    (Main.Config.Generation == 6
                        ? "(code.bin + Multi-Language GameText/StoryText)"
                        : "(Static GARC + Multi-Language StoryText)"),
         };
+        Disposed += (_, _) => summaryFont.Dispose();
 
         // Left GroupBox: Species & Mode
         GB_SpeciesMode = new GroupBox
@@ -555,6 +557,15 @@ public sealed class InGameTradesEditor : Form
         CHK_AllowAltForms.Enabled = handler.SupportsAltForms;
         if (!handler.SupportsAltForms)
             CHK_AllowAltForms.Checked = false;
+
+        var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_SimilarBST, "Picks replacement species with a Base Stat Total close to the original trade Pokémon.");
+        tip.SetToolTip(CHK_AllowAltForms, "Gen 7 only: allows Alolan and alternate forms when randomizing the given Pokémon.");
+        tip.SetToolTip(CHK_UpdateDialogues, "Updates NPC trade dialogue strings across all available ROM languages to match the new species names.");
+        tip.SetToolTip(CHK_BanBadItems, "Excludes the selected items from randomized trade held items (shares exclusion list with Field Items).");
+        tip.SetToolTip(B_ConfigureExcluded, "Opens the interactive list to inspect or customize excluded held items.");
+        tip.SetToolTip(CB_IVMode, "Unchanged: keep vanilla IVs. Random: 0-31 per stat. Competitive High: three 31 IVs and remaining stats 20-31.");
 
         PopulateGrid(selectIndex: 0);
     }

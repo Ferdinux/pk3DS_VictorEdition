@@ -19,6 +19,7 @@ public partial class StaticEncounterEditor6 : Form
         {
             WinFormsUtil.Error("CRO does not exist! Closing.", FieldPath);
             Close();
+            return;
         }
         InitializeComponent();
 
@@ -31,7 +32,9 @@ public partial class StaticEncounterEditor6 : Form
         CB_HeldItem.Items.AddRange(itemlist);
         LoadData();
         RandSettings.GetFormSettings(this, tabPage2.Controls);
-        new ToolTip().SetToolTip(CHK_LinkStatics, "Synchronizes multi-entry story encounters (e.g. Xerneas/Yveltal in XY, Kyogre/Groudon/Deoxys in ORAS) to the same species and form.");
+        var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_LinkStatics, "Synchronizes multi-entry story encounters (e.g. Xerneas/Yveltal in XY, Kyogre/Groudon/Deoxys in ORAS) to the same species and form.");
         FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
     }
 

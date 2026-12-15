@@ -353,7 +353,7 @@ public sealed class PersonalTmTutorConfigForm : Form
         string otherEvoTip = "Learn chance for other unlearned TMs/Tutors upon evolving (default: 10%). Works with or without Smart Type Compat and replaces the evolution's original base roll instead of stacking another full roll per stage (0% = pre-evo + level-up moves only).";
         toolTip.SetToolTip(lFollowOther, otherEvoTip);
         toolTip.SetToolTip(NUD_FollowEvoOther, otherEvoTip);
-        toolTip.SetToolTip(B_RestoreDefaults, "Resets all 10 TM/HM && Tutor compatibility percentages to default values.");
+        toolTip.SetToolTip(B_RestoreDefaults, "Resets all 10 TM/HM & Tutor compatibility percentages to default values.");
     }
 
     private static Label CreateLabel(string name, string text, Point location) => new()

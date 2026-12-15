@@ -236,7 +236,7 @@ public sealed class InGameTradeHandler
     private byte[][] gen7StaticFiles;
     private EncounterTrade7[] gen7Trades;
 
-    public string GameKey => config.XY ? "XY" : config.ORAS ? "ORAS" : config.USUM ? "USUM" : "SM";
+    public string GameKey => config.GameKey;
     public bool SupportsAltForms => config.Generation == 7;
     public int Gen7StoryTextFile => config.USUM ? 14 : 12;
 

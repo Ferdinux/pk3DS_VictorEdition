@@ -101,10 +101,10 @@ public partial class PersonalEditor7 : Form
         enhancementToolTip.SetToolTip(CHK_EnsureTwoAbils, "Guarantees two distinct normal abilities (Ability 1 != Ability 2) whenever enough unbanned abilities exist.");
         enhancementToolTip.SetToolTip(CHK_AbilsFollowEvos, "Copies randomized abilities from pre-evolutions up their evolution chain.");
         enhancementToolTip.SetToolTip(B_BannedAbilities, "Open filter/exclusion list to ban Useless/Form, Negative, Trapping, Bad, or custom abilities.");
-        enhancementToolTip.SetToolTip(CHK_SmartTMType, "Completely replaces Classic TM && Tutor base rates with your configured Same-Type / Normal / Other percentages (default: 90% / 50% / 25%).");
+        enhancementToolTip.SetToolTip(CHK_SmartTMType, "Completely replaces Classic TM & Tutor base rates with your configured Same-Type / Normal / Other percentages (default: 90% / 50% / 25%).");
         enhancementToolTip.SetToolTip(CHK_SmartTMLevelUp, "Always grants TM/Tutor compatibility for moves the Pokémon already learns by level-up.");
-        enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon inherit 100% of pre-evo TMs/Tutors and replace the base roll on unlearned moves with your configured New Type (needs Smart Type Compat, default 90%) && Other New Moves (default 10%) chances instead of stacking.");
-        enhancementToolTip.SetToolTip(B_TMCompatConfig, "Configure learning chances for Classic TM && Tutors, Smart Type Compat, and Follow Evos rates.");
+        enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon inherit 100% of pre-evo TMs/Tutors and replace the base roll on unlearned moves with your configured New Type (needs Smart Type Compat, default 90%) & Other New Moves (default 10%) chances instead of stacking.");
+        enhancementToolTip.SetToolTip(B_TMCompatConfig, "Configure learning chances for Classic TM & Tutors, Smart Type Compat, and Follow Evos rates.");
     }
     #region Global Variables
     private readonly byte[][] files;

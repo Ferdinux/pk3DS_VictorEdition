@@ -179,7 +179,7 @@ public static class RomAuditExporter
         int errorCount = diagnostics.Count(d => d.Severity == "ERROR");
         int warningCount = diagnostics.Count(d => d.Severity == "WARNING");
 
-        string gameTag = config.XY ? "XY" : config.ORAS ? "ORAS" : config.USUM ? "USUM" : "SM";
+        string gameTag = config.GameKey;
         string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         string txtPath = null;
         string jsonPath = null;
@@ -190,7 +190,7 @@ public static class RomAuditExporter
             WriteSpoilerTxt(
                 txtPath, gameTag, binaryPatches, starterEntries, tmList, hmList, tutorEntries,
                 tradeEntries, fieldItems, marts, giftsAndStatic, wildAreas, trainers, speciesList, moveList,
-                options, diagnostics, speciesNames, moveNames, itemNames);
+                options, diagnostics);
         }
 
         if (options.WriteDevAuditJson)
@@ -587,6 +587,8 @@ public static class RomAuditExporter
                 var seenInShop = new HashSet<ushort>();
                 for (int k = 0; k < counts[s]; k++)
                 {
+                    if (cursor + (k * 2) + 2 > bin.Length)
+                        break;
                     ushort id = BitConverter.ToUInt16(bin, cursor + (k * 2));
                     int price = itemPrices.GetValueOrDefault(id, -1);
                     if (id == 0 || id >= itemNames.Length)
@@ -695,16 +697,19 @@ public static class RomAuditExporter
             {
                 var encLz = config.GetlzGARCData("encdata");
                 int encCount = encLz.FileCount;
-                if (encCount < 3)
+                int metaCount = config.ORAS ? 2 : 1;
+                if (encCount <= metaCount)
                     return;
 
-                byte[] zonedata = encLz[0];
-                int skip = config.ORAS ? 2 : 1;
+                // In Gen 6 encdata GARCs, map encounter files come first (0..mapCount-1),
+                // followed by zonedata (encCount-1 in XY, encCount-2 in ORAS) and decStorage (encCount-1 in ORAS).
+                int mapCount = encCount - metaCount;
+                byte[] zonedata = encLz[mapCount];
                 (string Label, int Count)[] groups = config.ORAS
                     ? [("Grass", 12), ("Tall Grass", 12), ("Swarm", 3), ("Surf", 5), ("Rock Smash", 5), ("Old Rod", 3), ("Good Rod", 3), ("Super Rod", 3), ("Horde 60%", 5), ("Horde 35%", 5), ("Horde 5%", 5)]
                     : [("Grass", 12), ("Rough Terrain", 12), ("Yellow Flowers", 12), ("Purple Flowers", 12), ("Red Flowers", 12), ("Surf", 5), ("Rock Smash", 5), ("Old Rod", 3), ("Good Rod", 3), ("Super Rod", 3), ("Horde 60%", 5), ("Horde 35%", 5), ("Horde 5%", 5)];
 
-                for (int f = skip; f < encCount; f++)
+                for (int f = 0; f < mapCount; f++)
                 {
                     byte[] raw = encLz[f];
                     if (raw.Length < 0x18)
@@ -716,7 +721,7 @@ public static class RomAuditExporter
                     if (endLimit - offset < minLen || offset < 0)
                         continue;
 
-                    int locIdx = f - skip;
+                    int locIdx = f;
                     int indNum = (locIdx * 56) + 0x1C;
                     string locName = indNum + 1 < zonedata.Length
                         ? SafeText(metList, zonedata[indNum] + (0x100 * (zonedata[indNum + 1] & 1)))
@@ -824,9 +829,7 @@ public static class RomAuditExporter
                     var t = new TrainerData6(trd[i], trp[i], config.ORAS);
                     string cls = SafeText(trainerClasses, t.Class);
                     string nm = SafeText(trainerNames, i);
-                    bool isImp = isRival || cls.Contains("Leader", StringComparison.OrdinalIgnoreCase)
-                        || cls.Contains("Elite", StringComparison.OrdinalIgnoreCase)
-                        || cls.Contains("Champion", StringComparison.OrdinalIgnoreCase);
+                    bool isImp = isRival || TrainerTierClassifier.GetTier(config, i) != TrainerTier.Regular;
 
                     var team = new List<TrainerPokemonAudit>(t.Team.Length);
                     for (int s = 0; s < t.Team.Length; s++)
@@ -846,7 +849,7 @@ public static class RomAuditExporter
                         continue;
                     string cls = SafeText(trainerClasses, t.TrainerClass);
                     string nm = SafeText(trainerNames, i);
-                    bool isImp = isRival || importantIds.Contains(i);
+                    bool isImp = isRival || importantIds.Contains(i) || TrainerTierClassifier.GetTier(config, i) != TrainerTier.Regular;
 
                     var team = new List<TrainerPokemonAudit>(t.Pokemon.Count);
                     for (int s = 0; s < t.Pokemon.Count; s++)
@@ -888,11 +891,16 @@ public static class RomAuditExporter
         if (RivalStarterHandler.IsMegaStone(item))
         {
             // Verify Mega Stone actually belongs to this species (or if already in form > 0, check possible collision)
-            bool compatible = DoesSpeciesMatchMegaStone(species, item);
+            bool compatible = RivalStarterHandler.DoesSpeciesMatchMegaStone(species, item);
             if (!compatible)
                 diagnostics.Add(new("WARNING", "Trainers", label, $"Species #{species} ({SafeText(speciesNames, species)}) holds incompatible Mega Stone #{item}."));
             else if (form != 0)
                 diagnostics.Add(new("WARNING", "Trainers", label, $"Species #{species} ({SafeText(speciesNames, species)}) already starts in Form {form} while holding Mega Stone #{item}."));
+        }
+        else if (config.Generation == 7 && SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(item)
+            && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(species, form, item))
+        {
+            diagnostics.Add(new("WARNING", "Trainers", label, $"Species #{species} ({SafeText(speciesNames, species)}) Form {form} holds incompatible species-specific Z-Crystal #{item}."));
         }
 
         if (hasCustomMoves)
@@ -912,19 +920,6 @@ public static class RomAuditExporter
             }
         }
     }
-
-    private static bool DoesSpeciesMatchMegaStone(int species, int item) => (species, item) switch
-    {
-        (3, 659) or (6, 660 or 678) or (9, 661) or (15, 770) or (18, 762) or (65, 679) or (80, 760)
-        or (94, 656) or (115, 675) or (127, 671) or (130, 676) or (142, 672) or (150, 662 or 663)
-        or (181, 658) or (208, 761) or (212, 670) or (214, 680) or (229, 666) or (248, 669)
-        or (254, 753) or (257, 664) or (260, 752) or (282, 657) or (302, 754) or (303, 681)
-        or (306, 667) or (308, 665) or (310, 682) or (319, 759) or (323, 767) or (334, 755)
-        or (354, 668) or (359, 677) or (362, 763) or (373, 769) or (376, 758) or (380, 684)
-        or (381, 685) or (428, 768) or (445, 683) or (448, 673) or (460, 674) or (475, 756)
-        or (531, 757) or (719, 764) => true,
-        _ => false,
-    };
 
     private static List<SpeciesAuditEntry> ReadSpeciesAndAudit(
         GameConfig config,
@@ -999,10 +994,7 @@ public static class RomAuditExporter
         List<SpeciesAuditEntry> speciesList,
         List<MoveAuditEntry> moveList,
         SpoilerExportOptions options,
-        List<AuditDiagnostic> diagnostics,
-        string[] speciesNames,
-        string[] moveNames,
-        string[] itemNames)
+        List<AuditDiagnostic> diagnostics)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"=== pk3DS Spoiler Log ({gameTag}) - {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");

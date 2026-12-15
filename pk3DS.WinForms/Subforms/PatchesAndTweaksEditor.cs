@@ -14,6 +14,7 @@ public sealed class PatchesAndTweaksEditor : Form
     private readonly Dictionary<BinaryPatchKind, Label> patchStatusLabels = [];
     private readonly Dictionary<BinaryPatchKind, bool> initialPatchStates = [];
     private readonly ToolTip toolTip = new() { AutoPopDelay = 12000, InitialDelay = 250 };
+    private Font statusBoldFont = null!;
 
     private GroupBox gbEconomy = null!;
     private GroupBox gbUpdaters = null!;
@@ -36,6 +37,7 @@ public sealed class PatchesAndTweaksEditor : Form
         RefreshPatchStatuses();
         RandSettings.GetFormSettings(this, gbEconomy.Controls);
         RandSettings.GetFormSettings(this, gbUpdaters.Controls);
+        UpdateRecoveryPpEnabled();
     }
 
     private void InitializeLayout()
@@ -62,6 +64,7 @@ public sealed class PatchesAndTweaksEditor : Form
         };
 
         var statuses = patchManager.GetStatuses();
+        statusBoldFont = new Font(Font, FontStyle.Bold);
         int y = 24;
         foreach (var status in statuses)
         {
@@ -80,7 +83,7 @@ public sealed class PatchesAndTweaksEditor : Form
                 Location = new Point(360, y + 2),
                 Size = new Size(162, 18),
                 TextAlign = ContentAlignment.MiddleRight,
-                Font = new Font(Font, FontStyle.Bold),
+                Font = statusBoldFont,
             };
             toolTip.SetToolTip(lblStatus, status.Detail);
 
@@ -107,6 +110,7 @@ public sealed class PatchesAndTweaksEditor : Form
             Location = new Point(14, 24),
             AutoSize = true,
         };
+        toolTip.SetToolTip(CHK_BalanceShops, "Applies UPR-balanced buy prices in the item GARC for Poké Balls, healing items, berries, TMs, and competitive held items.");
 
         gbEconomy.Controls.Add(CHK_BalanceShops);
         Controls.Add(gbEconomy);
@@ -166,7 +170,11 @@ public sealed class PatchesAndTweaksEditor : Form
             Checked = true,
             Enabled = false,
         };
-        CHK_UpdateMoves.CheckedChanged += (_, _) => CHK_KeepRecoveryPP.Enabled = CHK_UpdateMoves.Checked;
+        CHK_UpdateMoves.CheckedChanged += (_, _) => UpdateRecoveryPpEnabled();
+        CB_TargetGen.SelectedIndexChanged += (_, _) => UpdateRecoveryPpEnabled();
+        toolTip.SetToolTip(CHK_UpdateStats, "Updates official Pokémon base stat buffs/nerfs up to the selected target generation.");
+        toolTip.SetToolTip(CHK_UpdateMoves, "Updates official move Power, Accuracy, PP, and Category changes up to the selected target generation.");
+        toolTip.SetToolTip(CHK_KeepRecoveryPP, "When updating to Gen 9, preserves the original 10 PP on recovery moves instead of nerfing them to 5 PP.");
 
         gbUpdaters.Controls.Add(lblGen);
         gbUpdaters.Controls.Add(CB_TargetGen);
@@ -196,6 +204,14 @@ public sealed class PatchesAndTweaksEditor : Form
         Controls.Add(B_Close);
     }
 
+    private int GetSelectedTargetGen() =>
+        targetGenValues[Math.Clamp(CB_TargetGen.SelectedIndex, 0, targetGenValues.Count - 1)];
+
+    private void UpdateRecoveryPpEnabled()
+    {
+        CHK_KeepRecoveryPP.Enabled = CHK_UpdateMoves.Checked && GetSelectedTargetGen() >= 9;
+    }
+
     private void RefreshPatchStatuses()
     {
         initialPatchStates.Clear();
@@ -205,16 +221,23 @@ public sealed class PatchesAndTweaksEditor : Form
 
             if (patchCheckBoxes.TryGetValue(status.Kind, out var chk))
             {
-                chk.Enabled = status.IsSupported;
+                chk.Enabled = status.IsSupported && (!status.IsApplied || status.CanRevert);
                 chk.Checked = status.IsApplied;
             }
 
             if (patchStatusLabels.TryGetValue(status.Kind, out var lbl))
             {
+                string detailTip = status.Detail;
                 if (!status.IsSupported)
                 {
                     lbl.Text = "[Unavailable]";
                     lbl.ForeColor = Color.Firebrick;
+                }
+                else if (status.IsApplied && !status.CanRevert)
+                {
+                    lbl.Text = "[Applied (Locked)]";
+                    lbl.ForeColor = Color.DarkOliveGreen;
+                    detailTip = "Patch is applied, but no original-byte backup is available to revert it safely.";
                 }
                 else if (status.IsApplied)
                 {
@@ -226,7 +249,7 @@ public sealed class PatchesAndTweaksEditor : Form
                     lbl.Text = "[Not Applied]";
                     lbl.ForeColor = Color.DimGray;
                 }
-                toolTip.SetToolTip(lbl, status.Detail);
+                toolTip.SetToolTip(lbl, detailTip);
             }
         }
     }
@@ -252,7 +275,7 @@ public sealed class PatchesAndTweaksEditor : Form
             var res = WinFormsUtil.Prompt(
                 MessageBoxButtons.YesNo,
                 "CRO File Modification Warning",
-                "One or more selected options will modify .cro files inside RomFS (e.g., DllBattle.cro / Battle.cro / Shop.cro).\n\nIf you play via LayeredFS or Citra/Azahar, ensure your setup supports modified CROs or keep a backup.\n\nDo you want to apply these changes?");
+                "One or more selected options will modify .cro files inside RomFS (e.g., DllBattle.cro / Battle.cro).\n\nIf you play via LayeredFS or Citra/Azahar, ensure your setup supports modified CROs or keep a backup.\n\nDo you want to apply these changes?");
             if (res != DialogResult.Yes)
                 return;
         }
@@ -274,7 +297,7 @@ public sealed class PatchesAndTweaksEditor : Form
             log.Add($"Balanced Shop Prices: {updatedPrices} item prices updated.");
         }
 
-        int targetGen = targetGenValues[CB_TargetGen.SelectedIndex];
+        int targetGen = GetSelectedTargetGen();
         if (CHK_UpdateStats.Checked)
         {
             int statsUpdated = ModernGenUpdater.UpdateBaseStats(Main.Config, targetGen);
@@ -302,8 +325,12 @@ public sealed class PatchesAndTweaksEditor : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
-            toolTip.Dispose();
         base.Dispose(disposing);
+        if (disposing)
+        {
+            toolTip.Dispose();
+            statusBoldFont?.Dispose();
+            statusBoldFont = null;
+        }
     }
 }

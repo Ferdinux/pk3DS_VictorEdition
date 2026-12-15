@@ -45,6 +45,7 @@ public sealed class MoveTutorsExclusionForm : Form
     private readonly CheckedListBox CLB_Moves;
     private readonly Button B_QuickToggles;
     private readonly Button B_Presets;
+    private ContextMenuStrip activeMenu;
 
     private bool updatingList;
 
@@ -63,7 +64,7 @@ public sealed class MoveTutorsExclusionForm : Form
         this.presetsDirectory = presetsDirectory;
 
         validMoveIds = [.. validMoves.Select(m => (int)m.Id)];
-        ExcludedMoves = [.. currentExcluded.Where(validMoveIds.Contains)];
+        ExcludedMoves = [.. ((IEnumerable<int>)currentExcluded ?? Array.Empty<int>()).Where(validMoveIds.Contains)];
 
         Name = "MoveTutorsExclusionForm";
         Text = "Excluded Move Tutor Moves";
@@ -107,12 +108,14 @@ public sealed class MoveTutorsExclusionForm : Form
         CB_Filter.SelectedIndex = 0;
         CB_Filter.SelectedIndexChanged += (_, _) => PopulateList();
 
+        var countFont = new Font(Font, FontStyle.Bold);
         L_Count = new Label
         {
             AutoSize = true,
             Location = new Point(12, 42),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = countFont,
         };
+        Disposed += (_, _) => countFont.Dispose();
 
         CLB_Moves = new CheckedListBox
         {
@@ -225,6 +228,7 @@ public sealed class MoveTutorsExclusionForm : Form
         ]);
 
         PopulateList();
+        Disposed += (_, _) => activeMenu?.Dispose();
     }
 
     private void PopulateList()
@@ -291,7 +295,9 @@ public sealed class MoveTutorsExclusionForm : Form
 
     private void B_QuickToggles_Click(object sender, EventArgs e)
     {
+        activeMenu?.Dispose();
         var menu = new ContextMenuStrip();
+        activeMenu = menu;
         foreach (var (label, rawIds) in quickToggleGroups)
         {
             int[] groupIds = rawIds.Where(validMoveIds.Contains).Distinct().ToArray();
@@ -325,7 +331,9 @@ public sealed class MoveTutorsExclusionForm : Form
 
     private void B_Presets_Click(object sender, EventArgs e)
     {
+        activeMenu?.Dispose();
         var menu = new ContextMenuStrip();
+        activeMenu = menu;
 
         var saveItem = new ToolStripMenuItem("Save Preset As...");
         saveItem.Click += (_, _) => SavePreset();
@@ -340,7 +348,8 @@ public sealed class MoveTutorsExclusionForm : Form
 
     private void SavePreset()
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var sfd = new SaveFileDialog
         {
             Title = "Save Excluded Move Tutor Moves Preset",
@@ -358,7 +367,8 @@ public sealed class MoveTutorsExclusionForm : Form
 
     private void LoadPreset()
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var ofd = new OpenFileDialog
         {
             Title = "Load Excluded Move Tutor Moves Preset",
@@ -400,9 +410,12 @@ public sealed class MoveTutorsExclusionForm : Form
         foreach (string rawLine in File.ReadAllLines(path, Encoding.UTF8))
         {
             string line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
+            int slashCut = line.IndexOf("//", StringComparison.Ordinal);
+            if (slashCut >= 0)
+                line = line[..slashCut].Trim();
             int cut = line.IndexOf('#');
             if (cut >= 0)
                 line = line[..cut].Trim();

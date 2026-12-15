@@ -122,7 +122,7 @@ public partial class EvolutionEditor7 : Form
         };
         Disposed += (_, _) => tweakToolTip.Dispose();
 
-        tweakToolTip.SetToolTip(CHK_ImpossibleEvos, "Replaces pure Trade evos with Level Up at the chosen level (default: 37), Trade+Item with Level Up Holding Item (Day && Night), Slowpoke -> Slowking with Water Stone, Karrablast/Shelmet with Party co-evo, and version-exclusives (Cosmoem/Rockruff) with Day/Night.");
+        tweakToolTip.SetToolTip(CHK_ImpossibleEvos, "Replaces pure Trade evos with Level Up at the chosen level (default: 37), Trade+Item with Level Up Holding Item (Day & Night), Slowpoke -> Slowking with Water Stone, Karrablast/Shelmet with Party co-evo, and version-exclusives (Cosmoem/Rockruff) with Day/Night.");
         tweakToolTip.SetToolTip(NUD_TradeEvoLevel, "Target level for pure Trade evolutions when converting to Level Up (default: 37).");
         tweakToolTip.SetToolTip(CHK_FixMoveEvos, "Replaces Level Up with Move evolutions (e.g., Piloswine, Yanma, Steenee, Poipole) with pure Level Up at the level the move appears in that Pokémon's learnset, or this fallback level (default: 45) if the move is at Lv. 1 or missing.");
         tweakToolTip.SetToolTip(NUD_MoveEvoFallback, "Fallback level used for Move-Based evolutions when the move is learned at Lv. 1 or missing from the learnset (default: 45).");

@@ -30,6 +30,7 @@ public sealed class FieldItemsExclusionForm : Form
     private readonly CheckedListBox CLB_Items;
     private readonly Button B_QuickToggles;
     private readonly Button B_Presets;
+    private ContextMenuStrip activeMenu;
 
     private bool updatingList;
 
@@ -49,7 +50,7 @@ public sealed class FieldItemsExclusionForm : Form
         this.quickToggleGroups = quickToggleGroups ?? FieldItemHandler.GetQuickToggleGroups();
 
         validItemIds = new HashSet<int>(validItems.Select(x => (int)x.Id));
-        ExcludedItems = new HashSet<int>(currentExcluded.Where(validItemIds.Contains));
+        ExcludedItems = new HashSet<int>(((IEnumerable<int>)currentExcluded ?? Array.Empty<int>()).Where(validItemIds.Contains));
 
         Name = "FieldItemsExclusionForm";
         Text = string.IsNullOrWhiteSpace(formTitle) ? "Excluded Field Items" : formTitle;
@@ -93,12 +94,14 @@ public sealed class FieldItemsExclusionForm : Form
         CB_Filter.SelectedIndex = 0;
         CB_Filter.SelectedIndexChanged += (_, _) => PopulateList();
 
+        var countFont = new Font(Font, FontStyle.Bold);
         L_Count = new Label
         {
             AutoSize = true,
             Location = new Point(12, 42),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = countFont,
         };
+        Disposed += (_, _) => countFont.Dispose();
 
         CLB_Items = new CheckedListBox
         {
@@ -211,6 +214,7 @@ public sealed class FieldItemsExclusionForm : Form
         ]);
 
         PopulateList();
+        Disposed += (_, _) => activeMenu?.Dispose();
     }
 
     private void PopulateList()
@@ -276,7 +280,9 @@ public sealed class FieldItemsExclusionForm : Form
 
     private void B_QuickToggles_Click(object sender, EventArgs e)
     {
+        activeMenu?.Dispose();
         var menu = new ContextMenuStrip();
+        activeMenu = menu;
         foreach (var (label, rawIds) in quickToggleGroups)
         {
             int[] groupIds = rawIds.Where(validItemIds.Contains).Distinct().ToArray();
@@ -310,7 +316,9 @@ public sealed class FieldItemsExclusionForm : Form
 
     private void B_Presets_Click(object sender, EventArgs e)
     {
+        activeMenu?.Dispose();
         var menu = new ContextMenuStrip();
+        activeMenu = menu;
 
         var saveItem = new ToolStripMenuItem("Save Preset...");
         saveItem.Click += (_, _) => SavePreset();
@@ -325,7 +333,8 @@ public sealed class FieldItemsExclusionForm : Form
 
     private void SavePreset()
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var sfd = new SaveFileDialog
         {
             Title = "Save Excluded Items Preset",
@@ -343,7 +352,8 @@ public sealed class FieldItemsExclusionForm : Form
 
     private void LoadPreset()
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var ofd = new OpenFileDialog
         {
             Title = "Load Excluded Items Preset",
@@ -385,9 +395,12 @@ public sealed class FieldItemsExclusionForm : Form
         foreach (string rawLine in File.ReadAllLines(path, Encoding.UTF8))
         {
             string line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
+            int slashCut = line.IndexOf("//", StringComparison.Ordinal);
+            if (slashCut >= 0)
+                line = line[..slashCut].Trim();
             int cut = line.IndexOf('#');
             if (cut >= 0)
                 line = line[..cut].Trim();

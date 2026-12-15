@@ -280,6 +280,7 @@ public partial class XYWE : Form
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
 
         var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
         tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
     }

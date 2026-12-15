@@ -40,6 +40,7 @@ public sealed class SpoilerAuditDialog : Form
 
     private void InitializeLayout()
     {
+        Name = nameof(SpoilerAuditDialog);
         Text = "Spoiler Log & Developer/AI Audit Export";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

@@ -214,11 +214,6 @@ public class GameConfig
         return Path.Combine(RomFS, subloc);
     }
 
-    private GARC.MemGARC GetMemGARC(string file)
-    {
-        return new(File.ReadAllBytes(GetGARCPath(file)));
-    }
-
     private GARC.LazyGARC GetlzGARC(string file)
     {
         return new(File.ReadAllBytes(GetGARCPath(file)));
@@ -263,21 +258,27 @@ public class GameConfig
 
         void ApplyDescriptions(string[] itemDescriptions, string[] moveDescriptions)
         {
+            void SetDesc(int itemId, ushort moveId)
+            {
+                if (itemId >= 0 && itemId < itemDescriptions.Length && moveId < moveDescriptions.Length)
+                    itemDescriptions[itemId] = moveDescriptions[moveId];
+            }
+
             for (int i = 0; i < 92 && i < tmlist.Length; i++) // TM01 - TM92
-                itemDescriptions[328 + i] = moveDescriptions[tmlist[i]];
+                SetDesc(328 + i, tmlist[i]);
             for (int i = 92; i < 95 && i < tmlist.Length; i++) // TM93 - TM95
-                itemDescriptions[618 + i - 92] = moveDescriptions[tmlist[i]];
+                SetDesc(618 + i - 92, tmlist[i]);
             for (int i = 95; i < 100 && i < tmlist.Length; i++) // TM96 - TM100
-                itemDescriptions[690 + i - 95] = moveDescriptions[tmlist[i]];
+                SetDesc(690 + i - 95, tmlist[i]);
 
             if (hmlist != null)
             {
                 for (int i = 0; i < 5 && i < hmlist.Length; i++) // HM01 - HM05
-                    itemDescriptions[420 + i] = moveDescriptions[hmlist[i]];
+                    SetDesc(420 + i, hmlist[i]);
                 if (ORAS && hmlist.Length >= 7)
                 {
-                    itemDescriptions[425] = moveDescriptions[hmlist[5]]; // HM06
-                    itemDescriptions[737] = moveDescriptions[hmlist[6]]; // HM07
+                    SetDesc(425, hmlist[5]); // HM06
+                    SetDesc(737, hmlist[6]); // HM07
                 }
             }
         }
@@ -337,6 +338,7 @@ public class GameConfig
     public bool ORAS => Version is GameVersion.ORAS or GameVersion.ORASDEMO;
     public bool SM => Version is GameVersion.SM or GameVersion.SMDEMO;
     public bool USUM => Version == GameVersion.USUM;
+    public string GameKey => XY ? "XY" : ORAS ? "ORAS" : USUM ? "USUM" : SM ? "SM" : Version.ToString();
 
     public GameVersion ExactVersion
     {

@@ -302,7 +302,8 @@ public static class LayeredFsExporter
                     Add(gf.Reference, Path.Combine(romFSPath, gf.Reference), isExeFs: false);
                     if (gf.LanguageVariant)
                     {
-                        for (int l = 0; l < 10; l++)
+                        int langCount = config.LanguageCount > 0 ? config.LanguageCount : 10;
+                        for (int l = 0; l < langCount; l++)
                         {
                             var langRef = gf.GetRelativeGARC(l);
                             Add(langRef.Reference, Path.Combine(romFSPath, langRef.Reference), isExeFs: false);

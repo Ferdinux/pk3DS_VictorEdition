@@ -188,8 +188,9 @@ public partial class StaticEncounterEditor7 : Form
         UpdatePerTotemButtonText();
 
         var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CHK_LinkStatics, "Synchronizes dual-entry Legendaries and Ultra Beasts (e.g. Tapu Koko or repeat UBs) to the same randomized species.");
-        tip.SetToolTip(CHK_TwoEvos, "Restricts starter picks to base-stage Pokemon with a 3-stage evolutionary line.");
+        tip.SetToolTip(CHK_TwoEvos, "Restricts starter picks to base-stage Pokémon with a 3-stage evolutionary line.");
         tip.SetToolTip(CB_StarterTypeMode, "F/W/G keeps Grass/Fire/Water slots; Any Triangle picks 3 types in a super-effective cycle; Unique avoids shared types.");
         tip.SetToolTip(CHK_StarterBST, "Restricts starter Base Stat Total to the configured Min-Max range.");
         tip.SetToolTip(CB_StarterHeldItem, "Sets held items on randomized starters (Unchanged, Random non-bad item, or Sensible competitive item).");
@@ -253,7 +254,8 @@ public partial class StaticEncounterEditor7 : Form
         files[1] = Encounters.SelectMany(file => file.Data).ToArray();
         files[4] = Trades.SelectMany(file => file.Data).ToArray();
 
-        if (Gifts.Take(3).Select(gift => gift.Species).SequenceEqual(oldStarters))
+        if (Gifts.Take(3).Select(gift => gift.Species).SequenceEqual(oldStarters)
+            && Gifts.Take(3).Select(gift => gift.Form).SequenceEqual(oldStarterForms))
             return;
 
         var dr = WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Starters have been changed. Update text references for all languages?");
@@ -743,7 +745,6 @@ public partial class StaticEncounterEditor7 : Form
         SetTrade();
 
         var specrand = GetRandomizer();
-        var formrand = new FormRandomizer(Main.Config) { AllowMega = false, AllowAlolanForm = true };
         var move = new LearnsetRandomizer(Main.Config, Main.Config.Learnsets);
         var items = Randomizer.GetRandomItemList();
         int[] banned = [.. Legal.Z_Moves, .. new[] { 165, 464, 621 }];
@@ -770,9 +771,6 @@ public partial class StaticEncounterEditor7 : Form
             // every other entry
             else
                 t.Species = specrand.GetRandomSpecies(t.Species);
-
-            if (CHK_AllowMega.Checked)
-                formrand.AllowMega = true;
 
             if (CHK_Item.Checked)
                 t.HeldItem = items[Util.Random32() % items.Length];
@@ -813,8 +811,6 @@ public partial class StaticEncounterEditor7 : Form
                 continue; // Managed independently in the Totem Battles panel
 
             EncounterStatic7 t = Encounters[i];
-            if (CHK_AllowMega.Checked)
-                formrand.AllowMega = true;
 
             if (linkedMap.TryGetValue(i, out int primaryIdx) && primaryIdx < i)
             {

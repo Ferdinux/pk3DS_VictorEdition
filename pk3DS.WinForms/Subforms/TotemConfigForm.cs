@@ -213,6 +213,7 @@ public sealed class TotemConfigForm : Form
     private readonly Button B_OK;
     private readonly Button B_Cancel;
     private readonly ToolTip tip = new();
+    private readonly Font rowBoldFont;
 
     private bool updatingEditor;
     private int currentTotemIdx = -1;
@@ -263,8 +264,15 @@ public sealed class TotemConfigForm : Form
             }
         }
 
+        Name = nameof(TotemConfigForm);
         string versionLabel = StaticTotemEnhancementEngine.GetExactVersionDisplayName(exactVersion);
         Text = $"Configure Per-Totem Rules ({versionLabel})";
+        rowBoldFont = new Font(Font, FontStyle.Bold);
+        Disposed += (_, _) =>
+        {
+            tip.Dispose();
+            rowBoldFont.Dispose();
+        };
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1160, 660);
         MinimumSize = new Size(1020, 610);
@@ -288,7 +296,7 @@ public sealed class TotemConfigForm : Form
         {
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
-            Font = new Font(Font, FontStyle.Bold),
+            Font = rowBoldFont,
         };
 
         CHK_IncludeInactive = new CheckBox
@@ -375,7 +383,7 @@ public sealed class TotemConfigForm : Form
         {
             Location = new Point(10, y),
             Size = new Size(348, 60),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = rowBoldFont,
             Text = "Select a Totem battle",
         };
         y += 62;
@@ -764,7 +772,7 @@ public sealed class TotemConfigForm : Form
 
         row.DefaultCellStyle.BackColor = backColor;
         row.DefaultCellStyle.ForeColor = foreColor;
-        row.DefaultCellStyle.Font = new Font(DGV_Totems.Font, custom ? FontStyle.Bold : FontStyle.Regular);
+        row.DefaultCellStyle.Font = custom ? rowBoldFont : DGV_Totems.Font;
     }
 
     private string FormatAlliesDescription(int tIdx)

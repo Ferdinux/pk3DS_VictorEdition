@@ -244,6 +244,9 @@ public class EvolutionRandomizer : IRandomizer
         if (opts.RemoveImpossibleEvolutions)
             ApplyImpossibleEvolutions(targetEvos, opts, report, touched);
 
+        if (opts.FixMoveBasedEvolutions)
+            ApplyMoveBasedEvolutions(targetEvos, opts, report, touched);
+
         if (opts.UnifyRockruffUSUM && Config.USUM)
             ApplyUnifyRockruffUSUM(targetEvos, report, touched);
 
@@ -283,8 +286,6 @@ public class EvolutionRandomizer : IRandomizer
         Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
     {
         int tradeLevel = Math.Clamp(opts.TradeEvolutionLevel, 1, 100);
-        int moveFallbackLevel = Math.Clamp(opts.MoveEvoFallbackLevel, 1, 100);
-        bool fixMoveBased = opts.FixMoveBasedEvolutions;
 
         for (int i = 0; i < targetEvos.Length; i++)
         {
@@ -333,13 +334,6 @@ public class EvolutionRandomizer : IRandomizer
                         RecordTouch(touched, i, k, EvolutionTweakCategory.ImpossibleEvos);
                         break;
 
-                    case 21 when fixMoveBased: // Level Up with Move
-                        int learnLevel = FindMoveLearnLevel(i, v.Argument, moveFallbackLevel);
-                        SetLevelEvolution(v, learnLevel);
-                        report.MoveBasedConverted++;
-                        RecordTouch(touched, i, k, EvolutionTweakCategory.MoveBasedEvos);
-                        break;
-
                     case 36 when Config.Generation == 7: // Cosmoem version-specific
                         v.Method = v.Species == 791 ? 32 : 33; // Solgaleo Day (32), Lunala Night (33)
                         v.Argument = 0;
@@ -379,6 +373,33 @@ public class EvolutionRandomizer : IRandomizer
                     if (addedSlot >= 0)
                         RecordTouch(touched, i, addedSlot, EvolutionTweakCategory.ImpossibleEvos);
                 }
+            }
+        }
+    }
+
+    private void ApplyMoveBasedEvolutions(
+        EvolutionSet[] targetEvos,
+        EvolutionTweakOptions opts,
+        EvolutionTweakReport report,
+        Dictionary<(int SpeciesIdx, int SlotIdx), EvolutionTweakCategory> touched)
+    {
+        int moveFallbackLevel = Math.Clamp(opts.MoveEvoFallbackLevel, 1, 100);
+        for (int i = 0; i < targetEvos.Length; i++)
+        {
+            var evos = targetEvos[i]?.PossibleEvolutions;
+            if (evos == null)
+                continue;
+
+            for (int k = 0; k < evos.Length; k++)
+            {
+                var v = evos[k];
+                if (v.Method != 21) // Level Up with Move
+                    continue;
+
+                int learnLevel = FindMoveLearnLevel(i, v.Argument, moveFallbackLevel);
+                SetLevelEvolution(v, learnLevel);
+                report.MoveBasedConverted++;
+                RecordTouch(touched, i, k, EvolutionTweakCategory.MoveBasedEvos);
             }
         }
     }
@@ -642,6 +663,7 @@ public class EvolutionRandomizer : IRandomizer
         }
 
         var levelMethods = Config.Generation == 6 ? LevelThresholdMethodsGen6 : LevelThresholdMethodsGen7;
+        int[] formByIdx = BuildFormByIndexMap(targetEvos.Length);
 
         for (int i = 0; i < targetEvos.Length; i++)
         {
@@ -649,6 +671,7 @@ public class EvolutionRandomizer : IRandomizer
             if (evos == null)
                 continue;
 
+            int parentForm = formByIdx[i];
             for (int k = 0; k < evos.Length; k++)
             {
                 var v = evos[k];
@@ -659,7 +682,8 @@ public class EvolutionRandomizer : IRandomizer
                 if (curLvl <= 0)
                     continue;
 
-                int targetCap = TargetStillEvolves(v.Species, v.Form, hasFurtherEvos) ? maxIntermediateLevel : maxLevel;
+                int effectiveForm = v.Form >= 0 ? v.Form : parentForm;
+                int targetCap = TargetStillEvolves(v.Species, effectiveForm, hasFurtherEvos) ? maxIntermediateLevel : maxLevel;
                 if (curLvl > targetCap)
                 {
                     SetLevelValueOnly(v, targetCap);
@@ -670,18 +694,37 @@ public class EvolutionRandomizer : IRandomizer
         }
     }
 
+    private int[] BuildFormByIndexMap(int length)
+    {
+        var formByIdx = new int[length];
+        var personal = Config.Personal;
+        if (personal == null)
+            return formByIdx;
+
+        int maxSpecies = Math.Min(Config.MaxSpeciesID, Math.Min(personal.Table.Length - 1, length - 1));
+        for (int sp = 1; sp <= maxSpecies; sp++)
+        {
+            formByIdx[sp] = 0;
+            int formeCount = personal[sp].FormeCount;
+            for (int f = 1; f < formeCount; f++)
+            {
+                int idx = personal.GetFormIndex(sp, f);
+                if (idx > 0 && idx < length)
+                    formByIdx[idx] = f;
+            }
+        }
+        return formByIdx;
+    }
+
     private bool TargetStillEvolves(int species, int form, HashSet<int> hasFurtherEvos)
     {
-        if (hasFurtherEvos.Contains(species))
-            return true;
-
         if (Config.Personal != null && form > 0)
         {
             int idx = Config.Personal.GetFormIndex(species, form);
-            if (idx > 0 && hasFurtherEvos.Contains(idx))
-                return true;
+            if (idx > 0)
+                return hasFurtherEvos.Contains(idx);
         }
-        return false;
+        return hasFurtherEvos.Contains(species);
     }
 
     private int FindMoveLearnLevel(int speciesIndex, int moveId, int fallbackLevel)
@@ -752,9 +795,11 @@ public class EvolutionRandomizer : IRandomizer
             case 39:
             case 40:
             case 41:
+            {
                 int lvl = Config.Generation == 6 ? argument : level;
-                paramText = $" [Lv. {lvl}]";
+                paramText = lvl > 0 ? $" [Lv. {lvl}]" : string.Empty;
                 break;
+            }
 
             case 6:
             case 8:

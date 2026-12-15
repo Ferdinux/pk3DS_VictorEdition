@@ -102,12 +102,14 @@ public sealed class ProtectedTrainersForm : Form
         CB_Filter.SelectedIndex = 0;
         CB_Filter.SelectedIndexChanged += (_, _) => PopulateList();
 
+        var countFont = new Font(Font, FontStyle.Bold);
         L_Count = new Label
         {
             AutoSize = true,
             Location = new Point(12, 42),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = countFont,
         };
+        Disposed += (_, _) => countFont.Dispose();
 
         CLB_Trainers = new CheckedListBox
         {
@@ -348,7 +350,10 @@ public sealed class ProtectedTrainersForm : Form
         else
             ProtectedIds.Remove(item.Id);
 
-        BeginInvoke(UpdateCountLabel);
+        if (IsHandleCreated)
+            BeginInvoke(UpdateCountLabel);
+        else
+            UpdateCountLabel();
     }
 
     private void UpdateCountLabel()

@@ -27,7 +27,7 @@ public static class ShopPickupEnhancementEngine
         65, 66, 67, 68, 69, 70, 71,
         86, 87, 88, 89, 90, 91, 92, 106,
         206, 207, 208, 209, 210, 211, 212,
-        231, 571, 580, 581, 582, 583, 584, 585, 586, 587, 588, 589, 590, 591,
+        231, 571, 580, 581, 582, 583, 584, 585, 586, 587, 588, 589, 590,
     ];
 
     // Standard Poké Mart items (Poké/Great/Ultra Balls, Potions, Status Heals, Revive, Repels, Escape Rope, Honey, Adrenaline Orb)
@@ -128,11 +128,18 @@ public static class ShopPickupEnhancementEngine
             guaranteed.AddRange(XItemIds.Where(id => id > 0 && id <= maxId));
 
         var gArr = guaranteed.Distinct().ToArray();
-        Util.Shuffle(gArr);
+        rng.Shuffle(gArr);
 
         var items = new List<int>(slotCount);
         for (int i = 0; i < gArr.Length && items.Count < slotCount; i++)
             items.Add(gArr[i]);
+
+        if (pool == null || pool.Count == 0)
+        {
+            int[] earlyArr = [.. items];
+            rng.Shuffle(earlyArr);
+            return earlyArr;
+        }
 
         var gSet = new HashSet<int>(items);
         var remainingPool = pool.Where(id => !gSet.Contains(id)).ToList();
@@ -145,7 +152,7 @@ public static class ShopPickupEnhancementEngine
             if (bag.Count == 0)
             {
                 int[] shuffled = [.. remainingPool];
-                Util.Shuffle(shuffled);
+                rng.Shuffle(shuffled);
                 foreach (int id in shuffled)
                     bag.Enqueue(id);
             }
@@ -153,7 +160,7 @@ public static class ShopPickupEnhancementEngine
         }
 
         int[] finalArr = [.. items];
-        Util.Shuffle(finalArr);
+        rng.Shuffle(finalArr);
         return finalArr;
     }
 
@@ -243,11 +250,14 @@ public static class ItemExclusionStore
         foreach (string line in File.ReadAllLines(path))
         {
             string trimmed = line.Trim();
-            if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+            if (trimmed.Length == 0 || trimmed.StartsWith('#') || trimmed.StartsWith("//", StringComparison.Ordinal))
                 continue;
-            int comment = trimmed.IndexOf("//", StringComparison.Ordinal);
-            if (comment >= 0)
-                trimmed = trimmed[..comment].Trim();
+            int slashComment = trimmed.IndexOf("//", StringComparison.Ordinal);
+            if (slashComment >= 0)
+                trimmed = trimmed[..slashComment].Trim();
+            int hashComment = trimmed.IndexOf('#');
+            if (hashComment >= 0)
+                trimmed = trimmed[..hashComment].Trim();
             if (int.TryParse(trimmed, out int id) && valid.Contains(id))
                 excluded.Add(id);
         }

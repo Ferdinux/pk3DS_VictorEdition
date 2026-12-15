@@ -191,16 +191,7 @@ public static class TrainerTierClassifier
     private static readonly HashSet<int> SmNoBuff = [6, 7, 8, 81, 82, 83, 84, 185];
     private static readonly HashSet<int> UsumNoBuff = [491, 492, 493, 81, 82, 83, 84, 185];
 
-    public static string GetGameKey(GameConfig config)
-    {
-        if (config == null)
-            return "Unknown";
-        if (config.XY) return "XY";
-        if (config.ORAS) return "ORAS";
-        if (config.USUM) return "USUM";
-        if (config.SM) return "SM";
-        return config.Version.ToString();
-    }
+    public static string GetGameKey(GameConfig config) => config?.GameKey ?? "Unknown";
 
     public static TrainerTier GetTier(GameConfig config, int trainerId)
     {
@@ -828,7 +819,31 @@ public static class SensibleHeldItemPicker
 
     public static bool IsGenericZCrystal(int itemId) => itemId is >= 776 and <= 793;
 
-    public static bool IsAnyZCrystal(int itemId) => IsGenericZCrystal(itemId) || SpeciesSpecificHeldZCrystals.Contains(itemId);
+    public static bool IsSpeciesSpecificZCrystal(int itemId) => SpeciesSpecificHeldZCrystals.Contains(itemId);
+
+    public static bool IsAnyZCrystal(int itemId) => IsGenericZCrystal(itemId) || IsSpeciesSpecificZCrystal(itemId);
+
+    public static bool DoesSpeciesMatchSpecificZCrystal(int species, int form, int itemId) => itemId switch
+    {
+        794 => species == 25 && form == 0,                                  // Pikanium Z -> Pikachu
+        798 => species == 724,                                              // Decidium Z -> Decidueye
+        799 => species == 727,                                              // Incinium Z -> Incineroar
+        800 => species == 730,                                              // Primarium Z -> Primarina
+        801 => species is 785 or 786 or 787 or 788,                         // Tapunium Z -> Tapus
+        802 => species == 802,                                              // Marshadium Z -> Marshadow
+        803 => species == 26 && form == 1,                                  // Aloraichium Z -> Alolan Raichu
+        804 => species == 143,                                              // Snorlium Z -> Snorlax
+        805 => species == 133,                                              // Eevium Z -> Eevee
+        806 => species == 151,                                              // Mewnium Z -> Mew
+        835 => species == 25 && form is >= 1 and <= 7,                      // Pikashunium Z -> Cap Pikachu
+        924 => species == 778,                                              // Mimikium Z -> Mimikyu
+        925 => species == 745,                                              // Lycanium Z -> Lycanroc
+        926 => species == 784,                                              // Kommonium Z -> Kommo-o
+        927 => species == 791 || (species == 800 && form == 1),             // Solganium Z -> Solgaleo / Dusk Mane Necrozma
+        928 => species == 792 || (species == 800 && form == 2),             // Lunalium Z -> Lunala / Dawn Wings Necrozma
+        929 => species == 800 && form is 1 or 2,                            // Ultranecrozium Z -> Dusk Mane / Dawn Wings Necrozma
+        _ => false,
+    };
 
     public static ushort PickUsableZCrystal(GameConfig config, IReadOnlyList<int> moves, Random rng)
     {
@@ -1170,12 +1185,15 @@ public static class TrainerProtectionStore
         foreach (string rawLine in File.ReadAllLines(path))
         {
             string line = rawLine.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith('#'))
+            if (string.IsNullOrEmpty(line) || line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
             int commentIdx = line.IndexOf("//", StringComparison.Ordinal);
             if (commentIdx >= 0)
                 line = line[..commentIdx].Trim();
+            int hashIdx = line.IndexOf('#');
+            if (hashIdx >= 0)
+                line = line[..hashIdx].Trim();
 
             if (int.TryParse(line, out int id) && id > 0 && id <= maxTrainerId)
                 result.Add(id);

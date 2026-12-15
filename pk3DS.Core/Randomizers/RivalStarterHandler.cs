@@ -90,6 +90,10 @@ public sealed class RivalStarterHandler
 
     public static bool IsMegaStone(int itemId) => AllMegaStones.Contains(itemId);
 
+    public static bool DoesSpeciesMatchMegaStone(int species, int itemId) =>
+        (MegaDictionaryXY.TryGetValue(species, out int[] xyStones) && xyStones.Contains(itemId))
+        || (MegaDictionaryAO.TryGetValue(species, out int[] aoStones) && aoStones.Contains(itemId));
+
     public IReadOnlyList<StarterStage> GetStarterChain(int starterIndex)
         => starterChains[starterIndex];
 
@@ -120,29 +124,34 @@ public sealed class RivalStarterHandler
         bool rNoMove,
         bool rMetronome,
         bool rForceHighPower,
-        int rForceHighPowerLevel)
+        int rForceHighPowerLevel,
+        bool canItems = true)
     {
         if (!rivalAssignments.TryGetValue(trainerId, out var assignment) || trainer.Team == null || trainer.Team.Length == 0)
             return false;
 
+        // Extra Pokémon added via team-size rules are inserted before the last slot to keep the ace/starter last.
         int slotIndex = assignment.SlotZero
             ? 0
-            : Math.Clamp(originalTeamCount - 1, 0, trainer.Team.Length - 1);
+            : trainer.Team.Length - 1;
 
         var pk = trainer.Team[slotIndex];
         var (species, form) = ResolveStarterForLevel(assignment.StarterIndex, pk.Level);
         pk.Species = (ushort)species;
         pk.Form = (ushort)form;
 
-        if (originallyHadMega && megaDictionary.TryGetValue(species, out int[] stones) && stones.Length > 0)
+        if (canItems)
         {
-            trainer.Item = true;
-            pk.Item = (ushort)stones[Util.Rand.Next(stones.Length)];
-            pk.Form = 0; // Mega form triggers in battle from holding the Mega Stone
-        }
-        else if (IsMegaStone(pk.Item))
-        {
-            pk.Item = 0;
+            if (originallyHadMega && megaDictionary.TryGetValue(species, out int[] stones) && stones.Length > 0)
+            {
+                trainer.Item = true;
+                pk.Item = (ushort)stones[Util.Rand.Next(stones.Length)];
+                pk.Form = 0; // Mega form triggers in battle from holding the Mega Stone
+            }
+            else if (IsMegaStone(pk.Item) && !DoesSpeciesMatchMegaStone(species, pk.Item))
+            {
+                pk.Item = 0;
+            }
         }
 
         if (rMove)
@@ -192,28 +201,34 @@ public sealed class RivalStarterHandler
         LearnsetRandomizer learnRand,
         int moveModeIndex,
         bool forceHighPower,
-        int forceHighPowerLevel)
+        int forceHighPowerLevel,
+        bool canItems = true)
     {
         if (!rivalAssignments.TryGetValue(trainerId, out var assignment) || trainer.Pokemon == null || trainer.Pokemon.Count == 0)
             return false;
 
+        // Extra Pokémon added via team-size rules are inserted before the last slot to keep the ace/starter last.
         int slotIndex = assignment.SlotZero
             ? 0
-            : Math.Clamp(originalTeamCount - 1, 0, trainer.Pokemon.Count - 1);
+            : trainer.Pokemon.Count - 1;
 
         var pk = trainer.Pokemon[slotIndex];
         var (species, form) = ResolveStarterForLevel(assignment.StarterIndex, pk.Level);
         pk.Species = species;
         pk.Form = form;
 
-        if (originallyHadMega && megaDictionary.TryGetValue(species, out int[] stones) && stones.Length > 0)
+        if (canItems)
         {
-            pk.Item = stones[Util.Rand.Next(stones.Length)];
-            pk.Form = 0;
-        }
-        else if (IsMegaStone(pk.Item))
-        {
-            pk.Item = 0;
+            if (originallyHadMega && megaDictionary.TryGetValue(species, out int[] stones) && stones.Length > 0)
+            {
+                pk.Item = stones[Util.Rand.Next(stones.Length)];
+                pk.Form = 0;
+            }
+            else if ((IsMegaStone(pk.Item) && !DoesSpeciesMatchMegaStone(species, pk.Item))
+                || (SensibleHeldItemPicker.IsSpeciesSpecificZCrystal(pk.Item) && !SensibleHeldItemPicker.DoesSpeciesMatchSpecificZCrystal(species, form, pk.Item)))
+            {
+                pk.Item = 0;
+            }
         }
 
         pk.Moves = moveModeIndex switch
@@ -358,7 +373,7 @@ public sealed class RivalStarterHandler
                         reqLevel = evo.Level > 0
                             ? evo.Level
                             : step == 0 ? 30 : 36;
-                        nextForm = evo.Form >= 0 ? evo.Form : 0;
+                        nextForm = evo.Form >= 0 ? evo.Form : currentForm;
                     }
 
                     reqLevel = Math.Max(prevMinLevel, reqLevel);

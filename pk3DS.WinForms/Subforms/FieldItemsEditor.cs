@@ -53,12 +53,14 @@ public sealed class FieldItemsEditor : Form
             ? FieldItemsExclusionForm.ReadExcludedFile(LastExcludedPath, validNonTMIds)
             : handler.GetDefaultBadItems();
 
+        var summaryFont = new Font(Font, FontStyle.Bold);
         L_Summary = new Label
         {
             AutoSize = true,
             Location = new Point(12, 12),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = summaryFont,
         };
+        Disposed += (_, _) => summaryFont.Dispose();
 
         L_Warning = new Label
         {
@@ -191,9 +193,30 @@ public sealed class FieldItemsEditor : Form
         Controls.AddRange([L_Summary, L_Warning, gbMode, gbOptions, DGV_Preview, B_Randomize, B_Save, B_Cancel]);
 
         RandSettings.GetFormSettings(this, Controls);
+        RB_Shuffle.CheckedChanged += (_, _) => UpdateOptionEnabledStates();
+        RB_Random.CheckedChanged += (_, _) => UpdateOptionEnabledStates();
+        RB_RandomEven.CheckedChanged += (_, _) => UpdateOptionEnabledStates();
+        CHK_BanBadItems.CheckedChanged += (_, _) => UpdateOptionEnabledStates();
+
+        var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
+        tip.SetToolTip(CHK_LeaveTMsUnchanged, "Keeps all field TM pickups in their original locations without shuffling or randomizing them.");
+        tip.SetToolTip(CHK_BanBadItems, "Excludes the selected items from the random pool (applies to Random and Random - Even Distribution modes).");
+        tip.SetToolTip(B_ConfigureExcluded, "Opens the interactive list to inspect or customize excluded items and load/save presets.");
+        tip.SetToolTip(CHK_UniqueMegaStones, "Ensures each Mega Stone can only be placed once across field items (Gen 6 only).");
+
+        UpdateOptionEnabledStates();
         UpdateExclusionLabel();
         UpdateSummary();
         PopulateGrid();
+    }
+
+    private void UpdateOptionEnabledStates()
+    {
+        bool isRandom = !RB_Shuffle.Checked;
+        CHK_BanBadItems.Enabled = isRandom;
+        B_ConfigureExcluded.Enabled = isRandom && CHK_BanBadItems.Checked;
+        CHK_UniqueMegaStones.Enabled = isRandom && Main.Config.Generation == 6;
     }
 
     private void UpdateExclusionLabel()

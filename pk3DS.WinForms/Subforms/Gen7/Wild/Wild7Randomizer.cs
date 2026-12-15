@@ -71,7 +71,7 @@ public class Wild7Randomizer
                 EncounterTable nightTable = t + 1 < Map.Tables.Count ? Map.Tables[t + 1] : null;
 
                 int trackedPikipekSlot = -1;
-                if (Map.FileNumber == 9 && t == 0)
+                if (slotStart == 0 && Map.FileNumber == 9 && t == 0)
                 {
                     var slots = dayTable.Encounter7s[0];
                     trackedPikipekSlot = Array.FindIndex(slots, e => e.Species == WildEncounterEnhancementEngine.PikipekSpeciesId);

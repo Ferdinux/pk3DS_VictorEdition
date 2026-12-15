@@ -71,9 +71,12 @@ public static class AbilityBanStore
         foreach (string raw in File.ReadAllLines(path))
         {
             string line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
+            int slash = line.IndexOf("//", StringComparison.Ordinal);
+            if (slash >= 0)
+                line = line[..slash].Trim();
             int hash = line.IndexOf('#');
             if (hash >= 0)
                 line = line[..hash].Trim();

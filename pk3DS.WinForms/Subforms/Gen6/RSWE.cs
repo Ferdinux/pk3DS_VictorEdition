@@ -275,6 +275,7 @@ public partial class RSWE : Form
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
 
         var tip = new ToolTip();
+        Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
         tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
         tip.SetToolTip(CHK_SyncFirstEnc, "Syncs the scripted first wild battle on Route 101 (the fixed Lv. 3 Wurmple stored separately in DllField.cro) with whatever species replaced Wurmple on Route 101, avoiding an unrandomized or inconsistent opening encounter.");
@@ -652,7 +653,7 @@ public partial class RSWE : Form
 
             string areaKey = CB_LocationID.Text ?? $"Area{i}";
             string routeKey = areaKey;
-            bool isRoute101 = route101Species == 0 && areaKey.Contains("101", StringComparison.OrdinalIgnoreCase);
+            bool isRoute101 = route101Species == 0 && WildEncounterEnhancementEngine.NormalizeRouteKey(areaKey).Contains("101", StringComparison.OrdinalIgnoreCase);
             int trackedWurmpleSlot = -1;
             if (isRoute101)
             {
@@ -832,13 +833,19 @@ public partial class RSWE : Form
             slotdata[i] = list.Skip(slotset[i]).Take(slotlen[i]).ToArray();
 
         int used = CountUnique(list);
-        // Iterate
-        while (used > 18)
+        int outerTries = 0;
+        // Iterate with a bounded retry limit so areas with >18 distinct species can never hang.
+        while (used > 18 && outerTries++ < 25)
         {
             for (int n = 0; n <= 20; n++)
             {
                 if (n == 20)
-                { list = (int[])input.Clone(); continue; } // Reset and try again (shuffle failed)
+                {
+                    list = (int[])input.Clone();
+                    for (int i = 0; i < slotset.Length; i++)
+                        slotdata[i] = list.Skip(slotset[i]).Take(slotlen[i]).ToArray();
+                    continue;
+                } // Reset and try again (shuffle failed)
                 for (int i = 0; i < slotdata.Length; i++)
                 {
                     for (int j = 0; j < slotdata[i].Length; j++)

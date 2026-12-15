@@ -760,7 +760,7 @@ public partial class RSTE : Form
                 evoValidator, speciesSelector, finalEvoSet,
                 e4ReservedSpecies, starterFamiliesBannedFromE4);
 
-            if (rivalHandler != null && (canSpecies || canMoves))
+            if (rivalHandler != null && canSpecies)
             {
                 rivalHandler.ApplyToGen6Trainer(
                     i,
@@ -773,7 +773,42 @@ public partial class RSTE : Form
                     canMoves && rNoMove,
                     canMoves && rMetronome,
                     canMoves && rForceHighPower,
-                    (int)rForceHighPowerLevel);
+                    (int)rForceHighPowerLevel,
+                    canItems);
+            }
+
+            // Apply Held Items after movesets AND rival starter are finalized so Sensible items match actual species/moves.
+            if (canItems && rHeldItemOptions.Mode != TrainerHeldItemMode.Unchanged && rHeldItemOptions.AppliesToTier(tier) && !noBuff)
+            {
+                t.Item = true;
+                int highestIdx = -1;
+                if (rHeldItemOptions.HighestLevelOnly && t.Team.Length > 0)
+                {
+                    int maxLvl = -1;
+                    for (int idx = 0; idx < t.Team.Length; idx++)
+                    {
+                        if (t.Team[idx].Level >= maxLvl)
+                        {
+                            maxLvl = t.Team[idx].Level;
+                            highestIdx = idx;
+                        }
+                    }
+                }
+
+                for (int p = 0; p < t.Team.Length; p++)
+                {
+                    var pk = t.Team[p];
+                    if (RivalStarterHandler.DoesSpeciesMatchMegaStone(pk.Species, pk.Item))
+                        continue;
+                    if (rHeldItemOptions.HighestLevelOnly && p != highestIdx)
+                        continue;
+
+                    int[] pkMoves = (t.Moves && pk.Moves.Any(m => m != 0))
+                        ? pk.Moves.Select(m => (int)m).ToArray()
+                        : learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
+                    pk.Item = SensibleHeldItemPicker.PickHeldItem(
+                        Main.Config, evoValidator, pk.Species, pk.Form, pk.Level, pk.Ability, pkMoves, rHeldItemOptions, Util.Rand);
+                }
             }
 
             trdata[i] = t.Write();
@@ -806,8 +841,7 @@ public partial class RSTE : Form
         }
 
         int avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
-        var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
-        int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
+        int avgSpec = FindClosestBaseSpeciesByBST(avgBST);
         int upperBound = duplicateHighest ? highest : Math.Max(lowest, highest - 1);
 
         var teamList = t.Team.ToList();
@@ -876,7 +910,6 @@ public partial class RSTE : Form
 
         var alreadyPlaced = new HashSet<int>();
         var usedTypes = new HashSet<int>();
-        var megaSlotIndices = new HashSet<int>();
 
         foreach (int p in slotOrder)
         {
@@ -914,7 +947,6 @@ public partial class RSTE : Form
                            ((typerand && Main.Config.Personal[species].Types.All(z => z != type)) ||
                             (rTeamRules.AvoidDuplicates && alreadyPlaced.Contains(species)) ||
                             (e4ReservedSpecies.Contains(species))));
-                    megaSlotIndices.Add(p);
                 }
                 else
                 {
@@ -937,6 +969,8 @@ public partial class RSTE : Form
                 pk.Gender = 0;
                 bool mega = rRandomMegas && !allowMegaHere;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, mega, true, Main.SpeciesStat);
+                if (canItems && !allowMegaHere && RivalStarterHandler.IsMegaStone(pk.Item) && !RivalStarterHandler.DoesSpeciesMatchMegaStone(pk.Species, pk.Item))
+                    pk.Item = 0;
             }
 
             if (canSpecies && !allowMegaHere && rTeamRules.EvolutionMode != TrainerEvolutionMode.Unchanged)
@@ -1014,38 +1048,23 @@ public partial class RSTE : Form
                 }
             }
         }
+    }
 
-        // Apply Held Items after movesets are finalized so Sensible items match actual moves.
-        if (canItems && rHeldItemOptions.Mode != TrainerHeldItemMode.Unchanged && rHeldItemOptions.AppliesToTier(tier) && !noBuff)
+    private static int FindClosestBaseSpeciesByBST(int targetBST)
+    {
+        int maxSpecies = Math.Min(Main.Config.MaxSpeciesID, Main.SpeciesStat.Length - 1);
+        int bestSpecies = 1;
+        int bestDiff = int.MaxValue;
+        for (int s = 1; s <= maxSpecies; s++)
         {
-            t.Item = true;
-            int highestIdx = -1;
-            if (rHeldItemOptions.HighestLevelOnly && t.Team.Length > 0)
+            int diff = Math.Abs(targetBST - Main.SpeciesStat[s].BST);
+            if (diff < bestDiff)
             {
-                int maxLvl = -1;
-                for (int idx = 0; idx < t.Team.Length; idx++)
-                {
-                    if (t.Team[idx].Level >= maxLvl)
-                    {
-                        maxLvl = t.Team[idx].Level;
-                        highestIdx = idx;
-                    }
-                }
-            }
-
-            for (int p = 0; p < t.Team.Length; p++)
-            {
-                if (megaSlotIndices.Contains(p))
-                    continue;
-                if (rHeldItemOptions.HighestLevelOnly && p != highestIdx)
-                    continue;
-
-                var pk = t.Team[p];
-                int[] pkMoves = pk.Moves.Select(m => (int)m).ToArray();
-                pk.Item = SensibleHeldItemPicker.PickHeldItem(
-                    Main.Config, evoValidator, pk.Species, pk.Form, pk.Level, pk.Ability, pkMoves, rHeldItemOptions, Util.Rand);
+                bestDiff = diff;
+                bestSpecies = s;
             }
         }
+        return bestSpecies;
     }
 
     private static void SetMinMaxPKM(TrainerData6 t, int teamCap)
@@ -1053,26 +1072,27 @@ public partial class RSTE : Form
         int lastPKM = Math.Max(t.NumPokemon - 1, 0); // 0,1-6 => 0-5 (never is 0)
         var avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
         int avgLevel = (int)t.Team.Average(pk => pk.Level);
-        var pinfo = Main.SpeciesStat.OrderBy(pk => Math.Abs(avgBST - pk.BST)).First();
-        int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
+        int avgSpec = FindClosestBaseSpeciesByBST(avgBST);
 
-        // set minimum pkm, don't modify hordes, respect multi-battle cap
+        // set minimum pkm, don't modify hordes, respect multi-battle cap, preserve ace/starter at last slot
         int effectiveMin = Math.Min((int)rMinPKM, teamCap);
         if (t.NumPokemon < effectiveMin && t.BattleType != 4)
         {
-            t.NumPokemon = (byte)effectiveMin;
-            for (int f = lastPKM + 1; f < t.NumPokemon; f++)
+            var teamList = t.Team.ToList();
+            byte[] template = t.Team[lastPKM].Write(t.Item, t.Moves);
+            while (teamList.Count < effectiveMin)
             {
-                Array.Resize(ref t.Team, effectiveMin);
-                t.Team[f] = // clone last pkm, keeping an average level for all new pkm
-                    new TrainerData6.Pokemon(t.Team[lastPKM].Write(t.Item, t.Moves), t.Item, t.Moves)
-                    {
-                        Species = (ushort)rSpeciesRand.GetRandomSpecies(avgSpec),
-                        Level = (ushort)avgLevel,
-                        Item = 0,
-                        Moves = [0, 0, 0, 0],
-                    };
+                int insertIdx = Math.Max(0, teamList.Count - 1);
+                teamList.Insert(insertIdx, new TrainerData6.Pokemon(template, t.Item, t.Moves)
+                {
+                    Species = (ushort)rSpeciesRand.GetRandomSpecies(avgSpec),
+                    Level = (ushort)avgLevel,
+                    Item = 0,
+                    Moves = [0, 0, 0, 0],
+                });
             }
+            t.Team = [.. teamList];
+            t.NumPokemon = (byte)t.Team.Length;
         }
 
         // set maximum pkm, don't modify hordes

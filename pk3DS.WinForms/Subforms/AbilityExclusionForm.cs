@@ -106,12 +106,14 @@ public sealed class AbilityExclusionForm : Form
         CB_Filter.SelectedIndex = 0;
         CB_Filter.SelectedIndexChanged += (_, _) => PopulateList();
 
+        var countFont = new Font(Font, FontStyle.Bold);
         L_Count = new Label
         {
             AutoSize = true,
             Location = new Point(12, 42),
-            Font = new Font(Font, FontStyle.Bold),
+            Font = countFont,
         };
+        Disposed += (_, _) => countFont.Dispose();
 
         CLB_Abilities = new CheckedListBox
         {
@@ -356,7 +358,8 @@ public sealed class AbilityExclusionForm : Form
 
     private void B_LoadPreset_Click(object sender, EventArgs e)
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var ofd = new OpenFileDialog
         {
             Title = "Load Banned Abilities Preset",
@@ -374,7 +377,8 @@ public sealed class AbilityExclusionForm : Form
 
     private void B_SavePreset_Click(object sender, EventArgs e)
     {
-        Directory.CreateDirectory(presetsDirectory);
+        if (!string.IsNullOrEmpty(presetsDirectory))
+            Directory.CreateDirectory(presetsDirectory);
         using var sfd = new SaveFileDialog
         {
             Title = "Save Banned Abilities Preset",

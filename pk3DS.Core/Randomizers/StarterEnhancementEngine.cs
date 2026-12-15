@@ -102,7 +102,7 @@ public sealed class StarterEnhancementEngine
         else if (options.TypeMode == StarterTypeMode.AnyTypeTriangle)
         {
             var triangles = FindTypeTriangles().ToArray();
-            Util.Shuffle(triangles);
+            rng.Shuffle(triangles);
             foreach (var (t0, t1, t2) in triangles)
             {
                 if (TryPickTypedTrio(pool, [t0, t1, t2], out int[] tri))
@@ -117,7 +117,7 @@ public sealed class StarterEnhancementEngine
 
         // General / fallback trio selection without duplicate species in the trio.
         int[] shuffled = [.. pool];
-        Util.Shuffle(shuffled);
+        rng.Shuffle(shuffled);
         if (shuffled.Length >= 3)
             return [shuffled[0], shuffled[1], shuffled[2]];
 
@@ -298,7 +298,7 @@ public sealed class StarterEnhancementEngine
     {
         picks = new int[3];
         int[] order = [.. pool];
-        Util.Shuffle(order);
+        rng.Shuffle(order);
 
         for (int attempt = 0; attempt < 25; attempt++)
         {

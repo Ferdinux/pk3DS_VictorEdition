@@ -39,11 +39,9 @@ public sealed class BinaryPatchManager
         string Key,
         bool InBattleCro,
         byte[] SearchAnchor,
-        int AnchorStartOffset,
         int RelativeTargetOffset,
         byte[] PatchedBytes,
-        byte[] FallbackOriginalBytes,
-        int AlternateAnchorRelativeOffset = int.MinValue);
+        byte[] FallbackOriginalBytes);
 
     private readonly GameConfig config;
     private readonly string romFSPath;
@@ -55,7 +53,7 @@ public sealed class BinaryPatchManager
     private byte[] codeData;
     private byte[] battleCroData;
 
-    public string GameKey => config.XY ? "XY" : config.ORAS ? "ORAS" : config.USUM ? "USUM" : "SM";
+    public string GameKey => config.GameKey;
 
     public BinaryPatchManager(GameConfig config, string romFSPath, string exeFSPath, string backupDirectory)
     {
@@ -315,50 +313,48 @@ public sealed class BinaryPatchManager
         switch (kind)
         {
             case BinaryPatchKind.FastestText when gen6:
-                list.Add(new("G6_Fast0", false, Hex("1080BDE80000A0E31080BDE8F0412DE9"), 0, 16,
+                list.Add(new("G6_Fast0", false, Hex("1080BDE80000A0E31080BDE8F0412DE9"), 16,
                     Hex("0340A0E3"), Hex("0140A0E1")));
-                list.Add(new("G6_Fast1", false, Hex("485080E59C4040E24C50C0E5EC009FE5"), 0, 16,
+                list.Add(new("G6_Fast1", false, Hex("485080E59C4040E24C50C0E5EC009FE5"), 16,
                     Hex("0350A0E3"), Hex("0050D0E5")));
                 break;
 
             case BinaryPatchKind.FastestText when gen7:
-                list.Add(new("G7_Fast0", false, Hex("1080BDE80E000500F0412DE9"), 0, 12,
+                list.Add(new("G7_Fast0", false, Hex("1080BDE80E000500F0412DE9"), 12,
                     Hex("0340A0E3"), Hex("0140A0E1")));
-                list.Add(new("G7_Fast1", false, Hex("34019FE50060A0E3"), 0, 8,
+                list.Add(new("G7_Fast1", false, Hex("34019FE50060A0E3"), 8,
                     Hex("0350A0E3"), Hex("0050D0E5")));
                 break;
 
             case BinaryPatchKind.NationalDexAtStart when gen6:
-                list.Add(new("G6_NatDexFlag", false, Hex("010000E21080BDE8170F122F"), 0, -4,
+                list.Add(new("G6_NatDexFlag", false, Hex("010000E21080BDE8170F122F"), -4,
                     Hex("0100A0E3"), Hex("080094E5")));
                 if (xy)
                 {
-                    // After patching 12 bytes, match suffix 010055E3 at +12 from target!
-                    list.Add(new("XY_GetDexFlag", false, Hex("000055E30100A0030A00000A010055E3"), 0, 0,
-                        Hex("000000000100A0E30A0000EA"), Hex("000055E30100A0030A00000A"),
-                        AlternateAnchorRelativeOffset: -12)); // handled cleanly via alt check below!
+                    list.Add(new("XY_GetDexFlag", false, Hex("000055E30100A0030A00000A010055E3"), 0,
+                        Hex("000000000100A0E30A0000EA"), Hex("000055E30100A0030A00000A")));
                 }
                 else if (oras)
                 {
-                    list.Add(new("ORAS_Hoenn31", false, Hex("170F122F1CC15800"), 0, 8 + 31,
+                    list.Add(new("ORAS_Hoenn31", false, Hex("170F122F1CC15800"), 8 + 31,
                         [0xEA], [0x0A]));
-                    list.Add(new("ORAS_Hoenn32", false, Hex("170F122F1CC15800"), 0, 8 + 32,
+                    list.Add(new("ORAS_Hoenn32", false, Hex("170F122F1CC15800"), 8 + 32,
                         Hex("0700A0E1000050E30100A003F09FBDE8"),
-                        Hex("0A0020A0E30210A0E10200A0E1FFCBF0EB")));
-                    list.Add(new("ORAS_Hoenn208", false, Hex("170F122F1CC15800"), 0, 8 + 208,
+                        Hex("0020A0E30210A0E10200A0E1FFCBF0EB")));
+                    list.Add(new("ORAS_Hoenn208", false, Hex("170F122F1CC15800"), 8 + 208,
                         Hex("D2FFFFEA"), Hex("0700A0E1")));
                 }
                 break;
 
             case BinaryPatchKind.RetainAltFormes when xy:
-                list.Add(new("XY_SaveLoadRev", false, Hex("09EB000094E5141094E54A0B80E2"), 0, 14 + 0x10,
+                list.Add(new("XY_SaveLoadRev", false, Hex("09EB000094E5141094E54A0B80E2"), 14 + 0x10,
                     Hex("00000000"), Hex("20B009EB")));
                 break;
 
             case BinaryPatchKind.RetainAltFormes when oras:
-                list.Add(new("ORAS_SaveLoadRev", false, Hex("09EB000094E5141094E5120A80E2"), 0, 14 + 0x10,
+                list.Add(new("ORAS_SaveLoadRev", false, Hex("09EB000094E5141094E5120A80E2"), 14 + 0x10,
                     Hex("00000000"), Hex("331E0AEB")));
-                list.Add(new("ORAS_AfterBattleRev", true, Hex("E4FFFFEA0000000000000000"), 0, 12,
+                list.Add(new("ORAS_AfterBattleRev", true, Hex("E4FFFFEA0000000000000000"), 12,
                     Hex("FFFF"), Hex("7E01")));
                 break;
 
@@ -366,41 +362,42 @@ public sealed class BinaryPatchManager
                 if (usum)
                 {
                     byte[] pref = Hex("00EB040094E50C1094E5030B80E2EE0F80E2");
-                    list.Add(new("USUM_SaveLoadRev0", false, pref, 0, pref.Length + 8,
+                    list.Add(new("USUM_SaveLoadRev0", false, pref, pref.Length + 8,
                         Hex("00000000"), Hex("C6FD00EB")));
-                    list.Add(new("USUM_SaveLoadRev1", false, pref, 0, pref.Length + 16,
+                    list.Add(new("USUM_SaveLoadRev1", false, pref, pref.Length + 16,
                         Hex("00000000"), Hex("A4FF00EB")));
                 }
                 else
                 {
                     byte[] pref = Hex("00EB040094E50C1094E5F70E80E2");
-                    list.Add(new("SM_SaveLoadRev", false, pref, 0, pref.Length + 8,
+                    list.Add(new("SM_SaveLoadRev", false, pref, pref.Length + 8,
                         Hex("00000000"), null));
                 }
 
                 byte[] abPref = Hex("0055E10B00001A0010A0E30700A0E1");
-                list.Add(new("G7_AfterBattle_Kyogre", true, abPref, 0, abPref.Length,
+                list.Add(new("G7_AfterBattle_Kyogre", true, abPref, abPref.Length,
                     Hex("00000000"), usum ? Hex("1608FEEB") : null));
-                list.Add(new("G7_AfterBattle_Groudon", true, abPref, 0, abPref.Length + 60,
+                list.Add(new("G7_AfterBattle_Groudon", true, abPref, abPref.Length + 60,
                     Hex("00000000"), usum ? Hex("0708FEEB") : null));
-                list.Add(new("G7_AfterBattle_Wishiwashi", true, abPref, 0, abPref.Length + 92,
+                list.Add(new("G7_AfterBattle_Wishiwashi", true, abPref, abPref.Length + 92,
                     Hex("00000000"), usum ? Hex("FF07FEEB") : null));
                 // Minior check is also stubbed by UPR's patchFormeReversion at +148
                 if (usum)
                 {
-                    list.Add(new("G7_AfterBattle_Minior", true, abPref, 0, abPref.Length + 148,
-                        Hex("00000000"), null));
+                    list.Add(new("G7_AfterBattle_Minior", true, abPref, abPref.Length + 148,
+                        Hex("00000000"), Hex("F107FEEB")));
                 }
                 break;
 
             case BinaryPatchKind.GuaranteedCatch:
-                // Anchor on the stable suffix 000050E30100A013 so target at -4 is locatable both before & after patching
-                list.Add(new("GuarCatch", true, Hex("000050E30100A013"), 0, -4,
+                // Unique 20-byte post-branch suffix verified across XY, ORAS, SM, and USUM Battle CROs;
+                // target instruction 050000BA (blt +20) sits at -4 so it remains locatable both before & after patching.
+                list.Add(new("GuarCatch", true, Hex("000050E30100A0130300A0030000C5E50100A0E3"), -4,
                     Hex("00000000"), Hex("050000BA")));
                 break;
 
             case BinaryPatchKind.WildMiniorCore when gen7:
-                list.Add(new("G7_WildMinior", false, Hex("032C42E2062052E2"), 0, 8,
+                list.Add(new("G7_WildMinior", false, Hex("032C42E2062052E2"), 8,
                     Hex("00000000"), Hex("0800000A")));
                 break;
         }
@@ -821,7 +818,7 @@ public static class ShopEconomyPatcher
         ArgumentNullException.ThrowIfNull(config);
         const ushort rareCandyId = 50;
 
-        // 1. Set Rare Candy price to 10 Pokedollars
+        // 1. Set Rare Candy price to 10 Pokédollars
         var itemGarc = config.GetGARCData("item");
         byte[][] itemFiles = itemGarc.Files;
         if (rareCandyId < itemFiles.Length && itemFiles[rareCandyId].Length >= 2)
@@ -919,11 +916,11 @@ public static class ShopEconomyPatcher
                 int pos = Util.IndexOfBytes(croData, SmMartSig, 0x5000, 0);
                 if (pos < 0)
                     throw new InvalidDataException("Could not locate SM Poké Mart table in Shop.cro.");
-                byte[] counts = [8, 11, 13, 15, 2, 3, 5, 5, 5, 6, 4, 2, 4, 8, 8, 6, 6, 4, 4, 4, 4, 4, 4, 4];
+                byte[] counts = [9, 11, 13, 15, 17, 19, 20, 21, 9, 4, 8, 12, 5, 4, 11, 3, 10, 6, 10, 6, 4, 5, 7, 1];
                 int cursor = pos + SmMartSig.Length;
                 for (int s = 0; s < counts.Length; s++)
                 {
-                    if (s <= 3 && ReplaceInShop(croData, cursor, counts[s], [78, 79], rareCandyId))
+                    if (s <= 7 && ReplaceInShop(croData, cursor, counts[s], [78, 79], rareCandyId))
                         shopsUpdated++;
                     cursor += counts[s] * 2;
                 }

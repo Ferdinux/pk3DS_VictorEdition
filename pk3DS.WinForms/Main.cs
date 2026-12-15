@@ -478,7 +478,7 @@ public sealed partial class Main : Form
                 if (Config.Version != GameVersion.ORASDEMO)
                     exefs = [.. exefs, .. new[] { B_InGameTrades }];
                 cro = [B_TypeChart, B_Starter, B_Gift, B_Static];
-                B_MoveTutor.Visible = Config.ORAS; // Default false unless loaded
+                B_MoveTutor.Visible = Config.ORAS && Config.Version != GameVersion.ORASDEMO; // Default false unless loaded
                 break;
             case 7:
                 romfs = [B_GameText, B_StoryText, B_Personal, B_Evolution, B_LevelUp, B_Wild, B_MegaEvo, B_EggMove, B_Trainer, B_Item, B_Move, B_Royal, B_Pickup, B_OWSE,
@@ -1823,11 +1823,14 @@ public sealed partial class Main : Form
         if (RomFSPath == null || Config == null)
             return false;
 
+        bool isDemo = Config.Version is GameVersion.ORASDEMO or GameVersion.SMDEMO;
         return commandKey switch
         {
             "B_TMHM" => ExeFSPath != null,
-            "B_MoveTutor" => Config.ORAS || (Config.USUM && ExeFSPath != null),
-            "B_InGameTrades" => Config.Generation == 7 || ExeFSPath != null,
+            "B_MoveTutor" => !isDemo && (Config.ORAS || Config.USUM) && ExeFSPath != null,
+            "B_FieldItems" => !isDemo,
+            "B_InGameTrades" => !isDemo && (Config.Generation == 7 || ExeFSPath != null),
+            "B_PatchesTweaks" => !isDemo,
             "B_Mart" => Config.Generation == 7 || ExeFSPath != null,
             _ => true,
         };

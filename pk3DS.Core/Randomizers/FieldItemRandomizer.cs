@@ -100,7 +100,7 @@ public sealed class FieldItemHandler
     public bool HasHiddenItemsCodeBin { get; private set; }
     public string CodeBinStatusMessage { get; private set; } = string.Empty;
 
-    public string GameKey => config.XY ? "XY" : config.ORAS ? "ORAS" : config.SM ? "SM" : "USUM";
+    public string GameKey => config.GameKey;
 
     public bool IsSupported => config.Version is GameVersion.XY or GameVersion.ORAS or GameVersion.SM or GameVersion.SN or GameVersion.MN or GameVersion.USUM or GameVersion.US or GameVersion.UM;
 
