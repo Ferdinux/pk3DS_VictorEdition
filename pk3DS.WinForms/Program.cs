@@ -29,6 +29,7 @@ internal static class Program
         // Run the application
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        Application.AddMessageFilter(new ComboBoxAutoCompleteFilter());
         Application.Run(new Main());
     }
 
