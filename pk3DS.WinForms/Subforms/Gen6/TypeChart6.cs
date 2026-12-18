@@ -16,17 +16,39 @@ public partial class TypeChart6 : Form
     private const int TypeCount = 18;
     private const int TypeWidth = 32;
 
+    private readonly EditorSession session;
+    private readonly byte[] origChart;
+
     public TypeChart6()
     {
         if (!File.Exists(CROPath))
-        { WinFormsUtil.Error("CRO does not exist! Closing.", CROPath); Close(); }
+        { WinFormsUtil.Error("CRO does not exist! Closing.", CROPath); Close(); return; }
 
         InitializeComponent();
 
         CROData = File.ReadAllBytes(CROPath);
         Array.Copy(CROData, offset, chart, 0, chart.Length);
+        origChart = EditorSession.CloneBytes(chart);
 
         PopulateChart();
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: () => !EditorSession.BytesEqual(chart, origChart),
+            onSave: () =>
+            {
+                Array.Copy(chart, 0, CROData, offset, chart.Length);
+                File.WriteAllBytes(CROPath, CROData);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(chart, origChart);
+                PopulateChart();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(chart, origChart),
+            saveTargetDescription: "Writes updated Type Chart multipliers to DllBattle.cro.");
     }
 
     private void PopulateChart()
@@ -36,14 +58,12 @@ public partial class TypeChart6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        Array.Copy(chart, 0, CROData, offset, chart.Length);
-        File.WriteAllBytes(CROPath, CROData);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
     }
 
     private void MoveMouse(object sender, MouseEventArgs e)

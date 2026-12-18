@@ -51,6 +51,37 @@ public partial class EggMoveEditor7 : Form
 
         CB_Species.SelectedIndex = 0;
         RandSettings.GetFormSettings(this, groupBox1.Controls);
+
+        origFiles = EditorSession.CloneFiles(files);
+        origEntryBytes = entries.Select(z => z.Write()).ToArray();
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SetList();
+                entries.Select(z => z.Write()).ToArray().CopyTo(files, 0);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                for (int i = 0; i < entries.Length; i++)
+                    entries[i] = new EggMoves7(origFiles[i]);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, groupBox1.Controls),
+            saveTargetDescription: "Writes updated Egg Moves to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+    private readonly byte[][] origEntryBytes;
+
+    private bool HasUnsavedChanges()
+    {
+        SetList();
+        return !EditorSession.FilesEqual(entries.Select(z => z.Write()).ToArray(), origEntryBytes);
     }
 
     private readonly EggMoves7[] entries;
@@ -95,7 +126,7 @@ public partial class EggMoveEditor7 : Form
         dgv.Rows.Clear();
         pkm = entries[entry];
         NUD_FormTable.Value = pkm.FormTableIndex;
-        if (pkm.Count < 1) { files[entry] = []; return; }
+        if (pkm.Count < 1) return;
         dgv.Rows.Add(pkm.Count);
 
         // Fill Entries
@@ -140,7 +171,6 @@ public partial class EggMoveEditor7 : Form
         rand.Execute();
         // sets.Select(z => z.Write()).ToArray().CopyTo(files, 0);
         GetList();
-        WinFormsUtil.Alert("All Pokémon's Egg Moves have been randomized!", "Press the Dump All button to see the new Egg Moves!");
     }
 
     private void B_Dump_Click(object sender, EventArgs e)
@@ -172,9 +202,7 @@ public partial class EggMoveEditor7 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetList();
-        entries.Select(z => z.Write()).ToArray().CopyTo(files, 0);
-        RandSettings.SetFormSettings(this, groupBox1.Controls);
+        // Handled cleanly by EditorSession.
     }
 
     private void B_Goto_Click(object sender, EventArgs e)

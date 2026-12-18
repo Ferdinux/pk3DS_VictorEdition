@@ -1,6 +1,7 @@
 ﻿using pk3DS.Core;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -51,6 +52,8 @@ public partial class StarterEditor6 : Form
         CB_TypeMode.SelectedIndex = 0;
         CB_HeldItem.SelectedIndex = 0;
         LoadData();
+        origData = EditorSession.CloneBytes(Data);
+        origFieldData = EditorSession.CloneBytes(FieldData);
         RandSettings.GetFormSettings(this, groupBox1.Controls);
 
         var tip = new ToolTip();
@@ -62,8 +65,37 @@ public partial class StarterEditor6 : Form
         tip.SetToolTip(NUD_MinBST, "Minimum Base Stat Total for eligible starters.");
         tip.SetToolTip(NUD_MaxBST, "Maximum Base Stat Total for eligible starters.");
 
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, groupBox1.Controls);
+        var resetBtn = new Button
+        {
+            Name = "B_SessionReset",
+            Text = "Reset",
+            Size = new Size(B_Randomize.Width, B_Cancel.Height),
+            Location = new Point(B_Randomize.Left, B_Cancel.Top),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
+            UseVisualStyleBackColor = true,
+        };
+        Controls.Add(resetBtn);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetBtn,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveData,
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                EditorSession.RestoreBytes(Data, origData);
+                EditorSession.RestoreBytes(FieldData, origFieldData);
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, groupBox1.Controls),
+            saveTargetDescription: "Writes updated Starter Pokémon (and any starter held items) to DllPoke3Select.cro and DllField.cro.",
+            wireResetClick: true);
     }
+
+    private readonly EditorSession session;
+    private byte[] origData;
+    private byte[] origFieldData;
 
     private readonly string CROPath = Path.Combine(Main.RomFSPath, "DllPoke3Select.cro");
     private readonly string FieldPath = Path.Combine(Main.RomFSPath, "DllField.cro");
@@ -89,14 +121,41 @@ public partial class StarterEditor6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        SaveData();
-        RandSettings.SetFormSettings(this, groupBox1.Controls);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        byte[] probeData = EditorSession.CloneBytes(Data);
+        for (int i = 0; i < Count; i++)
+        {
+            for (int j = 0; j < 3; j++)
+            {
+                int sp = Choices[i][j].SelectedIndex;
+                Array.Copy(BitConverter.GetBytes((ushort)sp), 0, probeData, offset + (((i * 3) + j) * 0x54), 2);
+            }
+        }
+        return !EditorSession.BytesEqual(probeData, origData) || pendingHeldItems.Any(h => h >= 0);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreBytes(Data, origData);
+        EditorSession.RestoreBytes(FieldData, origFieldData);
+        Array.Fill(pendingHeldItems, -1);
+        for (int i = 0; i < Count; i++)
+        {
+            for (int j = 0; j < 3; j++)
+            {
+                int species = BitConverter.ToUInt16(Data, offset + (((i * 3) + j) * 0x54));
+                Choices[i][j].SelectedIndex = species;
+            }
+        }
     }
 
     private void LoadData()
@@ -208,7 +267,7 @@ public partial class StarterEditor6 : Form
         if (blind)
         {
             SaveData();
-            Close();
+            session.MarkSavedAndClose();
         }
     }
 }

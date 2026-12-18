@@ -16,6 +16,29 @@ public partial class MoveEditor7 : Form
         InitializeComponent();
         Setup();
         RandSettings.GetFormSettings(this, groupBox1.Controls);
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SetEntry,
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                GetEntry();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, groupBox1.Controls),
+            saveTargetDescription: "Writes updated Move data to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetEntry();
+        return !EditorSession.FilesEqual(files, origFiles);
     }
 
     private readonly byte[][] files;
@@ -228,8 +251,7 @@ public partial class MoveEditor7 : Form
 
     private void CloseForm(object sender, FormClosingEventArgs e)
     {
-        SetEntry();
-        RandSettings.SetFormSettings(this, groupBox1.Controls);
+        // Handled cleanly by EditorSession.
     }
 
     private void B_Table_Click(object sender, EventArgs e)
@@ -247,7 +269,6 @@ public partial class MoveEditor7 : Form
             return;
         }
 
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Moves? Cannot undo.", "Double check options on the right before continuing.") != DialogResult.Yes) return;
         Random rnd = Util.Rand;
         for (int i = 0; i < CB_Move.Items.Count; i++)
         {
@@ -262,13 +283,11 @@ public partial class MoveEditor7 : Form
             if (CHK_Type.Checked)
                 CB_Type.SelectedIndex = rnd.Next(0, 18);
         }
-        WinFormsUtil.Alert("All Moves have been randomized!");
+        SetEntry();
     }
 
     private void B_Metronome_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Play using Metronome Mode?", "This will set the Base PP for every other Move to 0!") != DialogResult.Yes) return;
-
         for (int i = 0; i < CB_Move.Items.Count; i++)
         {
             CB_Move.SelectedIndex = i;
@@ -280,6 +299,6 @@ public partial class MoveEditor7 : Form
             };
         }
         CB_Move.SelectedIndex = 0;
-        WinFormsUtil.Alert("All Moves have had their Base PP values modified!");
+        SetEntry();
     }
 }

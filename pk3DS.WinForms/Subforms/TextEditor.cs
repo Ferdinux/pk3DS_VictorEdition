@@ -19,6 +19,37 @@ public partial class TextEditor : Form
             CB_Entry.Items.Add(i.ToString());
         CB_Entry.SelectedIndex = 0;
         dgv.EditMode = DataGridViewEditMode.EditOnEnter;
+
+        origFiles = EditorSession.CloneStringTables(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveCurrentEntry,
+            onReset: () =>
+            {
+                dgv.EndEdit();
+                EditorSession.RestoreStringTables(files, origFiles);
+                if (entry > -1 && entry < files.Length)
+                    SetStringsDataGridView(files[entry]);
+            },
+            onDiscard: () => EditorSession.RestoreStringTables(files, origFiles),
+            saveTargetDescription: "Writes updated text tables to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly string[][] origFiles;
+
+    private void SaveCurrentEntry()
+    {
+        dgv.EndEdit();
+        if (entry > -1)
+            files[entry] = GetCurrentDGLines();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        SaveCurrentEntry();
+        return !EditorSession.StringTablesEqual(files, origFiles);
     }
 
     private readonly string[][] files;
@@ -204,7 +235,7 @@ public partial class TextEditor : Form
         // Get Line Count
         string[] lines = new string[dgv.RowCount];
         for (int i = 0; i < dgv.RowCount; i++)
-            lines[i] = (string)dgv.Rows[i].Cells[1].Value;
+            lines[i] = (dgv.Rows[i].Cells[1].Value as string) ?? string.Empty;
         return lines;
     }
     // Meta Usage
@@ -246,10 +277,7 @@ public partial class TextEditor : Form
 
     private void TextEditor_FormClosing(object sender, FormClosingEventArgs e)
     {
-        // Save any pending edits
-        dgv.EndEdit();
-        // Save All the old text
-        if (entry > -1) files[entry] = GetCurrentDGLines();
+        // Handled cleanly by EditorSession.
     }
 
     private void B_Randomize_Click(object sender, EventArgs e)
@@ -312,7 +340,5 @@ public partial class TextEditor : Form
 
         // Load current text file
         SetStringsDataGridView(files[entry]);
-
-        WinFormsUtil.Alert("Strings randomized!");
     }
 }

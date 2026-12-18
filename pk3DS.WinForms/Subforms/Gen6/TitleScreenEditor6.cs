@@ -70,6 +70,35 @@ public sealed partial class TitleScreenEditor6 : Form
         }
 
         CB_DARC.SelectedIndex = CB_DARC.Items.Count - 1; // last (english game2)
+
+        origDarcs = new byte[darcs.Length][];
+        for (int i = 0; i < darcs.Length; i++)
+            origDarcs[i] = pk3DS.Core.CTR.DARC.SetDARC(darcs[i]);
+
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveChanges,
+            onReset: () =>
+            {
+                for (int i = 0; i < darcs.Length; i++)
+                    darcs[i] = new pk3DS.Core.CTR.DARC(origDarcs[i]);
+                ChangeFile(null, null);
+            },
+            saveTargetDescription: "Writes updated Title Screen DARC images to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origDarcs;
+
+    private bool HasUnsavedChanges()
+    {
+        for (int i = 0; i < darcs.Length; i++)
+        {
+            if (!EditorSession.BytesEqual(pk3DS.Core.CTR.DARC.SetDARC(darcs[i]), origDarcs[i]))
+                return true;
+        }
+        return false;
     }
 
     private readonly string[] files = Directory.GetFiles("titlescreen");
@@ -201,6 +230,11 @@ public sealed partial class TitleScreenEditor6 : Form
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
+    {
+        // Handled cleanly by EditorSession.
+    }
+
+    private void SaveChanges()
     {
         if (compressed)
             WinFormsUtil.Alert("Recompressing may take some time...", "Don't panic if the Progress Bar doesn't move!");

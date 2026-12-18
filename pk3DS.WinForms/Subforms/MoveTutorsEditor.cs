@@ -17,7 +17,9 @@ public sealed class MoveTutorsEditor : Form
         public string Text { get; } = text;
     }
 
+    private readonly EditorSession session;
     private readonly MoveTutorHandler handler;
+    private readonly (ushort Move, ushort BP)[] initialSlots;
     private readonly List<MoveTutorSlot> slots;
     private readonly string[] moveNames;
     private readonly List<MoveTutorMoveInfo> validMoves;
@@ -77,6 +79,7 @@ public sealed class MoveTutorsEditor : Form
             Dispose();
             return;
         }
+        initialSlots = slots.Select(s => (s.CurrentMove, s.CurrentBP)).ToArray();
 
         validMoves = handler.GetValidMoveInfos();
         validMoveIds = [.. validMoves.Select(m => (int)m.Id)];
@@ -345,7 +348,6 @@ public sealed class MoveTutorsEditor : Form
             Size = new Size(90, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
         };
-        B_Reset.Click += B_Reset_Click;
 
         B_Save = new Button
         {
@@ -354,7 +356,6 @@ public sealed class MoveTutorsEditor : Form
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
         };
-        B_Save.Click += B_Save_Click;
 
         B_Cancel = new Button
         {
@@ -363,7 +364,6 @@ public sealed class MoveTutorsEditor : Form
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
         };
-        B_Cancel.Click += (_, _) => Close();
 
         Controls.AddRange(
         [
@@ -371,6 +371,23 @@ public sealed class MoveTutorsEditor : Form
             GB_Randomizer, GB_Compat, DGV_Tutors,
             B_Randomize, B_Reset, B_Save, B_Cancel,
         ]);
+
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            B_Reset,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveChanges,
+            onReset: ResetChanges,
+            onBeforeClose: () =>
+            {
+                RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
+                RandSettings.SetFormSettings(this, GB_Compat.Controls);
+            },
+            saveTargetDescription: "Writes updated Move Tutor moves, BP costs, and compatibility to the ROM.",
+            wireSaveCancelClicks: true,
+            wireResetClick: true);
 
         RandSettings.GetFormSettings(this, GB_Randomizer.Controls);
         RandSettings.GetFormSettings(this, GB_Compat.Controls);
@@ -595,7 +612,18 @@ public sealed class MoveTutorsEditor : Form
         }
     }
 
-    private void B_Reset_Click(object sender, EventArgs e)
+    private bool HasUnsavedChanges()
+    {
+        DGV_Tutors.EndEdit();
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (slots[i].CurrentMove != initialSlots[i].Move || slots[i].CurrentBP != initialSlots[i].BP)
+                return true;
+        }
+        return false;
+    }
+
+    private void ResetChanges()
     {
         DGV_Tutors.EndEdit();
         foreach (var slot in slots)
@@ -606,30 +634,12 @@ public sealed class MoveTutorsEditor : Form
         PopulateGrid();
     }
 
-    private void B_Save_Click(object sender, EventArgs e)
+    private void SaveChanges()
     {
         DGV_Tutors.EndEdit();
         var compatMode = GetSelectedCompatMode();
         bool followEvos = CHK_FollowEvos.Checked;
-
-        try
-        {
-            handler.Save(slots, compatMode, followEvos);
-            MoveTutorsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedMoves, validMoves);
-            RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
-            RandSettings.SetFormSettings(this, GB_Compat.Controls);
-
-            string compatMsg = compatMode == MoveTutorCompatibilityMode.Unchanged
-                ? "Personal compatibility was kept unchanged."
-                : $"Personal compatibility updated ({compatMode}{(compatMode is MoveTutorCompatibilityMode.PreferSameType or MoveTutorCompatibilityMode.RandomCompletely ? $", Follow Evolutions = {followEvos}" : string.Empty)}).";
-
-            WinFormsUtil.Alert($"Move Tutors saved ({slots.Count} slots, Shop + Compatibility tables synced).", compatMsg);
-            DialogResult = DialogResult.OK;
-            Close();
-        }
-        catch (Exception ex)
-        {
-            WinFormsUtil.Error("Failed to save Move Tutors.", ex.Message);
-        }
+        handler.Save(slots, compatMode, followEvos);
+        MoveTutorsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedMoves, validMoves);
     }
 }

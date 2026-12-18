@@ -39,6 +39,29 @@ public partial class LevelUpEditor7 : Form
         CB_Species.DataSource = newlist;
         CB_Species.SelectedIndex = 0;
         RandSettings.GetFormSettings(this, groupBox1.Controls);
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SetList,
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, groupBox1.Controls),
+            saveTargetDescription: "Writes updated Level-Up learnsets to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetList();
+        return !EditorSession.FilesEqual(files, origFiles);
     }
 
     private readonly byte[][] files;
@@ -155,14 +178,10 @@ public partial class LevelUpEditor7 : Form
         rand.Execute();
         sets.Select(z => z.Write()).ToArray().CopyTo(files, 0);
         GetList();
-        WinFormsUtil.Alert("All Pokémon's Level Up Moves have been randomized!", "Press the Dump button to see the new Level Up Moves!");
     }
 
     private void B_Metronome_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Play using Metronome Mode?", "This will modify learnsets to only have Metronome.") != DialogResult.Yes)
-            return;
-
         // clear all data, then only assign Metronome at Lv1
         for (int i = 0; i < CB_Species.Items.Count; i++)
         {
@@ -173,7 +192,7 @@ public partial class LevelUpEditor7 : Form
             dgv.Rows[0].Cells[1].Value = movelist[118];
         }
         CB_Species.SelectedIndex = 0;
-        WinFormsUtil.Alert("All Pokémon now only know the move Metronome!");
+        SetList();
     }
 
     private void B_Dump_Click(object sender, EventArgs e)
@@ -205,8 +224,7 @@ public partial class LevelUpEditor7 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetList();
-        RandSettings.SetFormSettings(this, groupBox1.Controls);
+        // Handled cleanly by EditorSession.
     }
 
     private void CHK_TypeBias_CheckedChanged(object sender, EventArgs e)

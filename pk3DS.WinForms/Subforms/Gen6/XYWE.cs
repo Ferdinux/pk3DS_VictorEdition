@@ -1,5 +1,6 @@
 ﻿using pk3DS.Core;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -283,7 +284,38 @@ public partial class XYWE : Form
         Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
         tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
+
+        B_Save.Text = "Apply Map Edits";
+        tip.SetToolTip(B_Save, "Commits manual edits on this map in memory. Click Save at the bottom to write changes to the ROM.");
+
+        origEncDir = EditorSession.SnapshotDirectory("encdata");
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (CurrentMapDirty())
+                    B_Save_Click(this, EventArgs.Empty);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreDirectory(origEncDir);
+                CB_LocationID_SelectedIndexChanged(null, null);
+            },
+            onDiscard: () => EditorSession.RestoreDirectory(origEncDir),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, GB_Tweak.Controls),
+            saveTargetDescription: "Writes updated Wild Encounters to the ROM.");
     }
+
+    private readonly EditorSession session;
+    private readonly Dictionary<string, byte[]> origEncDir;
+    private byte[] loadedMapEncData = [];
+
+    private bool CurrentMapDirty() =>
+        CB_LocationID.SelectedIndex >= 0 && !EditorSession.BytesEqual(HasData() ? MakeEncounterData() : [], loadedMapEncData);
+
+    private bool HasUnsavedChanges() =>
+        CurrentMapDirty() || !EditorSession.DirectoryMatchesSnapshot(origEncDir);
 
     private readonly ComboBox[] All_Species;
     private readonly NumericUpDown[] All_Min;
@@ -419,6 +451,7 @@ public partial class XYWE : Form
             if (length < 0x178) //no encounters in this map
             {
                 ClearData();
+                loadedMapEncData = [];
                 return;
             }
         }
@@ -428,6 +461,7 @@ public partial class XYWE : Form
         byte[] encounterdata = new byte[0x178];
         Array.Copy(filedata, offset, encounterdata, 0, 0x178);
         ParseEncounterTable(encounterdata);
+        loadedMapEncData = HasData() ? MakeEncounterData() : [];
     }
 
     private void ClearData()
@@ -491,6 +525,7 @@ public partial class XYWE : Form
         if (HasData()) { encdata = MakeEncounterData(); }
         byte[] newdata = ConcatArrays(preoffset, encdata);
         File.WriteAllBytes(filepath, newdata);
+        loadedMapEncData = HasData() ? MakeEncounterData() : [];
     }
 
     private void PreloadTabs(object sender, EventArgs e)
@@ -507,8 +542,6 @@ public partial class XYWE : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Horde tab.") != DialogResult.Yes) return;
-
         Enabled = false;
 
         // Calculate % diff we will apply to each level
@@ -580,7 +613,6 @@ public partial class XYWE : Form
             B_Save_Click(sender, e);
         }
         Enabled = true;
-        WinFormsUtil.Alert("Randomized all Wild Encounters according to specification!", "Press the Dump Tables button to view the new Wild Encounter information!");
     }
 
     private void SetRandomForm(int slot, int species)
@@ -659,8 +691,6 @@ public partial class XYWE : Form
 
     private void ModifyLevels(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Level ranges?", "Cannot undo.") != DialogResult.Yes) return;
-
         // Disable Interface while modifying
         Enabled = false;
 
@@ -685,11 +715,10 @@ public partial class XYWE : Form
         }
         // Enable Interface... modification complete.
         Enabled = true;
-        WinFormsUtil.Alert("Modified all Level ranges according to specification!", "Press the Dump Tables button to view the new Level ranges!");
     }
 
     private void XYWE_FormClosing(object sender, FormClosingEventArgs e)
     {
-        RandSettings.SetFormSettings(this, GB_Tweak.Controls);
+        // Handled cleanly by EditorSession.
     }
 }

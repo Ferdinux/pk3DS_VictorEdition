@@ -16,6 +16,9 @@ public partial class TypeChart7 : Form
     private const int TypeCount = 18;
     private const int TypeWidth = 32;
 
+    private readonly EditorSession session;
+    private readonly byte[] origChart;
+
     public TypeChart7()
     {
         InitializeComponent();
@@ -32,7 +35,26 @@ public partial class TypeChart7 : Form
         offset = Util.IndexOfBytes(exefs, Signature, 0x400000, 0) + Signature.Length;
 
         Array.Copy(exefs, offset, chart, 0, chart.Length);
+        origChart = EditorSession.CloneBytes(chart);
         PopulateChart();
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: () => !EditorSession.BytesEqual(chart, origChart),
+            onSave: () =>
+            {
+                chart.CopyTo(exefs, offset);
+                File.WriteAllBytes(codebin, exefs);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(chart, origChart);
+                PopulateChart();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(chart, origChart),
+            saveTargetDescription: "Writes updated Type Chart multipliers to ExeFS code.bin.");
     }
 
     private readonly byte[] Signature =
@@ -50,14 +72,12 @@ public partial class TypeChart7 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        chart.CopyTo(exefs, offset);
-        File.WriteAllBytes(codebin, exefs);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
     }
 
     private void MoveMouse(object sender, MouseEventArgs e)

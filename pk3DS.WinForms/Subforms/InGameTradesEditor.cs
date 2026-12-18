@@ -17,6 +17,7 @@ public sealed class InGameTradesEditor : Form
         public string Text { get; } = text;
     }
 
+    private readonly EditorSession session;
     private readonly InGameTradeHandler handler;
     private readonly FieldItemHandler fieldItemHandler;
     private readonly List<InGameTradeEntry> entries;
@@ -74,6 +75,7 @@ public sealed class InGameTradesEditor : Form
     private int selectedIndex = -1;
     private bool isUpdatingGrid;
     private bool isUpdatingDetails;
+    private readonly (ushort Req, ushort Given, byte Form, byte Level, ushort Item, byte Nature, byte Ability, byte Gender, ushort OTID, string Nick, string OT, int[] IVs)[] initialEntries;
 
     public InGameTradesEditor()
     {
@@ -98,6 +100,19 @@ public sealed class InGameTradesEditor : Form
             Dispose();
             return;
         }
+        initialEntries = entries.Select(t => (
+            t.CurrentRequestedSpecies,
+            t.CurrentGivenSpecies,
+            t.CurrentForm,
+            t.CurrentLevel,
+            t.CurrentHeldItem,
+            t.CurrentNature,
+            t.CurrentAbility,
+            t.CurrentGender,
+            t.CurrentOTID,
+            t.CurrentNickname,
+            t.CurrentOTName,
+            (int[])t.CurrentIVs.Clone())).ToArray();
 
         fieldItemHandler = new FieldItemHandler(Main.Config, Main.ExeFSPath);
         if (fieldItemHandler.IsSupported)
@@ -524,7 +539,6 @@ public sealed class InGameTradesEditor : Form
             Size = new Size(92, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
         };
-        B_Reset.Click += B_Reset_Click;
 
         B_Save = new Button
         {
@@ -533,7 +547,6 @@ public sealed class InGameTradesEditor : Form
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
         };
-        B_Save.Click += B_Save_Click;
 
         B_Cancel = new Button
         {
@@ -542,13 +555,29 @@ public sealed class InGameTradesEditor : Form
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
         };
-        B_Cancel.Click += (_, _) => Close();
 
         Controls.AddRange(
         [
             L_Summary, GB_SpeciesMode, GB_Attributes, DGV_Trades, GB_Details,
             B_Randomize, B_Reset, B_Save, B_Cancel,
         ]);
+
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            B_Reset,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveChanges,
+            onReset: ResetChanges,
+            onBeforeClose: () =>
+            {
+                RandSettings.SetFormSettings(this, GB_SpeciesMode.Controls);
+                RandSettings.SetFormSettings(this, GB_Attributes.Controls);
+            },
+            saveTargetDescription: "Writes updated in-game trades and dialogue text to the ROM.",
+            wireSaveCancelClicks: true,
+            wireResetClick: true);
 
         RandSettings.GetFormSettings(this, GB_SpeciesMode.Controls);
         RandSettings.GetFormSettings(this, GB_Attributes.Controls);
@@ -912,34 +941,37 @@ public sealed class InGameTradesEditor : Form
         }
     }
 
-    private void B_Reset_Click(object sender, EventArgs e)
+    private bool HasUnsavedChanges()
+    {
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var e = entries[i];
+            var o = initialEntries[i];
+            if (e.CurrentRequestedSpecies != o.Req || e.CurrentGivenSpecies != o.Given ||
+                e.CurrentForm != o.Form || e.CurrentLevel != o.Level ||
+                e.CurrentHeldItem != o.Item || e.CurrentNature != o.Nature ||
+                e.CurrentAbility != o.Ability || e.CurrentGender != o.Gender ||
+                e.CurrentOTID != o.OTID ||
+                !string.Equals(e.CurrentNickname, o.Nick, StringComparison.Ordinal) ||
+                !string.Equals(e.CurrentOTName, o.OT, StringComparison.Ordinal) ||
+                !e.CurrentIVs.SequenceEqual(o.IVs))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void ResetChanges()
     {
         InGameTradeHandler.ResetEntries(entries);
         PopulateGrid(Math.Max(0, selectedIndex));
     }
 
-    private void B_Save_Click(object sender, EventArgs e)
+    private void SaveChanges()
     {
-        try
-        {
-            bool updateDialogues = CHK_UpdateDialogues.Checked;
-            handler.Save(entries, updateDialogues);
-            if (fieldItemHandler.IsSupported && validNonTMItems.Count > 0)
-                FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
-            RandSettings.SetFormSettings(this, GB_SpeciesMode.Controls);
-            RandSettings.SetFormSettings(this, GB_Attributes.Controls);
-
-            string textMsg = updateDialogues
-                ? "Nicknames, OT names, and NPC dialogues updated across all available ROM languages."
-                : "Nicknames and OT names saved across all available ROM languages (NPC dialogues kept unchanged).";
-
-            WinFormsUtil.Alert($"In-Game Trades saved ({entries.Count} trades).", textMsg);
-            DialogResult = DialogResult.OK;
-            Close();
-        }
-        catch (Exception ex)
-        {
-            WinFormsUtil.Error("Failed to save In-Game Trades.", ex.Message);
-        }
+        handler.Save(entries, CHK_UpdateDialogues.Checked);
+        if (fieldItemHandler.IsSupported && validNonTMItems.Count > 0)
+            FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
     }
 }

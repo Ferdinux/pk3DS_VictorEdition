@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -20,8 +21,10 @@ public partial class GiftEditor6 : Form
         {
             WinFormsUtil.Error("CRO does not exist! Closing.", FieldPath);
             Close();
+            return;
         }
         InitializeComponent();
+        ClientSize = new Size(ClientSize.Width + B_Cancel.Width + 12, ClientSize.Height);
         Dictionary<int, int[]> megaDictionary = GetMegaDictionary(Main.Config);
         MegaDictionary = megaDictionary;
 
@@ -38,10 +41,30 @@ public partial class GiftEditor6 : Form
         var tip = new ToolTip();
         Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CHK_SkipStarters, "Leaves starter Gift entries untouched during Gift randomization. Any manual starter edits still auto-sync to DllPoke3Select.cro on Save.");
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
 
         LoadData();
+        origFieldData = EditorSession.CloneBytes(FieldData);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SaveEntry();
+                SaveData();
+            },
+            onReset: ResetData,
+            onDiscard: () => EditorSession.RestoreBytes(FieldData, origFieldData),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, tabPage2.Controls),
+            saveTargetDescription: "Writes updated Gift Pokémon to DllField.cro (and syncs starter edits if changed).",
+            customResetLocation: new Point(B_RandAll.Left - B_Cancel.Width - 6, B_Save.Top),
+            customResetSize: new Size(B_Cancel.Width, B_Save.Height));
     }
+
+    private readonly EditorSession session;
+    private byte[] origFieldData;
 
     public static Dictionary<int, int[]> GetMegaDictionary(GameConfig config)
     {
@@ -74,15 +97,39 @@ public partial class GiftEditor6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        SaveEntry();
-        SaveData();
-        RandSettings.SetFormSettings(this, tabPage2.Controls);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        SaveEntry();
+        byte[] probe = EditorSession.CloneBytes(FieldData);
+        for (int i = 0; i < GiftData.Length; i++)
+        {
+            int offset = fieldOffset + (i * fieldSize);
+            Array.Copy(GiftData[i].Write(), 0, probe, offset, fieldSize);
+        }
+        return !EditorSession.BytesEqual(probe, origFieldData);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreBytes(FieldData, origFieldData);
+        loaded = false;
+        LB_Gifts.Items.Clear();
+        for (int i = 0; i < GiftData.Length; i++)
+        {
+            GiftData[i] = new EncounterGift6(FieldData.Skip(fieldOffset + (i * fieldSize)).Take(fieldSize).ToArray(), Main.Config.ORAS);
+            LB_Gifts.Items.Add(FormatGiftLabel(i, GiftData[i].Species));
+        }
+        entry = -1;
+        loaded = true;
+        LB_Gifts.SelectedIndex = 0;
     }
 
     private readonly HashSet<int> starterGiftIndices = [.. StarterEnhancementEngine.GetGen6StarterGiftIndices(Main.Config.ORAS)];
@@ -168,7 +215,8 @@ public partial class GiftEditor6 : Form
     private void SaveEntry()
     {
         GiftData[entry].Species = (ushort)CB_Species.SelectedIndex;
-        GiftData[entry].HeldItem = CB_HeldItem.SelectedIndex;
+        if (!(GiftData[entry].HeldItem < 0 && CB_HeldItem.SelectedIndex == 0))
+            GiftData[entry].HeldItem = CB_HeldItem.SelectedIndex;
         GiftData[entry].Level = (byte)NUD_Level.Value;
         GiftData[entry].Form = (byte)NUD_Form.Value;
         GiftData[entry].Nature = (sbyte)(CB_Nature.SelectedIndex - 1);
@@ -186,8 +234,6 @@ public partial class GiftEditor6 : Form
 
     private void B_RandAll_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes) return;
-
         var formrand = new FormRandomizer(Main.Config) { AllowMega = false, AllowAlolanForm = false };
         var specrand = new SpeciesRandomizer(Main.Config)
         {
@@ -262,7 +308,7 @@ public partial class GiftEditor6 : Form
             if (MegaDictionary.Values.Any(z => z.Contains(CB_HeldItem.SelectedIndex)) && NUD_Form.Value != 0)
                 NUD_Form.Value = 0; // don't allow mega gifts to be form 1
         }
-        WinFormsUtil.Alert("Randomized all Gift Pokémon according to specification!");
+        SaveEntry();
     }
 
     private int[] GetRandomMega(out int species)
@@ -333,8 +379,6 @@ public partial class GiftEditor6 : Form
 
     private void ModifyLevels(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Levels?", "Cannot undo.") != DialogResult.Yes) return;
-
         for (int i = 0; i < LB_Gifts.Items.Count; i++)
         {
             if (CHK_SkipStarters.Checked && starterGiftIndices.Contains(i))
@@ -343,6 +387,6 @@ public partial class GiftEditor6 : Form
             LB_Gifts.SelectedIndex = i;
             NUD_Level.Value = Randomizer.GetModifiedLevel((int)NUD_Level.Value, NUD_LevelBoost.Value);
         }
-        WinFormsUtil.Alert("Modified all Levels according to specification!");
+        SaveEntry();
     }
 }

@@ -88,6 +88,60 @@ public partial class SMTE : Form
         CB_Move2.SelectedIndexChanged += OnPokemonFieldChanged;
         CB_Move3.SelectedIndexChanged += OnPokemonFieldChanged;
         CB_Move4.SelectedIndexChanged += OnPokemonFieldChanged;
+
+        origTrdata = EditorSession.CloneFiles(trdata);
+        origTrpoke = EditorSession.CloneFiles(trpoke);
+        origTrNames = (string[])trName.Clone();
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SaveEntry();
+                if (TrainerNames.Modified)
+                    Main.Config.SetText(TextName.TrainerNames, TrainerNames.Lines);
+            },
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                EditorSession.RestoreFiles(trdata, origTrdata);
+                EditorSession.RestoreFiles(trpoke, origTrpoke);
+                for (int i = 0; i < origTrNames.Length; i++)
+                    TrainerNames[i] = origTrNames[i];
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, Tab_Rand.Controls),
+            saveTargetDescription: "Writes updated trainer teams, items, moves, AI, and trainer names to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origTrdata;
+    private readonly byte[][] origTrpoke;
+    private readonly string[] origTrNames;
+
+    private bool HasUnsavedChanges()
+    {
+        SaveEntry();
+        return !EditorSession.FilesEqual(trdata, origTrdata)
+            || !EditorSession.FilesEqual(trpoke, origTrpoke)
+            || !TrainerNames.Lines.SequenceEqual(origTrNames);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreFiles(trdata, origTrdata);
+        EditorSession.RestoreFiles(trpoke, origTrpoke);
+        for (int i = 0; i < origTrNames.Length; i++)
+            TrainerNames[i] = origTrNames[i];
+        for (int i = 1; i < trdata.Length; i++)
+        {
+            Trainers[i] = new TrainerData7(trdata[i], trpoke[i])
+            {
+                Name = origTrNames[i],
+                ID = i,
+            };
+        }
+        index = -1;
+        LoadEntry();
     }
 
     private ToolTip rulesToolTip;
@@ -787,11 +841,7 @@ public partial class SMTE : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        SaveEntry();
-        if (TrainerNames.Modified)
-            Main.Config.SetText(TextName.TrainerNames, TrainerNames.Lines);
         base.OnFormClosing(e);
-        RandSettings.SetFormSettings(this, Tab_Rand.Controls);
     }
 
     // Dumping
@@ -976,10 +1026,7 @@ public partial class SMTE : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes)
-            return;
-
-        ExecuteRandomization(showAlerts: true);
+        ExecuteRandomization(showAlerts: false);
     }
 
     internal void ExecuteRandomization(bool showAlerts = false)

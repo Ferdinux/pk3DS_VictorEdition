@@ -24,6 +24,43 @@ public partial class MaisonEditor6 : Form
 
         InitializeComponent();
         Setup();
+
+        origTrFiles = EditorSession.CloneFiles(trFiles);
+        origPkFiles = EditorSession.CloneFiles(pkFiles);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SetTrainer();
+                SetPokemon();
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(trFiles, origTrFiles);
+                EditorSession.RestoreFiles(pkFiles, origPkFiles);
+                GetTrainer();
+                if (GB_Trainer.Enabled && LB_Choices.Items.Count > 0)
+                    LB_Choices.SelectedIndex = 0;
+                GetPokemon();
+            },
+            onDiscard: () =>
+            {
+                EditorSession.RestoreFiles(trFiles, origTrFiles);
+                EditorSession.RestoreFiles(pkFiles, origPkFiles);
+            },
+            saveTargetDescription: "Writes updated Battle Maison trainers and Pokémon to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origTrFiles;
+    private readonly byte[][] origPkFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetTrainer();
+        SetPokemon();
+        return !EditorSession.FilesEqual(trFiles, origTrFiles) || !EditorSession.FilesEqual(pkFiles, origPkFiles);
     }
 
     private readonly byte[][] trFiles;
@@ -197,8 +234,7 @@ public partial class MaisonEditor6 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetTrainer();
-        SetPokemon();
+        // Handled cleanly by EditorSession.
     }
 
     private void DumpTRs_Click(object sender, EventArgs e)

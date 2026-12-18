@@ -16,6 +16,28 @@ public partial class ItemEditor6 : Form
 
         InitializeComponent();
         Setup();
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SetEntry,
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                GetEntry();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            saveTargetDescription: "Writes updated Item data to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetEntry();
+        return !EditorSession.FilesEqual(files, origFiles);
     }
 
     private readonly byte[][] files;
@@ -54,7 +76,7 @@ public partial class ItemEditor6 : Form
 
     private void IsFormClosing(object sender, FormClosingEventArgs e)
     {
-        SetEntry();
+        // Handled cleanly by EditorSession.
     }
 
     public static int GetItemMapOffset()

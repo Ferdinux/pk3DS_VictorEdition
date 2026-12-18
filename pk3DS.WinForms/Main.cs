@@ -673,9 +673,12 @@ public sealed partial class Main : Form
         {
             var g = Config.GARCGameText;
             string[][] files = Config.GameTextStrings;
-            Invoke(() => new TextEditor(files, "gametext").ShowDialog());
-            g.Files = TryWriteText(files, g);
-            g.Save();
+            var dr = (DialogResult)Invoke(() => new TextEditor(files, "gametext").ShowDialog());
+            if (dr == DialogResult.OK)
+            {
+                g.Files = TryWriteText(files, g);
+                g.Save();
+            }
         }).Start();
     }
 
@@ -687,9 +690,12 @@ public sealed partial class Main : Form
         {
             var g = Config.GetGARCData("storytext");
             string[][] files = g.Files.Select(file => new TextFile(Config, file).Lines).ToArray();
-            Invoke(() => new TextEditor(files, "storytext").ShowDialog());
-            g.Files = TryWriteText(files, g);
-            g.Save();
+            var dr = (DialogResult)Invoke(() => new TextEditor(files, "storytext").ShowDialog());
+            if (dr == DialogResult.OK)
+            {
+                g.Files = TryWriteText(files, g);
+                g.Save();
+            }
         }).Start();
     }
 
@@ -765,19 +771,19 @@ public sealed partial class Main : Form
             var trpoke = Config.GetGARCData("maisonpk" + c);
             byte[][] trd = trdata.Files;
             byte[][] trp = trpoke.Files;
-            switch (Config.Generation)
+            DialogResult editResult = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new MaisonEditor6(trd, trp, super).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new MaisonEditor7(trd, trp, super).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new MaisonEditor6(trd, trp, super).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new MaisonEditor7(trd, trp, super).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (editResult == DialogResult.OK)
+            {
+                trdata.Files = trd;
+                trpoke.Files = trp;
+                trdata.Save();
+                trpoke.Save();
             }
-            trdata.Files = trd;
-            trpoke.Files = trp;
-            trdata.Save();
-            trpoke.Save();
         }).Start();
     }
 
@@ -789,22 +795,22 @@ public sealed partial class Main : Form
         new Thread(() =>
         {
             byte[][] d = Config.GARCPersonal.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new PersonalEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new PersonalEditor7(d).ShowDialog());
-                    break;
-            }
-            // Set Master Table back
-            for (int i = 0; i < d.Length - 1; i++)
-                d[i].CopyTo(d[^1], i * d[i].Length);
+                6 => (DialogResult)Invoke(() => new PersonalEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new PersonalEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                // Set Master Table back
+                for (int i = 0; i < d.Length - 1; i++)
+                    d[i].CopyTo(d[^1], i * d[i].Length);
 
-            Config.GARCPersonal.Files = d;
-            Config.GARCPersonal.Save();
-            Config.InitializePersonal();
+                Config.GARCPersonal.Files = d;
+                Config.GARCPersonal.Save();
+                Config.InitializePersonal();
+            }
         }).Start();
     }
 
@@ -822,21 +828,21 @@ public sealed partial class Main : Form
             byte[][] trd = trdata.Files;
             byte[][] trp = trpoke.Files;
 
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new RSTE(trd, trp).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new SMTE(trd, trp).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new RSTE(trd, trp).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new SMTE(trd, trp).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                trclass.Files = trc;
+                trdata.Files = trd;
+                trpoke.Files = trp;
+                trclass.Save();
+                trdata.Save();
+                trpoke.Save();
             }
-            trclass.Files = trc;
-            trdata.Files = trd;
-            trpoke.Files = trp;
-            trclass.Save();
-            trdata.Save();
-            trpoke.Save();
         }).Start();
     }
 
@@ -848,21 +854,30 @@ public sealed partial class Main : Form
         new Thread(() =>
         {
             string[] files;
-            Action action;
+            Func<DialogResult> dialogAction;
             switch (Config.Generation)
             {
                 case 6:
                     files = ["encdata"];
                     if (Config.ORAS)
-                        action = () => new RSWE().ShowDialog();
+                        dialogAction = () => new RSWE().ShowDialog();
                     else if (Config.XY)
-                        action = () => new XYWE().ShowDialog();
+                        dialogAction = () => new XYWE().ShowDialog();
                     else return;
 
                     Invoke((MethodInvoker)delegate { Enabled = false; });
                     FileGet(files, false);
-                    Invoke(action);
-                    FileSet(files);
+                    var dr6 = (DialogResult)Invoke(dialogAction);
+                    if (dr6 == DialogResult.OK)
+                        FileSet(files);
+                    else if (!skipBoth)
+                    {
+                        foreach (string dir in files)
+                        {
+                            if (Directory.Exists(dir))
+                                Directory.Delete(dir, true);
+                        }
+                    }
                     Invoke((MethodInvoker)delegate { Enabled = true; });
                     break;
                 case 7:
@@ -877,11 +892,13 @@ public sealed partial class Main : Form
                     UpdateStatus($"GARC Get: {files[2]}... ");
                     var wd = Config.GetlzGARCData(files[2]);
                     UpdateStatus("Running SMWE... ");
-                    action = () => new SMWE(ed, zd, wd).ShowDialog();
-                    Invoke(action);
+                    var dr7 = (DialogResult)Invoke(() => new SMWE(ed, zd, wd).ShowDialog());
 
-                    UpdateStatus($"GARC Set: {files[0]}... ");
-                    ed.Save();
+                    if (dr7 == DialogResult.OK)
+                    {
+                        UpdateStatus($"GARC Set: {files[0]}... ");
+                        ed.Save();
+                    }
                     ResetStatus();
                     Interlocked.Decrement(ref threads);
                     Invoke((MethodInvoker)delegate { Enabled = true; });
@@ -965,18 +982,18 @@ public sealed partial class Main : Form
         {
             var g = Config.GetGARCData("evolution");
             byte[][] d = g.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new EvolutionEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new EvolutionEditor7(d).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new EvolutionEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new EvolutionEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                g.Files = d;
+                Config.InitializeEvos();
+                g.Save();
             }
-            g.Files = d;
-            Config.InitializeEvos();
-            g.Save();
         }).Start();
     }
 
@@ -988,17 +1005,17 @@ public sealed partial class Main : Form
         {
             var g = Config.GetGARCData("megaevo");
             byte[][] d = g.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new MegaEvoEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new MegaEvoEditor7(d).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new MegaEvoEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new MegaEvoEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                g.Files = d;
+                g.Save();
             }
-            g.Files = d;
-            g.Save();
         }).Start();
     }
 
@@ -1010,17 +1027,17 @@ public sealed partial class Main : Form
         {
             var g = Config.GetGARCData("item");
             byte[][] d = g.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new ItemEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new ItemEditor7(d).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new ItemEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new ItemEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                g.Files = d;
+                g.Save();
             }
-            g.Files = d;
-            g.Save();
         }).Start();
     }
 
@@ -1062,22 +1079,28 @@ public sealed partial class Main : Form
         {
             var g = Config.GARCMoves;
             byte[][] Moves;
+            DialogResult dr = DialogResult.Cancel;
             switch (Config.Generation)
             {
                 case 6:
                     bool isMini = Config.ORAS;
                     Moves = isMini ? Mini.UnpackMini(g.GetFile(0), "WD") : g.Files;
-                    Invoke(() => new MoveEditor6(Moves).ShowDialog());
-                    g.Files = isMini ? [Mini.PackMini(Moves, "WD")] : Moves;
+                    dr = (DialogResult)Invoke(() => new MoveEditor6(Moves).ShowDialog());
+                    if (dr == DialogResult.OK)
+                        g.Files = isMini ? [Mini.PackMini(Moves, "WD")] : Moves;
                     break;
                 case 7:
                     Moves = Mini.UnpackMini(g.GetFile(0), "WD");
-                    Invoke(() => new MoveEditor7(Moves).ShowDialog());
-                    g.Files = [Mini.PackMini(Moves, "WD")];
+                    dr = (DialogResult)Invoke(() => new MoveEditor7(Moves).ShowDialog());
+                    if (dr == DialogResult.OK)
+                        g.Files = [Mini.PackMini(Moves, "WD")];
                     break;
             }
-            g.Save();
-            Config.InitializeMoves();
+            if (dr == DialogResult.OK)
+            {
+                g.Save();
+                Config.InitializeMoves();
+            }
         }).Start();
     }
 
@@ -1089,18 +1112,18 @@ public sealed partial class Main : Form
         new Thread(() =>
         {
             byte[][] d = Config.GARCLearnsets.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new LevelUpEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new LevelUpEditor7(d).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new LevelUpEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new LevelUpEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                Config.GARCLearnsets.Files = d;
+                Config.GARCLearnsets.Save();
+                Config.InitializeLearnset();
             }
-            Config.GARCLearnsets.Files = d;
-            Config.GARCLearnsets.Save();
-            Config.InitializeLearnset();
         }).Start();
     }
 
@@ -1112,17 +1135,17 @@ public sealed partial class Main : Form
         {
             var g = Config.GetGARCData("eggmove");
             byte[][] d = g.Files;
-            switch (Config.Generation)
+            DialogResult dr = Config.Generation switch
             {
-                case 6:
-                    Invoke(() => new EggMoveEditor6(d).ShowDialog());
-                    break;
-                case 7:
-                    Invoke(() => new EggMoveEditor7(d).ShowDialog());
-                    break;
+                6 => (DialogResult)Invoke(() => new EggMoveEditor6(d).ShowDialog()),
+                7 => (DialogResult)Invoke(() => new EggMoveEditor7(d).ShowDialog()),
+                _ => DialogResult.Cancel,
+            };
+            if (dr == DialogResult.OK)
+            {
+                g.Files = d;
+                g.Save();
             }
-            g.Files = d;
-            g.Save();
         }).Start();
     }
 
@@ -1134,8 +1157,17 @@ public sealed partial class Main : Form
         {
             string[] files = ["titlescreen"];
             FileGet(files); // Compressed files exist, handled in the other form since there's so many
-            Invoke(() => new TitleScreenEditor6().ShowDialog());
-            FileSet(files);
+            var dr = (DialogResult)Invoke(() => new TitleScreenEditor6().ShowDialog());
+            if (dr == DialogResult.OK)
+                FileSet(files);
+            else if (!skipBoth)
+            {
+                foreach (string dir in files)
+                {
+                    if (Directory.Exists(dir))
+                        Directory.Delete(dir, true);
+                }
+            }
         }).Start();
     }
     // RomFS File Requesting Method Wrapper
@@ -1400,9 +1432,12 @@ public sealed partial class Main : Form
                 var esg = Config.GetGARCData("encounterstatic");
                 byte[][] es = esg.Files;
 
-                Invoke(() => new StaticEncounterEditor7(es).ShowDialog());
-                esg.Files = es;
-                esg.Save();
+                var dr = (DialogResult)Invoke(() => new StaticEncounterEditor7(es).ShowDialog());
+                if (dr == DialogResult.OK)
+                {
+                    esg.Files = es;
+                    esg.Save();
+                }
             }).Start();
             return;
         }

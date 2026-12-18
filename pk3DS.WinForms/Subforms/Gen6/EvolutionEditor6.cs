@@ -78,6 +78,47 @@ public partial class EvolutionEditor6 : Form
         RandSettings.GetFormSettings(this, GB_EvoTweaks.Controls);
         UpdateTweakControlsEnabled();
         InitTweakToolTips();
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SetList();
+                if (pendingFriendshipThreshold.HasValue)
+                    new EvolutionRandomizer(Main.Config, []).ApplyFriendshipThresholdPatch(Main.ExeFSPath, pendingFriendshipThreshold.Value);
+            },
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                pendingFriendshipThreshold = null;
+            },
+            onBeforeClose: () =>
+            {
+                RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
+                RandSettings.SetFormSettings(this, GB_EvoTweaks.Controls);
+            },
+            saveTargetDescription: "Writes updated evolution tables to the ROM (and patches ExeFS code.bin if Lower Friendship tweak was applied).");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+    private int? pendingFriendshipThreshold;
+
+    private bool HasUnsavedChanges()
+    {
+        SetList();
+        return !EditorSession.FilesEqual(files, origFiles) || pendingFriendshipThreshold.HasValue;
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreFiles(files, origFiles);
+        pendingFriendshipThreshold = null;
+        entry = -1;
+        GetList();
     }
 
     private ToolTip tweakToolTip;
@@ -180,9 +221,6 @@ public partial class EvolutionEditor6 : Form
 
     private void B_RandAll_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all resulting species?", "Evolution methods and parameters will stay the same."))
-            return;
-
         SetList();
         // Set up advanced randomization options
         var evos = files.Select(z => new EvolutionSet6(z)).ToArray();
@@ -201,8 +239,6 @@ public partial class EvolutionEditor6 : Form
         evoRand.Execute();
         evos.Select(z => z.Write()).ToArray().CopyTo(files, 0);
         GetList();
-
-        WinFormsUtil.Alert("All Pokémon's Evolutions have been randomized!");
     }
 
     private EvolutionTweakOptions BuildTweakOptions() => new()
@@ -215,6 +251,7 @@ public partial class EvolutionEditor6 : Form
         MaxEvolutionLevel = (int)NUD_MaxEvoLevel.Value,
         LowerFriendshipTo160 = CHK_LowerFriendship.Checked,
         FriendshipThreshold = (int)NUD_FriendshipThreshold.Value,
+        DeferCodeBinPatch = true,
         FixInkayEvolution = CHK_FixInkay.Checked,
         FixPartySpeciesEvolutions = CHK_FixPartyEvos.Checked,
         RemoveDayNightRestrictions = CHK_RemoveDayNight.Checked,
@@ -238,28 +275,33 @@ public partial class EvolutionEditor6 : Form
 
     private void B_ApplyTweaks_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Apply selected evolution tweaks?", "This updates evolution methods in memory (and code.bin if Lower Friendship is checked)."))
-            return;
-
         SetList();
         var evos = files.Select(z => new EvolutionSet6(z)).ToArray();
         var evoRand = new EvolutionRandomizer(Main.Config, evos);
         var opts = BuildTweakOptions();
 
-        var report = evoRand.ExecuteTweaks(opts, Main.ExeFSPath);
+        evoRand.ExecuteTweaks(opts, Main.ExeFSPath);
         evos.Select(z => z.Write()).ToArray().CopyTo(files, 0);
-        GetList();
 
-        WinFormsUtil.Alert(
-            "Evolution tweaks applied!",
-            $"Impossible evos: {report.ImpossibleConverted}, Move-based: {report.MoveBasedConverted}, Inkay: {report.InkayFixed}, Party: {report.PartyFixed}, Day/Night: {report.DayNightConverted}, Capped: {report.LevelsCapped}. Friendship: {report.FriendshipStatus}");
+        if (opts.LowerFriendshipTo160)
+        {
+            int target = Math.Clamp(opts.FriendshipThreshold, 1, 255);
+            var (found, currentVal, _) = evoRand.InspectFriendshipThreshold(Main.ExeFSPath, target);
+            if (found && currentVal != target)
+                pendingFriendshipThreshold = target;
+            else
+                pendingFriendshipThreshold = null;
+        }
+        else
+        {
+            pendingFriendshipThreshold = null;
+        }
+
+        GetList();
     }
 
     private void B_EveryLevel_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify evolutions?", "This will make it to where your Pokémon will evolve into something random every time it levels up."))
-            return;
-
         SetList();
         var evos = files.Select(z => new EvolutionSet6(z)).ToArray();
         var evoRand = new EvolutionRandomizer(Main.Config, evos)
@@ -316,9 +358,7 @@ public partial class EvolutionEditor6 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetList();
-        RandSettings.SetFormSettings(this, GB_Randomizer.Controls);
-        RandSettings.SetFormSettings(this, GB_EvoTweaks.Controls);
+        // Handled cleanly by EditorSession.
     }
 
     private void ChangeMethod(object sender, EventArgs e)

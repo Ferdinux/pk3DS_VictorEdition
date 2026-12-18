@@ -41,6 +41,39 @@ public partial class RSTE : Form
         LoadRandomizerSettings();
         UpdateProtectedSummaryText();
         InitToolTips();
+
+        origTrdata = EditorSession.CloneFiles(trdata);
+        origTrpoke = EditorSession.CloneFiles(trpoke);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: WriteFile,
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                EditorSession.RestoreFiles(trdata, origTrdata);
+                EditorSession.RestoreFiles(trpoke, origTrpoke);
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, Tab_Rand.Controls),
+            saveTargetDescription: "Writes updated trainer teams, items, moves, AI, and rewards to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origTrdata;
+    private readonly byte[][] origTrpoke;
+
+    private bool HasUnsavedChanges()
+    {
+        WriteFile();
+        return !EditorSession.FilesEqual(trdata, origTrdata) || !EditorSession.FilesEqual(trpoke, origTrpoke);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreFiles(trdata, origTrdata);
+        EditorSession.RestoreFiles(trpoke, origTrpoke);
+        index = -1;
+        ReadFile();
     }
 
     private ToolTip rulesToolTip;
@@ -1041,10 +1074,7 @@ public partial class RSTE : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes)
-            return;
-
-        ExecuteRandomization(showAlerts: true);
+        ExecuteRandomization(showAlerts: false);
     }
 
     internal void ExecuteRandomization(bool showAlerts = false)
@@ -1913,7 +1943,6 @@ public partial class RSTE : Form
 
     private void IsFormClosing(object sender, FormClosingEventArgs e)
     {
-        WriteFile();
-        RandSettings.SetFormSettings(this, Tab_Rand.Controls);
+        // Handled cleanly by EditorSession.
     }
 }

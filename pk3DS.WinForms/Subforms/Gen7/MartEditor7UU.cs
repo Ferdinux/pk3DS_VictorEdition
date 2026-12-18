@@ -10,6 +10,8 @@ namespace pk3DS.WinForms;
 
 public partial class MartEditor7UU : Form
 {
+    private readonly EditorSession session;
+    private readonly byte[] origData;
     private readonly string CROPath = Path.Combine(Main.RomFSPath, "Shop.cro");
     private ExclusionSyncController exclusionSync;
     private HashSet<int> selectedMarts;
@@ -45,11 +47,33 @@ public partial class MartEditor7UU : Form
             new ToolTip(),
             B_SelectMarts, CHK_BanBad, CHK_BanOP, CHK_BanRegular,
             CHK_GuaranteeEvo, CHK_GuaranteeX, B_Exclusions, B_CheapCandies);
-        FormClosing += (_, _) =>
-        {
-            MartSelectionStore.Save(MartSelectionKey, selectedMarts);
-            RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
-        };
+
+        origData = EditorSession.CloneBytes(data);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (entryItem > -1) SetListItem();
+                if (entryBPItem > -1) SetListBPItem();
+                File.WriteAllBytes(CROPath, data);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(data, origData);
+                GetListItem();
+                GetListBPItem();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(data, origData),
+            onBeforeClose: () =>
+            {
+                MartSelectionStore.Save(MartSelectionKey, selectedMarts);
+                RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
+            },
+            saveTargetDescription: "Writes updated Poké Mart and BP shop inventories to Shop.cro.");
     }
 
     private const int ofs_Item = 0x50BC;
@@ -103,14 +127,17 @@ public partial class MartEditor7UU : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        if (entryItem > -1) SetListItem();
-        if (entryBPItem > -1) SetListBPItem();
-        RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
-        File.WriteAllBytes(CROPath, data);
-        Close();
+        session.RequestSave();
     }
 
-    private void B_Cancel_Click(object sender, EventArgs e) => Close();
+    private void B_Cancel_Click(object sender, EventArgs e) => session.RequestCancel();
+
+    private bool HasUnsavedChanges()
+    {
+        if (entryItem > -1) SetListItem();
+        if (entryBPItem > -1) SetListBPItem();
+        return !EditorSession.BytesEqual(data, origData);
+    }
 
     private void SetupDGV()
     {
@@ -235,9 +262,6 @@ public partial class MartEditor7UU : Form
             return;
         }
 
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize mart inventories?"))
-            return;
-
         if (entryItem > -1) SetListItem();
 
         var pool = ShopPickupEnhancementEngine.BuildItemPool(
@@ -267,14 +291,10 @@ public partial class MartEditor7UU : Form
             Array.Copy(BitConverter.GetBytes((ushort)generated[k]), 0, data, modifiable[k], 2);
 
         GetListItem();
-        WinFormsUtil.Alert("Randomized!");
     }
 
     private void RandomizeBPItems()
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize BP inventories?"))
-            return;
-
         int[] validItems = [.. ShopPickupEnhancementEngine.BuildItemPool(
             Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems)];
 
@@ -291,7 +311,6 @@ public partial class MartEditor7UU : Form
                 Util.Shuffle(validItems); ctr = 0;
             }
         }
-        WinFormsUtil.Alert("Randomized!");
     }
 
     /// <summary>

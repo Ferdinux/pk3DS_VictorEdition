@@ -35,6 +35,29 @@ public partial class EggMoveEditor6 : Form
         CB_Species.DataSource = newlist;
         CB_Species.SelectedIndex = 0;
         RandSettings.GetFormSettings(this, groupBox1.Controls);
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SetList,
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, groupBox1.Controls),
+            saveTargetDescription: "Writes updated Egg Moves to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetList();
+        return !EditorSession.FilesEqual(files, origFiles);
     }
 
     private readonly byte[][] files;
@@ -73,7 +96,7 @@ public partial class EggMoveEditor6 : Form
         byte[] input = files[entry];
         if (input.Length == 0) return;
         pkm = new EggMoves6(input);
-        if (pkm.Count < 1) { files[entry] = []; return; }
+        if (pkm.Count < 1) return;
         dgv.Rows.Add(pkm.Count);
 
         // Fill Entries
@@ -92,6 +115,8 @@ public partial class EggMoveEditor6 : Form
             int move = Array.IndexOf(movelist, dgv.Rows[i].Cells[0].Value);
             if (move > 0 && !moves.Contains((ushort)move)) moves.Add(move);
         }
+        if (moves.Count == 0 && pkm.Count == 0 && files[entry].Length <= 2)
+            return;
         pkm.Moves = [.. moves];
 
         files[entry] = pkm.Write();
@@ -126,7 +151,6 @@ public partial class EggMoveEditor6 : Form
         rand.Execute();
         sets.Select(z => z.Write()).ToArray().CopyTo(files, 0);
         GetList();
-        WinFormsUtil.Alert("All Pokémon's Egg Moves have been randomized!", "Press the Dump button to see the new Egg Moves!");
     }
 
     private void B_Dump_Click(object sender, EventArgs e)
@@ -158,8 +182,7 @@ public partial class EggMoveEditor6 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetList();
-        RandSettings.SetFormSettings(this, groupBox1.Controls);
+        // Handled cleanly by EditorSession.
     }
 
     public void CalcStats()

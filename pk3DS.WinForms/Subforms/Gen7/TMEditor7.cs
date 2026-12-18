@@ -26,7 +26,26 @@ public partial class TMEditor7 : Form
         SetupDGV();
         GetList();
         RandSettings.GetFormSettings(this, Controls);
+
+        origData = EditorSession.CloneBytes(data);
+        origTms = [.. tms];
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveChanges,
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(data, origData);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(data, origData),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, Controls),
+            saveTargetDescription: "Writes updated TM moves to ExeFS code.bin and updates item descriptions/palettes.");
     }
+
+    private readonly EditorSession session;
+    private readonly byte[] origData;
+    private readonly ushort[] origTms;
 
     private static readonly byte[] Signature = [0x03, 0x40, 0x03, 0x41, 0x03, 0x42, 0x03, 0x43, 0x03]; // tail end of item::ITEM_CheckBeads
     private readonly string codebin;
@@ -82,16 +101,31 @@ public partial class TMEditor7 : Form
         { dgvTM.Rows.Add(); dgvTM.Rows[i].Cells[0].Value = (i + 1).ToString(); dgvTM.Rows[i].Cells[1].Value = movelist[tmlist[i]]; }
     }
 
-    private void SetList()
+    private ushort[] ReadGrid()
     {
-        // Gather TM/HM list.
-        tms = [];
+        dgvTM.EndEdit();
+        var tmList = new ushort[dgvTM.Rows.Count];
         for (int i = 0; i < dgvTM.Rows.Count; i++)
-            tms.Add((ushort)Array.IndexOf(movelist, dgvTM.Rows[i].Cells[1].Value));
+            tmList[i] = (ushort)Math.Max(0, Array.IndexOf(movelist, dgvTM.Rows[i].Cells[1].Value));
+        return tmList;
+    }
 
-        ushort[] tmlist = [.. tms];
+    private bool HasUnsavedChanges()
+    {
+        if (codebin == null || data == null || data.Length % 0x200 != 0)
+            return false;
+        return !ReadGrid().SequenceEqual(origTms);
+    }
 
-        // Set TM/HM list in
+    private void SaveChanges()
+    {
+        if (codebin == null || data == null || data.Length % 0x200 != 0)
+            return;
+
+        ushort[] tmlist = ReadGrid();
+        tms = [.. tmlist];
+
+        // Set TM/HM list in buffer
         for (int i = 0; i < 100; i++)
             Array.Copy(BitConverter.GetBytes(tmlist[i]), 0, data, offset + (2 * i), 2);
 
@@ -99,21 +133,16 @@ public partial class TMEditor7 : Form
         Main.Config.UpdateTMDescriptionsAllLanguages(tmlist);
         if (CHK_UpdateTMPalettes.Checked)
             TMPaletteUpdater.UpdateTMPalettes(Main.Config, data, tmlist);
+        File.WriteAllBytes(codebin, data);
     }
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        if (codebin == null || data == null || data.Length % 0x200 != 0)
-            return;
-        SetList();
-        File.WriteAllBytes(codebin, data);
-        RandSettings.SetFormSettings(this, Controls);
+        // Handled cleanly by EditorSession.
     }
 
     private void B_RandomTM_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize TMs?", "Move compatibility will be the same as the base TMs.") != DialogResult.Yes) return;
-
         int[] randomMoves = Enumerable.Range(1, movelist.Length - 1).Select(i => i).ToArray();
         Util.Shuffle(randomMoves);
 
@@ -128,7 +157,6 @@ public partial class TMEditor7 : Form
 
             dgvTM.Rows[i].Cells[1].Value = movelist[randomMoves[ctr++]];
         }
-        WinFormsUtil.Alert("Randomized!");
     }
 
     internal static ushort[] GetTMHMList()

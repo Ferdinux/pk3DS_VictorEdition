@@ -22,13 +22,37 @@ public partial class PickupEditor7 : Form
         SetupFLP();
 
         byte[] data = pickup.Files[0];
+        origData = EditorSession.CloneBytes(data);
         GetList(data);
 
         RandSettings.GetFormSettings(this, PNL_RandOptions.Controls);
         exclusionSync = ShopPickupUiHelper.CreatePickupSync(Main.Config, CHK_BanBad, CHK_BanOP, B_Exclusions);
         ShopPickupUiHelper.AttachPickupToolTips(new ToolTip(), CHK_BanBad, CHK_BanOP, B_Exclusions);
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
+
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                byte[] result = TryBuildBytes(showAlert: true)
+                    ?? throw new InvalidOperationException("Pickup drop rate columns must each sum to 100.");
+                g_pickup[0] = result;
+                g_pickup.Save();
+            },
+            onReset: () =>
+            {
+                dgvCommon.EndEdit();
+                GetList(origData);
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, PNL_RandOptions.Controls),
+            saveTargetDescription: "Writes updated Pickup tables to the ROM GARC.");
     }
+
+    private readonly EditorSession session;
+    private readonly byte[] origData;
 
     private readonly LazyGARCFile g_pickup;
     private readonly string[] items;
@@ -91,6 +115,7 @@ public partial class PickupEditor7 : Form
 
     private void GetList(byte[] data)
     {
+        dgvCommon.Rows.Clear();
         // Fill Data
         int rows = BitConverter.ToUInt16(data, 0) - 1; // nice editor gamefreak
         dgvCommon.Rows.Add(rows);
@@ -109,8 +134,9 @@ public partial class PickupEditor7 : Form
         }
     }
 
-    private byte[] SetList()
+    private byte[] TryBuildBytes(bool showAlert)
     {
+        dgvCommon.EndEdit();
         int rows = dgvCommon.RowCount;
         int[][] rates = new int[rows][];
         for (int i = 0; i < rates.Length; i++)
@@ -122,7 +148,7 @@ public partial class PickupEditor7 : Form
             for (int r = 0; r < rows; r++)
             {
                 var cell = dgvCommon.Rows[r].Cells[i + 1];
-                if (!int.TryParse(cell.Value.ToString(), out var val))
+                if (!int.TryParse(cell.Value?.ToString(), out var val))
                 {
                     cell.Value = 0.ToString();
                     continue;
@@ -138,7 +164,8 @@ public partial class PickupEditor7 : Form
             if (sum == 100) // good
                 continue;
 
-            WinFormsUtil.Alert($"Sum of Column {i + 1} needs to equal 100.", $"Got {sum}.");
+            if (showAlert)
+                WinFormsUtil.Alert($"Sum of Column {i + 1} needs to equal 100.", $"Got {sum}.");
             return null;
         }
 
@@ -148,8 +175,8 @@ public partial class PickupEditor7 : Form
         for (int i = 0; i < rows; i++)
         {
             var r = dgvCommon.Rows[i];
-            string item = r.Cells[0].Value.ToString();
-            int itemindex = Array.IndexOf(items, item);
+            string item = r.Cells[0].Value?.ToString() ?? items[0];
+            int itemindex = Math.Max(0, Array.IndexOf(items, item));
             bw.Write((ushort)itemindex);
 
             foreach (var b in rates[i])
@@ -158,21 +185,22 @@ public partial class PickupEditor7 : Form
         return ms.ToArray();
     }
 
+    private bool HasUnsavedChanges()
+    {
+        byte[] current = TryBuildBytes(showAlert: false);
+        return current == null || !EditorSession.BytesEqual(current, origData);
+    }
+
     private void B_Save_Click(object sender, EventArgs e)
     {
-        byte[] result = SetList();
-        if (result == null)
+        if (TryBuildBytes(showAlert: true) == null)
             return;
-
-        RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
-        g_pickup[0] = result;
-        g_pickup.Save();
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
     }
 
     private void B_Exclusions_Click(object sender, EventArgs e)
@@ -182,9 +210,6 @@ public partial class PickupEditor7 : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize pickup lists?"))
-            return;
-
         int[] validItems = [.. ShopPickupEnhancementEngine.BuildItemPool(
             Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems)];
 
@@ -196,14 +221,10 @@ public partial class PickupEditor7 : Form
             if (ctr < validItems.Length) continue;
             Util.Shuffle(validItems); ctr = 0;
         }
-        WinFormsUtil.Alert("Randomized!");
     }
 
     private void B_AddRow_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Add a row at the bottom?"))
-            return;
-
         int row = dgvCommon.RowCount;
         dgvCommon.Rows.Add();
         dgvCommon.Rows[row].Cells[0].Value = items[0];
@@ -213,9 +234,7 @@ public partial class PickupEditor7 : Form
 
     private void B_DeleteRow_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Delete the bottom row?"))
-            return;
-
-        dgvCommon.Rows.RemoveAt(dgvCommon.RowCount - 1);
+        if (dgvCommon.RowCount > 0)
+            dgvCommon.Rows.RemoveAt(dgvCommon.RowCount - 1);
     }
 }

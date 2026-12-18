@@ -34,9 +34,13 @@ public partial class SMWE : Form
         rate_spec = LoadRateNUD();
 
         encdata = ed;
+        zoneDataRef = zd;
+        worldDataRef = wd;
+        goodLocationList = locationList;
         var areas = Area7.GetArray(ed, zd, wd, locationList);
         Areas = [.. areas.OrderBy(a => a.Zones[0].Name)];
 
+        origEncData = EditorSession.CloneFiles(encdata.Files);
         LoadData();
         RandSettings.GetFormSettings(this, GB_Tweak.Controls);
 
@@ -54,8 +58,64 @@ public partial class SMWE : Form
         tip.SetToolTip(CHK_SeparateDayNight, "When checked, Day and Night tables randomize independently. Uncheck to mirror Day species onto Night.");
         tip.SetToolTip(CHK_SyncFirstEnc, "Syncs the fixed Route 1 Lv 3 Pikipek encounter with whatever replaces Pikipek on Route 1.");
 
+        B_Save.Text = "Apply Map Edits";
+        tip.SetToolTip(B_Save, "Commits manual edits on this encounter table in memory. Click Save at the bottom to write changes to the ROM.");
+
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (CurrentTableDirty())
+                {
+                    var sum = TotalEncounterRate;
+                    if (sum != 100 && sum != 0)
+                        throw new InvalidOperationException("Encounter rates must add up to either 0% or 100%.");
+                    B_Save_Click(this, EventArgs.Empty);
+                }
+                if (CHK_SyncFirstEnc.Checked && pendingPikipekSpecies > 0)
+                    WildEncounterEnhancementEngine.SyncGen7Route1Pikipek(Main.Config, pendingPikipekSpecies, pendingPikipekForm);
+            },
+            onReset: () =>
+            {
+                for (int i = 0; i < origEncData.Length; i++)
+                    encdata[i] = EditorSession.CloneBytes(origEncData[i]);
+                Areas = [.. Area7.GetArray(encdata, zoneDataRef, worldDataRef, goodLocationList).OrderBy(a => a.Zones[0].Name)];
+                pendingPikipekSpecies = 0;
+                pendingPikipekForm = 0;
+                UpdatePanel(null, null);
+            },
+            onDiscard: () =>
+            {
+                for (int i = 0; i < origEncData.Length; i++)
+                    encdata[i] = EditorSession.CloneBytes(origEncData[i]);
+                pendingPikipekSpecies = 0;
+                pendingPikipekForm = 0;
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, GB_Tweak.Controls),
+            saveTargetDescription: "Writes updated Wild Encounters (and Route 1 Pikipek sync if enabled) to the ROM.");
         // ExportEncounters("um", "uu");
     }
+
+    private readonly EditorSession session;
+    private readonly LazyGARCFile zoneDataRef;
+    private readonly LazyGARCFile worldDataRef;
+    private readonly string[] goodLocationList;
+    private readonly byte[][] origEncData;
+    private int pendingPikipekSpecies;
+    private int pendingPikipekForm;
+    private byte[] loadedCurrentTableData;
+
+    private bool CurrentTableDirty()
+    {
+        if (CB_LocationID.SelectedIndex < 0 || !Areas[CB_LocationID.SelectedIndex].HasTables || CurrentTable == null || loadedCurrentTableData == null)
+            return false;
+        CurrentTable.Write();
+        return !EditorSession.BytesEqual(CurrentTable.Data, loadedCurrentTableData);
+    }
+
+    private bool HasUnsavedChanges() =>
+        CurrentTableDirty() || !EditorSession.FilesEqual(encdata.Files, origEncData) || pendingPikipekSpecies > 0;
 
     private NumericUpDown[] LoadRateNUD()
     {
@@ -122,7 +182,7 @@ public partial class SMWE : Form
         return list;
     }
 
-    private readonly Area7[] Areas;
+    private Area7[] Areas;
     private readonly LazyGARCFile encdata;
     private readonly string[] speciesList = Main.Config.GetText(TextName.SpeciesNames);
     private readonly Font font;
@@ -182,10 +242,12 @@ public partial class SMWE : Form
         GB_Encounters.Enabled = Map.HasTables;
         if (!Map.HasTables)
         {
+            loadedCurrentTableData = null;
             loadingdata = false;
             return;
         }
         CurrentTable = new EncounterTable(Map.Tables[CB_TableID.SelectedIndex].Data);
+        loadedCurrentTableData = (byte[])Map.Tables[CB_TableID.SelectedIndex].Data.Clone();
         LoadTable(CurrentTable);
 
         loadingdata = false;
@@ -371,6 +433,7 @@ public partial class SMWE : Form
 
         // Set data back to GARC
         encdata[area.FileNumber] = Area7.GetDayNightTableBinary(area.Tables);
+        loadedCurrentTableData = (byte[])CurrentTable.Data.Clone();
     }
 
     private void B_Export_Click(object sender, EventArgs e)
@@ -400,15 +463,10 @@ public partial class SMWE : Form
     // Randomization & Bulk Modification
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings at the bottom left."))
-            return;
-
         Enabled = false;
         ExecuteRandomization();
         UpdatePanel(null, null);
         Enabled = true;
-
-        WinFormsUtil.Alert("Randomized all Wild Encounters according to specification!", "Press the Dump Tables button to view the new Wild Encounter information!");
     }
 
     private void ExecuteRandomization()
@@ -452,15 +510,15 @@ public partial class SMWE : Form
             TableRandomizationOption = CB_SlotRand.SelectedIndex,
             LevelAmplifier = NUD_LevelAmp.Value,
             ModifyLevel = CHK_Level.Checked,
+            DeferFirstEncounterSync = true,
         };
         wild7.Execute(Areas, encdata);
+        pendingPikipekSpecies = CHK_SyncFirstEnc.Checked ? wild7.PendingRoute1PikipekSpecies : 0;
+        pendingPikipekForm = CHK_SyncFirstEnc.Checked ? wild7.PendingRoute1PikipekForm : 0;
     }
 
     private void CopySOS_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Copy initial species to SOS slots?", "Cannot undo.") != DialogResult.Yes)
-            return;
-
         // first table is copied to all other tables except weather (last)
         for (int i = 1; i < nup_spec.Length - 1; i++)
         {
@@ -470,14 +528,10 @@ public partial class SMWE : Form
                 cb_spec[i][s].SelectedIndex = cb_spec[0][s].SelectedIndex;
             }
         }
-        WinFormsUtil.Alert("All initial species copied to SOS slots!");
     }
 
     private void ModifyAllLevelRanges(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Level ranges?", "Cannot undo."))
-            return;
-
         // Disable Interface while modifying
         Enabled = false;
 
@@ -497,7 +551,6 @@ public partial class SMWE : Form
 
         // Enable Interface... modification complete.
         Enabled = true;
-        WinFormsUtil.Alert("Modified all Level ranges according to specification!", "Press the Dump Tables button to view the new Level ranges!");
 
         UpdatePanel(sender, e);
     }
@@ -534,7 +587,7 @@ public partial class SMWE : Form
 
     private void SMWE_FormClosing(object sender, FormClosingEventArgs e)
     {
-        RandSettings.SetFormSettings(this, GB_Tweak.Controls);
+        // Handled cleanly by EditorSession.
     }
 }
 

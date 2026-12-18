@@ -42,6 +42,44 @@ public partial class PersonalEditor7 : Form
         CHK_TMCompat_CheckedChanged(null, null);
         UpdateBannedAbilitiesButton();
         InitEnhancementToolTips();
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (entry > -1) SaveEntry();
+            },
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                Main.Config.InitializePersonal();
+            },
+            onBeforeClose: () =>
+            {
+                tmTutorConfig.SaveToRandSettings();
+                RandSettings.SetFormSettings(this, TP_Randomizer.Controls);
+            },
+            saveTargetDescription: "Writes updated Pokémon stats, types, abilities, items, and compatibility to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        if (entry > -1) SaveEntry();
+        return !EditorSession.FilesEqual(files, origFiles);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreFiles(files, origFiles);
+        Main.Config.InitializePersonal();
+        if (entry > -1)
+            ReadEntry();
     }
 
     private HashSet<int> bannedAbilities = [];
@@ -408,8 +446,6 @@ public partial class PersonalEditor7 : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Enhancements tab.") != DialogResult.Yes)
-            return;
         SaveEntry();
 
         ushort[] compatTutors = Main.Config.USUM
@@ -464,13 +500,10 @@ public partial class PersonalEditor7 : Form
         Main.SpeciesStat.Select(z => z.Write()).ToArray().CopyTo(files, 0);
 
         ReadEntry();
-        WinFormsUtil.Alert("Randomized all Pokémon Personal data entries according to specification!", "Press the Dump All button to view the new Personal data!");
     }
 
     private void B_ModifyAll(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all? Cannot undo.", "Double check Modification settings in the Enhancements tab.") != DialogResult.Yes) return;
-
         for (int i = 1; i < CB_Species.Items.Count; i++)
         {
             CB_Species.SelectedIndex = i; // Get new Species
@@ -522,7 +555,6 @@ public partial class PersonalEditor7 : Form
                 TB_CatchRate.Text = ((int)NUD_CatchRateMod.Value).ToString();
         }
         CB_Species.SelectedIndex = 1;
-        WinFormsUtil.Alert("Modified all Pokémon Personal data entries according to specification!", "Press the Dump All button to view the new Personal data!");
     }
 
     private bool dumping;
@@ -600,8 +632,6 @@ public partial class PersonalEditor7 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        if (entry > -1) SaveEntry();
-        tmTutorConfig.SaveToRandSettings();
-        RandSettings.SetFormSettings(this, TP_Randomizer.Controls);
+        // Handled cleanly by EditorSession.
     }
 }

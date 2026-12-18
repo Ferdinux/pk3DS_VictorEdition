@@ -1,6 +1,7 @@
 ﻿using pk3DS.Core;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 
@@ -53,7 +54,42 @@ public partial class ShinyRate : Form
         ChangeRerolls(null, null);
 
         CheckAlwaysShiny();
+
+        origRerolls = (int)NUD_Rerolls.Value;
+        origAlwaysShiny = CHK_EverythingShiny.Enabled && CHK_EverythingShiny.Checked;
+        int extraW = B_Cancel.Width + 16;
+        int shiftY = Math.Max(0, label1.Bottom + 8 - B_Save.Top);
+        MaximumSize = Size.Empty;
+        ClientSize = new Size(ClientSize.Width + extraW, ClientSize.Height + shiftY);
+        if (MinimumSize.Width > 0)
+            MinimumSize = new Size(MinimumSize.Width + extraW, MinimumSize.Height + shiftY);
+        MaximumSize = new Size(Width, Height);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: () => (int)NUD_Rerolls.Value != origRerolls || (CHK_EverythingShiny.Enabled && CHK_EverythingShiny.Checked != origAlwaysShiny),
+            onSave: () =>
+            {
+                WriteCodePatch();
+                if (CHK_EverythingShiny.Enabled)
+                    exefsData[alwaysIndex] = CHK_EverythingShiny.Checked ? (byte)0xEA : (byte)0x0A;
+                File.WriteAllBytes(codebin, exefsData);
+            },
+            onReset: () =>
+            {
+                NUD_Rerolls.Value = origRerolls;
+                if (CHK_EverythingShiny.Enabled)
+                    CHK_EverythingShiny.Checked = origAlwaysShiny;
+                ChangeRerolls(null, null);
+            },
+            saveTargetDescription: "Writes updated Shiny Rate patch to ExeFS code.bin.");
     }
+
+    private readonly EditorSession session;
+    private readonly int origRerolls;
+    private readonly bool origAlwaysShiny;
 
     private readonly List<Instruction> InstructionList = [];
     private readonly bool modified;
@@ -110,15 +146,11 @@ public partial class ShinyRate : Form
         CHK_EverythingShiny.Checked = always;
     }
 
-    private void B_Cancel_Click(object sender, EventArgs e) => Close();
+    private void B_Cancel_Click(object sender, EventArgs e) => session.RequestCancel();
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        WriteCodePatch();
-        if (CHK_EverythingShiny.Enabled)
-            exefsData[alwaysIndex] = CHK_EverythingShiny.Checked ? (byte)0xEA : (byte)0x0A;
-        File.WriteAllBytes(codebin, exefsData);
-        Close();
+        session.RequestSave();
     }
 
     private void ChangeRerolls(object sender, EventArgs e)
@@ -151,10 +183,14 @@ public partial class ShinyRate : Form
     {
         if (modified)
         {
+            if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Restore original Shiny Rate in ExeFS code.bin?") != DialogResult.Yes)
+                return;
             new byte[] { 0x23, 0x00, 0xD4, 0xE5 }.CopyTo(exefsData, offset);
             File.WriteAllBytes(codebin, exefsData);
+            session.MarkSavedAndClose();
+            return;
         }
-        Close();
+        session.RequestCancel();
     }
 
     private void ChangePercent(object sender, EventArgs e)

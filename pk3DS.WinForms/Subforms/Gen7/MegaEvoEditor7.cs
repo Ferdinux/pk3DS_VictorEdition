@@ -49,6 +49,28 @@ public partial class MegaEvoEditor7 : Form
         #endregion
         Setup();
         CB_Species.SelectedIndex = 0;
+
+        origFiles = EditorSession.CloneFiles(files);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: SetEntry,
+            onReset: () =>
+            {
+                EditorSession.RestoreFiles(files, origFiles);
+                GetEntry();
+            },
+            onDiscard: () => EditorSession.RestoreFiles(files, origFiles),
+            saveTargetDescription: "Writes updated Mega Evolution entries to the ROM.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[][] origFiles;
+
+    private bool HasUnsavedChanges()
+    {
+        SetEntry();
+        return !EditorSession.FilesEqual(files, origFiles);
     }
 
     private void Setup()
@@ -186,7 +208,7 @@ public partial class MegaEvoEditor7 : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        SetEntry();
+        // Handled cleanly by EditorSession.
     }
 
     private void B_Dump_Click(object sender, EventArgs e)

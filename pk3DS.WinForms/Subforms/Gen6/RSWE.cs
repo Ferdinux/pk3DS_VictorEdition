@@ -1,5 +1,6 @@
 ﻿using pk3DS.Core;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -279,7 +280,50 @@ public partial class RSWE : Form
         tip.SetToolTip(CB_WildMode, "Random: independent random per slot. Area/Route/Global 1-to-1: consistent species swap at that scope. Catch 'Em All: cycles every allowed species before repeating. Type-Themed: assigns one type theme per area.");
         tip.SetToolTip(CB_StageFilter, "Restricts wild replacements by evolutionary stage or minimum legal evolution level.");
         tip.SetToolTip(CHK_SyncFirstEnc, "Syncs the scripted first wild battle on Route 101 (the fixed Lv. 3 Wurmple stored separately in DllField.cro) with whatever species replaced Wurmple on Route 101, avoiding an unrandomized or inconsistent opening encounter.");
+
+        B_Save.Text = "Apply Map Edits";
+        tip.SetToolTip(B_Save, "Commits manual edits on this map in memory. Click Save at the bottom to write changes to the ROM.");
+
+        origEncDir = EditorSession.SnapshotDirectory("encdata");
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (CurrentMapDirty())
+                    B_Save_Click(this, EventArgs.Empty);
+                if (CHK_SyncFirstEnc.Checked && pendingRoute101Species > 0)
+                    WildEncounterEnhancementEngine.SyncORASRoute101Wurmple(Main.RomFSPath, pendingRoute101Species, pendingRoute101Form);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreDirectory(origEncDir);
+                decStorage = File.ReadAllBytes(encdatapaths[1]);
+                pendingRoute101Species = 0;
+                pendingRoute101Form = 0;
+                CB_LocationID_SelectedIndexChanged(null, null);
+            },
+            onDiscard: () =>
+            {
+                EditorSession.RestoreDirectory(origEncDir);
+                pendingRoute101Species = 0;
+                pendingRoute101Form = 0;
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, GB_Tweak.Controls),
+            saveTargetDescription: "Writes updated Wild Encounters (and Route 101 Wurmple sync if enabled) to the ROM.");
     }
+
+    private readonly EditorSession session;
+    private readonly Dictionary<string, byte[]> origEncDir;
+    private byte[] loadedMapEncData = [];
+    private int pendingRoute101Species;
+    private int pendingRoute101Form;
+
+    private bool CurrentMapDirty() =>
+        CB_LocationID.SelectedIndex >= 0 && !EditorSession.BytesEqual(HasData() ? MakeEncounterData() : [], loadedMapEncData);
+
+    private bool HasUnsavedChanges() =>
+        CurrentMapDirty() || !EditorSession.DirectoryMatchesSnapshot(origEncDir) || pendingRoute101Species > 0;
 
     private readonly ComboBox[] All_Species;
     private readonly NumericUpDown[] All_Min;
@@ -441,6 +485,7 @@ public partial class RSWE : Form
             if (length < 0xF6) //no encounters in this map
             {
                 ClearData();
+                loadedMapEncData = [];
                 return;
             }
         }
@@ -450,6 +495,7 @@ public partial class RSWE : Form
         byte[] encounterdata = new byte[0xF6];
         Array.Copy(filedata, offset, encounterdata, 0, 0xF6);
         ParseEncounterTable(encounterdata);
+        loadedMapEncData = HasData() ? MakeEncounterData() : [];
     }
 
     // Utility
@@ -601,14 +647,13 @@ public partial class RSWE : Form
             encdata = MakeEncounterData();
             Array.Copy(encdata, 0x0, decStorage, ENOfs, 0xF4); //copy encounter tables to EN 2pack storage
             File.WriteAllBytes(encdatapaths[1], decStorage);
+            loadedMapEncData = HasData() ? MakeEncounterData() : [];
         }
     }
 
     // Randomization
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Horde tab.") != DialogResult.Yes) return;
-
         Enabled = false;
 
         // Calculate % diff we will apply to each level
@@ -771,11 +816,10 @@ public partial class RSWE : Form
             B_Save_Click(sender, e);
         }
 
-        if (CHK_SyncFirstEnc.Checked && route101Species > 0)
-            WildEncounterEnhancementEngine.SyncORASRoute101Wurmple(Main.RomFSPath, route101Species, route101Form);
+        pendingRoute101Species = CHK_SyncFirstEnc.Checked ? route101Species : 0;
+        pendingRoute101Form = CHK_SyncFirstEnc.Checked ? route101Form : 0;
 
         Enabled = true;
-        WinFormsUtil.Alert("Randomized all Wild Encounters according to specification!", "Press the Dump Tables button to view the new Wild Encounter information!");
     }
 
     private static int CountUnique(int[] list)
@@ -884,8 +928,6 @@ public partial class RSWE : Form
 
     private void ModifyLevels(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Level ranges?", "Cannot undo.") != DialogResult.Yes) return;
-
         // Disable Interface while modifying
         Enabled = false;
 
@@ -910,11 +952,10 @@ public partial class RSWE : Form
         }
         // Enable Interface... modification complete.
         Enabled = true;
-        WinFormsUtil.Alert("Modified all Level ranges according to specification!", "Press the Dump Tables button to view the new Level ranges!");
     }
 
     private void RSWE_FormClosing(object sender, FormClosingEventArgs e)
     {
-        RandSettings.SetFormSettings(this, GB_Tweak.Controls);
+        // Handled cleanly by EditorSession.
     }
 }

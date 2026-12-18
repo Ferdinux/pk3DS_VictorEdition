@@ -11,6 +11,7 @@ namespace pk3DS.WinForms;
 
 public sealed class FieldItemsEditor : Form
 {
+    private readonly EditorSession session;
     private readonly FieldItemHandler handler;
     private readonly List<FieldItemSlot> slots;
     private readonly string[] itemNames;
@@ -177,9 +178,7 @@ public sealed class FieldItemsEditor : Form
             Location = new Point(566, 462),
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
-            Enabled = false,
         };
-        B_Save.Click += B_Save_Click;
 
         B_Cancel = new Button
         {
@@ -188,9 +187,20 @@ public sealed class FieldItemsEditor : Form
             Size = new Size(80, 28),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
         };
-        B_Cancel.Click += (_, _) => Close();
 
         Controls.AddRange([L_Summary, L_Warning, gbMode, gbOptions, DGV_Preview, B_Randomize, B_Save, B_Cancel]);
+
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: SaveChanges,
+            onReset: ResetChanges,
+            onBeforeClose: () => RandSettings.SetFormSettings(this, Controls),
+            saveTargetDescription: "Writes all randomized field item changes to the ROM.",
+            wireSaveCancelClicks: true);
 
         RandSettings.GetFormSettings(this, Controls);
         RB_Shuffle.CheckedChanged += (_, _) => UpdateOptionEnabledStates();
@@ -305,7 +315,6 @@ public sealed class FieldItemsEditor : Form
                 CHK_LeaveTMsUnchanged.Checked,
                 excludedItems);
             PopulateGrid();
-            B_Save.Enabled = true;
         }
         catch (InvalidOperationException ex)
         {
@@ -313,19 +322,19 @@ public sealed class FieldItemsEditor : Form
         }
     }
 
-    private void B_Save_Click(object sender, EventArgs e)
+    private bool HasUnsavedChanges() =>
+        slots.Any(s => s.CurrentItemId != s.OriginalItemId);
+
+    private void ResetChanges()
     {
-        try
-        {
-            handler.Save(slots);
-            FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
-            RandSettings.SetFormSettings(this, Controls);
-            WinFormsUtil.Alert("Field items randomized and saved!");
-            Close();
-        }
-        catch (Exception ex)
-        {
-            WinFormsUtil.Error("Failed to save field items.", ex.Message);
-        }
+        foreach (var slot in slots)
+            slot.CurrentItemId = slot.OriginalItemId;
+        PopulateGrid();
+    }
+
+    private void SaveChanges()
+    {
+        handler.Save(slots);
+        FieldItemsExclusionForm.WriteExcludedFile(LastExcludedPath, excludedItems, validNonTMItems);
     }
 }

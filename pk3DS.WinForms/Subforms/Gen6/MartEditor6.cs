@@ -31,12 +31,35 @@ public partial class MartEditor6 : Form
             new ToolTip(),
             B_SelectMarts, CHK_BanBad, CHK_BanOP, CHK_BanRegular,
             CHK_GuaranteeEvo, CHK_GuaranteeX, B_Exclusions, B_CheapCandies);
-        FormClosing += (_, _) =>
-        {
-            MartSelectionStore.Save(MartSelectionKey, selectedMarts);
-            RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
-        };
+
+        origData = EditorSession.CloneBytes(data);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (entry > -1) SetList();
+                File.WriteAllBytes(codebin, data);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(data, origData);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(data, origData),
+            onBeforeClose: () =>
+            {
+                MartSelectionStore.Save(MartSelectionKey, selectedMarts);
+                RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
+            },
+            saveTargetDescription: "Writes updated Poké Mart inventories to ExeFS code.bin.");
     }
+
+    private readonly EditorSession session;
+    private readonly byte[] origData;
 
     private static int GetDataOffset(byte[] data)
     {
@@ -182,15 +205,18 @@ public partial class MartEditor6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        if (entry > -1) SetList();
-        RandSettings.SetFormSettings(this, GB_RandOptions.Controls);
-        File.WriteAllBytes(codebin, data);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        if (entry > -1) SetList();
+        return !EditorSession.BytesEqual(data, origData);
     }
 
     private void UpdateSelectMartsButton()
@@ -234,9 +260,6 @@ public partial class MartEditor6 : Form
             return;
         }
 
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize mart inventories?"))
-            return;
-
         if (entry > -1) SetList();
 
         var pool = ShopPickupEnhancementEngine.BuildItemPool(
@@ -268,6 +291,5 @@ public partial class MartEditor6 : Form
         }
 
         GetList();
-        WinFormsUtil.Alert("Randomized!");
     }
 }

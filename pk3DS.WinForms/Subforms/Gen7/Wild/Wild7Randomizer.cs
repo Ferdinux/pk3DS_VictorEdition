@@ -18,6 +18,9 @@ public class Wild7Randomizer
     public int TableRandomizationOption { private get; set; }
     public decimal LevelAmplifier { private get; set; }
     public bool ModifyLevel { private get; set; }
+    public bool DeferFirstEncounterSync { get; set; }
+    public int PendingRoute1PikipekSpecies { get; private set; }
+    public int PendingRoute1PikipekForm { get; private set; }
 
     private void RandomizeTable7(EncounterTable Table, int slotStart, int slotStop, string areaKey, string routeKey)
     {
@@ -118,7 +121,9 @@ public class Wild7Randomizer
             encdata[Map.FileNumber] = Area7.GetDayNightTableBinary(Map.Tables);
         }
 
-        if (opts.SyncFirstFixedEncounter && route1PikipekSpecies > 0 && Config != null)
+        PendingRoute1PikipekSpecies = route1PikipekSpecies;
+        PendingRoute1PikipekForm = route1PikipekForm;
+        if (!DeferFirstEncounterSync && opts.SyncFirstFixedEncounter && route1PikipekSpecies > 0 && Config != null)
             WildEncounterEnhancementEngine.SyncGen7Route1Pikipek(Config, route1PikipekSpecies, route1PikipekForm);
     }
 

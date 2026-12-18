@@ -1,5 +1,6 @@
 ﻿using pk3DS.Core;
 using System;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -22,6 +23,7 @@ public partial class StaticEncounterEditor6 : Form
             return;
         }
         InitializeComponent();
+        ClientSize = new Size(ClientSize.Width + B_Cancel.Width + 12, ClientSize.Height);
 
         specieslist[0] = "---";
         itemlist[0] = "(None)"; // blank == -1
@@ -31,12 +33,32 @@ public partial class StaticEncounterEditor6 : Form
         CB_HeldItem.Items.Clear();
         CB_HeldItem.Items.AddRange(itemlist);
         LoadData();
+        origFieldData = EditorSession.CloneBytes(FieldData);
         RandSettings.GetFormSettings(this, tabPage2.Controls);
         var tip = new ToolTip();
         Disposed += (_, _) => tip.Dispose();
         tip.SetToolTip(CHK_LinkStatics, "Synchronizes multi-entry story encounters (e.g. Xerneas/Yveltal in XY, Kyogre/Groudon/Deoxys in ORAS) to the same species and form.");
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, tabPage2.Controls);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SaveEntry();
+                SaveData();
+            },
+            onReset: ResetData,
+            onDiscard: () => EditorSession.RestoreBytes(FieldData, origFieldData),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, tabPage2.Controls),
+            saveTargetDescription: "Writes updated Static Encounters to DllField.cro.",
+            customResetLocation: new Point(B_RandAll.Left - B_Cancel.Width - 6, B_Save.Top),
+            customResetSize: new Size(B_Cancel.Width, B_Save.Height));
     }
+
+    private readonly EditorSession session;
+    private byte[] origFieldData;
 
     private readonly string FieldPath = Path.Combine(Main.RomFSPath, "DllField.cro");
     private byte[] FieldData;
@@ -60,15 +82,39 @@ public partial class StaticEncounterEditor6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        SaveEntry();
-        SaveData();
-        RandSettings.SetFormSettings(this, tabPage2.Controls);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        SaveEntry();
+        byte[] probe = EditorSession.CloneBytes(FieldData);
+        for (int i = 0; i < EncounterData.Length; i++)
+        {
+            int offset = fieldOffset + (i * fieldSize);
+            Array.Copy(EncounterData[i].Write(), 0, probe, offset, fieldSize);
+        }
+        return !EditorSession.BytesEqual(probe, origFieldData);
+    }
+
+    private void ResetData()
+    {
+        EditorSession.RestoreBytes(FieldData, origFieldData);
+        loaded = false;
+        LB_Encounters.Items.Clear();
+        for (int i = 0; i < EncounterData.Length; i++)
+        {
+            EncounterData[i] = new EncounterStatic6(FieldData.Skip(fieldOffset + (i * fieldSize)).Take(fieldSize).ToArray());
+            LB_Encounters.Items.Add($"{i:00} - {specieslist[EncounterData[i].Species]}");
+        }
+        entry = -1;
+        loaded = true;
+        LB_Encounters.SelectedIndex = 0;
     }
 
     private void LoadData()
@@ -141,7 +187,8 @@ public partial class StaticEncounterEditor6 : Form
     private void SaveEntry()
     {
         EncounterData[entry].Species = (ushort)CB_Species.SelectedIndex;
-        EncounterData[entry].HeldItem = CB_HeldItem.SelectedIndex;
+        if (!(EncounterData[entry].HeldItem < 0 && CB_HeldItem.SelectedIndex == 0))
+            EncounterData[entry].HeldItem = CB_HeldItem.SelectedIndex;
         EncounterData[entry].Level = (byte)NUD_Level.Value;
         EncounterData[entry].Form = (byte)NUD_Form.Value;
         EncounterData[entry].Ability = (sbyte)CB_Ability.SelectedIndex;
@@ -152,8 +199,6 @@ public partial class StaticEncounterEditor6 : Form
 
     private void B_RandAll_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes) return;
-
         var formrand = new FormRandomizer(Main.Config) { AllowMega = false, AllowAlolanForm = false };
         var specrand = new SpeciesRandomizer(Main.Config)
         {
@@ -235,7 +280,6 @@ public partial class StaticEncounterEditor6 : Form
             CB_Gender.SelectedIndex = 0; // random
         }
         SaveEntry();
-        WinFormsUtil.Alert("Randomized all Static Encounters according to specification!");
     }
 
     private void ChangeSpecies(object sender, EventArgs e)
@@ -246,13 +290,11 @@ public partial class StaticEncounterEditor6 : Form
 
     private void ModifyLevels(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Levels?", "Cannot undo.") != DialogResult.Yes) return;
-
         for (int i = 0; i < LB_Encounters.Items.Count; i++)
         {
             LB_Encounters.SelectedIndex = i;
             NUD_Level.Value = Randomizer.GetModifiedLevel((int)NUD_Level.Value, NUD_LevelBoost.Value);
         }
-        WinFormsUtil.Alert("Modified all Levels according to specification!");
+        SaveEntry();
     }
 }

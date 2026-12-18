@@ -30,6 +30,45 @@ public partial class OPower : Form
         for (int i = 1; i < powerData.Length; i++) CB_Item.Items.Add(i);
         CB_Item.SelectedIndex = 0;
         WinFormsUtil.Alert("More research is required for giving S/MAX O-Powers ingame.");
+
+        origExefsData = EditorSession.CloneBytes(exefsData);
+        session = EditorSession.AttachBar(
+            this,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                if (codebin == null || exefsData == null || exefsData.Length % 0x200 != 0)
+                    return;
+                FlushBuffer();
+                File.WriteAllBytes(codebin, exefsData);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(exefsData, origExefsData);
+                for (int i = 0; i < powerData.Length; i++)
+                    powerData[i] = exefsData.Skip(offset + (22 * i)).Take(22).ToArray();
+                GetEntry();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(exefsData, origExefsData),
+            saveTargetDescription: "Writes updated O-Power settings to ExeFS code.bin.");
+    }
+
+    private readonly EditorSession session;
+    private readonly byte[] origExefsData;
+
+    private void FlushBuffer()
+    {
+        SetEntry();
+        for (int i = 0; i < powerData.Length; i++)
+            Array.Copy(powerData[i], 0, exefsData, offset + (i * powerData[i].Length), powerData[i].Length);
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        if (codebin == null || exefsData == null || exefsData.Length % 0x200 != 0)
+            return false;
+        FlushBuffer();
+        return !EditorSession.BytesEqual(exefsData, origExefsData);
     }
 
     private readonly string codebin;
@@ -115,13 +154,6 @@ public partial class OPower : Form
 
     private void Form_Closing(object sender, FormClosingEventArgs e)
     {
-        if (codebin == null || exefsData == null || exefsData.Length % 0x200 != 0)
-            return;
-        SetEntry();
-        // Copy data back to storage
-        for (int i = 0; i < powerData.Length; i++)
-            Array.Copy(powerData[i], 0, exefsData, offset + (i * powerData[i].Length), powerData[i].Length);
-        if (ModifierKeys != Keys.Control)
-            File.WriteAllBytes(codebin, exefsData);
+        // Handled cleanly by EditorSession.
     }
 }

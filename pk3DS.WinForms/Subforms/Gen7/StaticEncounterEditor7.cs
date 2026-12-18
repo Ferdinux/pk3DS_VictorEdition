@@ -209,9 +209,39 @@ public partial class StaticEncounterEditor7 : Form
         tip.SetToolTip(CHK_AllyItemZ, "In Sensible mode, allows SOS Allies to receive a type-matching usable Z-Crystal.");
         tip.SetToolTip(CHK_TotemLevel, "Scales Totem and Ally levels independently using the Totem multiplier.");
         tip.SetToolTip(B_ConfigurePerTotem, "Opens per-battle overrides so individual Totem trials can keep Global rules or define custom species, allies, items, aura, and levels.");
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, Tab_Randomizer.Controls);
+
+        origFile0 = EditorSession.CloneBytes(files[0]);
+        origFile1 = EditorSession.CloneBytes(files[1]);
+        origFile4 = EditorSession.CloneBytes(files[4]);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SetGift();
+                SetEncounter();
+                SetTrade();
+                SaveData();
+            },
+            onReset: ResetData,
+            onDiscard: () =>
+            {
+                files[0] = EditorSession.CloneBytes(origFile0);
+                files[1] = EditorSession.CloneBytes(origFile1);
+                files[4] = EditorSession.CloneBytes(origFile4);
+            },
+            onBeforeClose: () => RandSettings.SetFormSettings(this, Tab_Randomizer.Controls),
+            saveTargetDescription: "Writes updated Gifts, Starters, Static Encounters, Totem Battles, and Trades to the ROM.");
         // ExportEncounters();
     }
+
+    private readonly EditorSession session;
+    private readonly byte[] origFile0;
+    private readonly byte[] origFile1;
+    private readonly byte[] origFile4;
 
     private void GetListBoxEntries()
     {
@@ -235,17 +265,54 @@ public partial class StaticEncounterEditor7 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        SetGift();
-        SetEncounter();
-        SetTrade();
-        SaveData();
-        RandSettings.SetFormSettings(this, Tab_Randomizer.Controls);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        SetGift();
+        SetEncounter();
+        SetTrade();
+        byte[] cur0 = Gifts.SelectMany(file => file.Data).ToArray();
+        byte[] cur1 = Encounters.SelectMany(file => file.Data).ToArray();
+        byte[] cur4 = Trades.SelectMany(file => file.Data).ToArray();
+        return !EditorSession.BytesEqual(cur0, origFile0)
+            || !EditorSession.BytesEqual(cur1, origFile1)
+            || !EditorSession.BytesEqual(cur4, origFile4);
+    }
+
+    private void ResetData()
+    {
+        for (int i = 0; i < Gifts.Length; i++)
+        {
+            byte[] entry = new byte[EncounterGift7.SIZE];
+            Array.Copy(origFile0, i * EncounterGift7.SIZE, entry, 0, entry.Length);
+            Gifts[i] = new EncounterGift7(entry);
+        }
+        for (int i = 0; i < Encounters.Length; i++)
+        {
+            byte[] entry = new byte[EncounterStatic7.SIZE];
+            Array.Copy(origFile1, i * EncounterStatic7.SIZE, entry, 0, entry.Length);
+            Encounters[i] = new EncounterStatic7(entry);
+        }
+        for (int i = 0; i < Trades.Length; i++)
+        {
+            byte[] entry = new byte[EncounterTrade7.SIZE];
+            Array.Copy(origFile4, i * EncounterTrade7.SIZE, entry, 0, entry.Length);
+            Trades[i] = new EncounterTrade7(entry);
+        }
+        gEntry = -1;
+        eEntry = -1;
+        tEntry = -1;
+        GetListBoxEntries();
+        if (LB_Gift.Items.Count > 0) LB_Gift.SelectedIndex = 0;
+        if (LB_Encounter.Items.Count > 0) LB_Encounter.SelectedIndex = 0;
+        if (LB_Trade.Items.Count > 0) LB_Trade.SelectedIndex = 0;
     }
 
     private void SaveData()
@@ -562,9 +629,6 @@ public partial class StaticEncounterEditor7 : Form
 
     private void B_Starters_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Starters? Cannot undo.", "Double check Randomization settings before continuing.") != DialogResult.Yes)
-            return;
-
         SetGift();
 
         var specrand = GetRandomizer();
@@ -623,8 +687,6 @@ public partial class StaticEncounterEditor7 : Form
 
         GetListBoxEntries();
         GetGift();
-
-        WinFormsUtil.Alert("Randomized Starters according to specification!");
     }
 
     private TotemBattleRule BuildGlobalTotemRule() => new()
@@ -710,10 +772,6 @@ public partial class StaticEncounterEditor7 : Form
 
     private void B_RandTotems_Click(object sender, EventArgs e)
     {
-        string versionName = StaticTotemEnhancementEngine.GetExactVersionDisplayName(Main.Config.ExactVersion);
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Totem Battles? Cannot undo.", $"Active {versionName} Totem battles{(includeInactiveTotemBattles ? " (plus inactive/other-version slots)" : string.Empty)} will be updated according to the Global and Per-Totem settings.") != DialogResult.Yes)
-            return;
-
         SetEncounter();
 
         var specrand = GetRandomizer();
@@ -731,15 +789,10 @@ public partial class StaticEncounterEditor7 : Form
         GetListBoxEntries();
         GetEncounter();
         GetAllies();
-
-        WinFormsUtil.Alert($"Randomized {updated} Totem battle entries according to specification!");
     }
 
     private void B_RandAll_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize Static & Gift Encounters? Cannot undo.", "Totem battles & Starters have their own separate controls on the right.") != DialogResult.Yes)
-            return;
-
         SetGift();
         SetEncounter();
         SetTrade();
@@ -860,8 +913,6 @@ public partial class StaticEncounterEditor7 : Form
         GetGift();
         GetEncounter();
         GetTrade();
-
-        WinFormsUtil.Alert("Randomized Static & Gift Encounters! (Totem battles can be randomized separately using the Totem panel.)", "In-Game Trades are managed in the dedicated In-Game Trades editor.");
     }
 
     // Mirror Changes
@@ -953,8 +1004,6 @@ public partial class StaticEncounterEditor7 : Form
 
     private void ModifyLevels(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Modify all current Levels?", "Cannot undo.") != DialogResult.Yes) return;
-
         for (int i = 0; i < LB_Encounter.Items.Count; i++)
         {
             LB_Encounter.SelectedIndex = i;
@@ -965,7 +1014,8 @@ public partial class StaticEncounterEditor7 : Form
             LB_Gift.SelectedIndex = i;
             NUD_GLevel.Value = Randomizer.GetModifiedLevel((int)NUD_GLevel.Value, NUD_LevelBoost.Value);
         }
-        WinFormsUtil.Alert("Modified all Levels according to specification!");
+        SetGift();
+        SetEncounter();
     }
 
     private void B_CurrentAttackSE_Click(object sender, EventArgs e)

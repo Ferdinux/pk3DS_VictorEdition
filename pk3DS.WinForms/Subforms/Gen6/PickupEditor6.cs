@@ -28,8 +28,31 @@ public partial class PickupEditor6 : Form
         RandSettings.GetFormSettings(this, PNL_RandOptions.Controls);
         exclusionSync = ShopPickupUiHelper.CreatePickupSync(Main.Config, CHK_BanBad, CHK_BanOP, B_Exclusions);
         ShopPickupUiHelper.AttachPickupToolTips(new ToolTip(), CHK_BanBad, CHK_BanOP, B_Exclusions);
-        FormClosing += (_, _) => RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
+
+        origData = EditorSession.CloneBytes(data);
+        session = EditorSession.AttachExisting(
+            this,
+            B_Save,
+            B_Cancel,
+            resetButton: null,
+            hasChanges: HasUnsavedChanges,
+            onSave: () =>
+            {
+                SetList();
+                File.WriteAllBytes(codebin, data);
+            },
+            onReset: () =>
+            {
+                EditorSession.RestoreBytes(data, origData);
+                GetList();
+            },
+            onDiscard: () => EditorSession.RestoreBytes(data, origData),
+            onBeforeClose: () => RandSettings.SetFormSettings(this, PNL_RandOptions.Controls),
+            saveTargetDescription: "Writes updated Pickup tables to ExeFS code.bin.");
     }
+
+    private readonly EditorSession session;
+    private readonly byte[] origData;
 
     private readonly string codebin;
     private readonly string[] itemlist = Main.Config.GetText(TextName.ItemNames);
@@ -77,6 +100,7 @@ public partial class PickupEditor6 : Form
         common = [];
         rare = [];
         dgvCommon.Rows.Clear();
+        dgvRare.Rows.Clear();
 
         GetDataOffset();
         for (int i = 0; i < 0x12; i++) // 0x12 Common
@@ -113,15 +137,18 @@ public partial class PickupEditor6 : Form
 
     private void B_Save_Click(object sender, EventArgs e)
     {
-        SetList();
-        RandSettings.SetFormSettings(this, PNL_RandOptions.Controls);
-        File.WriteAllBytes(codebin, data);
-        Close();
+        session.RequestSave();
     }
 
     private void B_Cancel_Click(object sender, EventArgs e)
     {
-        Close();
+        session.RequestCancel();
+    }
+
+    private bool HasUnsavedChanges()
+    {
+        SetList();
+        return !EditorSession.BytesEqual(data, origData);
     }
 
     private void B_Exclusions_Click(object sender, EventArgs e)
@@ -131,9 +158,6 @@ public partial class PickupEditor6 : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (DialogResult.Yes != WinFormsUtil.Prompt(MessageBoxButtons.YesNoCancel, "Randomize pickup lists?"))
-            return;
-
         int[] validItems = [.. ShopPickupEnhancementEngine.BuildItemPool(
             Main.Config, banBadItems: false, banOpShopItems: false, banRegularShopItems: false, exclusionSync.ExcludedItems)];
 
@@ -151,6 +175,5 @@ public partial class PickupEditor6 : Form
             if (ctr < validItems.Length) continue;
             Util.Shuffle(validItems); ctr = 0;
         }
-        WinFormsUtil.Alert("Randomized!");
     }
 }

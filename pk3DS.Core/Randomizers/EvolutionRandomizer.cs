@@ -17,6 +17,7 @@ public sealed class EvolutionTweakOptions
     public int MaxEvolutionLevel { get; set; } = 40;
     public bool LowerFriendshipTo160 { get; set; }
     public int FriendshipThreshold { get; set; } = 160;
+    public bool DeferCodeBinPatch { get; set; }
     public bool FixInkayEvolution { get; set; }
     public bool FixPartySpeciesEvolutions { get; set; }
     public bool UnifyRockruffUSUM { get; set; }
@@ -265,9 +266,17 @@ public class EvolutionRandomizer : IRandomizer
         if (opts.LowerFriendshipTo160)
         {
             int threshold = Math.Clamp(opts.FriendshipThreshold, 1, 255);
-            report.FriendshipStatus = dryRun
-                ? InspectFriendshipThreshold(exeFSPath, threshold).Status
-                : PatchFriendshipThreshold(exeFSPath, threshold);
+            if (dryRun || opts.DeferCodeBinPatch)
+            {
+                string status = InspectFriendshipThreshold(exeFSPath, threshold).Status;
+                report.FriendshipStatus = !dryRun && opts.DeferCodeBinPatch && status.StartsWith("Will patch", StringComparison.Ordinal)
+                    ? status + " (will apply on Save)"
+                    : status;
+            }
+            else
+            {
+                report.FriendshipStatus = PatchFriendshipThreshold(exeFSPath, threshold);
+            }
         }
 
         return report;
@@ -958,6 +967,9 @@ public class EvolutionRandomizer : IRandomizer
             : $"Will patch code.bin ({current} -> {targetThreshold}).";
         return (true, current, status);
     }
+
+    public string ApplyFriendshipThresholdPatch(string exeFSPath, int targetThreshold) =>
+        PatchFriendshipThreshold(exeFSPath, targetThreshold);
 
     private string PatchFriendshipThreshold(string exeFSPath, int targetThreshold)
     {
