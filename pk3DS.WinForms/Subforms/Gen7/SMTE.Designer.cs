@@ -302,10 +302,10 @@ partial class SMTE
         this.CB_TrainerID.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
         this.CB_TrainerID.DropDownWidth = 200;
         this.CB_TrainerID.FormattingEnabled = true;
-        this.CB_TrainerID.Location = new System.Drawing.Point(429, 7);
+        this.CB_TrainerID.Location = new System.Drawing.Point(446, 6);
         this.CB_TrainerID.MaxDropDownItems = 12;
         this.CB_TrainerID.Name = "CB_TrainerID";
-        this.CB_TrainerID.Size = new System.Drawing.Size(140, 21);
+        this.CB_TrainerID.Size = new System.Drawing.Size(198, 21);
         this.CB_TrainerID.TabIndex = 64;
         this.CB_TrainerID.SelectedIndexChanged += new System.EventHandler(this.ChangeTrainerIndex);
         // 
@@ -436,20 +436,22 @@ partial class SMTE
         // 
         // L_Team
         // 
-        this.L_Team.Location = new System.Drawing.Point(-19, 267);
+        this.L_Team.Location = new System.Drawing.Point(6, 298);
         this.L_Team.Name = "L_Team";
-        this.L_Team.Size = new System.Drawing.Size(66, 15);
+        this.L_Team.Size = new System.Drawing.Size(42, 16);
         this.L_Team.TabIndex = 445;
         this.L_Team.Text = "Team:";
         this.L_Team.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
         // 
         // PB_Team1
         // 
+        this.PB_Team1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team1.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team1.Location = new System.Drawing.Point(50, 244);
+        this.PB_Team1.Location = new System.Drawing.Point(54, 272);
         this.PB_Team1.Name = "PB_Team1";
-        this.PB_Team1.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team1.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team1.TabIndex = 444;
         this.PB_Team1.TabStop = false;
         // 
@@ -460,81 +462,91 @@ partial class SMTE
             this.mnuSet,
             this.mnuDelete});
         this.mnuVSD.Name = "mnuVSD";
-        this.mnuVSD.Size = new System.Drawing.Size(108, 70);
+        this.mnuVSD.Size = new System.Drawing.Size(180, 70);
         // 
         // mnuView
         // 
         this.mnuView.Name = "mnuView";
-        this.mnuView.Size = new System.Drawing.Size(107, 22);
+        this.mnuView.Size = new System.Drawing.Size(179, 22);
         this.mnuView.Text = "View";
         // 
         // mnuSet
         // 
         this.mnuSet.Name = "mnuSet";
-        this.mnuSet.Size = new System.Drawing.Size(107, 22);
-        this.mnuSet.Text = "Set";
+        this.mnuSet.Size = new System.Drawing.Size(179, 22);
+        this.mnuSet.Text = "Set (Add / Overwrite)";
         // 
         // mnuDelete
         // 
         this.mnuDelete.Name = "mnuDelete";
-        this.mnuDelete.Size = new System.Drawing.Size(107, 22);
+        this.mnuDelete.Size = new System.Drawing.Size(179, 22);
         this.mnuDelete.Text = "Delete";
         // 
         // PB_Team2
         // 
+        this.PB_Team2.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team2.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team2.Location = new System.Drawing.Point(147, 244);
+        this.PB_Team2.Location = new System.Drawing.Point(154, 272);
         this.PB_Team2.Name = "PB_Team2";
-        this.PB_Team2.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team2.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team2.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team2.TabIndex = 443;
         this.PB_Team2.TabStop = false;
         // 
         // PB_Team3
         // 
+        this.PB_Team3.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team3.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team3.Location = new System.Drawing.Point(244, 244);
+        this.PB_Team3.Location = new System.Drawing.Point(254, 272);
         this.PB_Team3.Name = "PB_Team3";
-        this.PB_Team3.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team3.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team3.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team3.TabIndex = 442;
         this.PB_Team3.TabStop = false;
         // 
         // PB_Team4
         // 
+        this.PB_Team4.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team4.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team4.Location = new System.Drawing.Point(341, 244);
+        this.PB_Team4.Location = new System.Drawing.Point(354, 272);
         this.PB_Team4.Name = "PB_Team4";
-        this.PB_Team4.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team4.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team4.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team4.TabIndex = 441;
         this.PB_Team4.TabStop = false;
         // 
         // PB_Team5
         // 
+        this.PB_Team5.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team5.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team5.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team5.Location = new System.Drawing.Point(438, 244);
+        this.PB_Team5.Location = new System.Drawing.Point(454, 272);
         this.PB_Team5.Name = "PB_Team5";
-        this.PB_Team5.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team5.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team5.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team5.TabIndex = 440;
         this.PB_Team5.TabStop = false;
         // 
         // PB_Team6
         // 
+        this.PB_Team6.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         this.PB_Team6.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
         this.PB_Team6.ContextMenuStrip = this.mnuVSD;
-        this.PB_Team6.Location = new System.Drawing.Point(535, 244);
+        this.PB_Team6.Location = new System.Drawing.Point(554, 272);
         this.PB_Team6.Name = "PB_Team6";
-        this.PB_Team6.Size = new System.Drawing.Size(82, 62);
+        this.PB_Team6.Size = new System.Drawing.Size(92, 66);
+        this.PB_Team6.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
         this.PB_Team6.TabIndex = 439;
         this.PB_Team6.TabStop = false;
         // 
         // B_Randomize
         // 
-        this.B_Randomize.Location = new System.Drawing.Point(88, 5);
+        this.B_Randomize.Location = new System.Drawing.Point(72, 6);
         this.B_Randomize.Name = "B_Randomize";
-        this.B_Randomize.Size = new System.Drawing.Size(93, 23);
+        this.B_Randomize.Size = new System.Drawing.Size(112, 24);
         this.B_Randomize.TabIndex = 447;
         this.B_Randomize.Text = "Randomize All";
         this.B_Randomize.UseVisualStyleBackColor = true;
@@ -542,9 +554,9 @@ partial class SMTE
         // 
         // B_Dump
         // 
-        this.B_Dump.Location = new System.Drawing.Point(187, 5);
+        this.B_Dump.Location = new System.Drawing.Point(198, 6);
         this.B_Dump.Name = "B_Dump";
-        this.B_Dump.Size = new System.Drawing.Size(93, 23);
+        this.B_Dump.Size = new System.Drawing.Size(112, 24);
         this.B_Dump.TabIndex = 446;
         this.B_Dump.Text = "Dump to .TXT";
         this.B_Dump.UseVisualStyleBackColor = true;
@@ -558,7 +570,7 @@ partial class SMTE
         this.TC_trpoke.Location = new System.Drawing.Point(12, 12);
         this.TC_trpoke.Name = "TC_trpoke";
         this.TC_trpoke.SelectedIndex = 0;
-        this.TC_trpoke.Size = new System.Drawing.Size(232, 225);
+        this.TC_trpoke.Size = new System.Drawing.Size(232, 250);
         this.TC_trpoke.TabIndex = 448;
         // 
         // Tab_Main
@@ -567,7 +579,7 @@ partial class SMTE
         this.Tab_Main.Location = new System.Drawing.Point(4, 22);
         this.Tab_Main.Name = "Tab_Main";
         this.Tab_Main.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_Main.Size = new System.Drawing.Size(224, 199);
+        this.Tab_Main.Size = new System.Drawing.Size(224, 224);
         this.Tab_Main.TabIndex = 0;
         this.Tab_Main.Text = "Main";
         this.Tab_Main.UseVisualStyleBackColor = true;
@@ -850,7 +862,7 @@ partial class SMTE
         this.Tab_Stats.Location = new System.Drawing.Point(4, 22);
         this.Tab_Stats.Name = "Tab_Stats";
         this.Tab_Stats.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_Stats.Size = new System.Drawing.Size(224, 199);
+        this.Tab_Stats.Size = new System.Drawing.Size(224, 224);
         this.Tab_Stats.TabIndex = 2;
         this.Tab_Stats.Text = "Stats";
         this.Tab_Stats.UseVisualStyleBackColor = true;
@@ -1372,7 +1384,7 @@ partial class SMTE
         this.Tab_Moves.Location = new System.Drawing.Point(4, 22);
         this.Tab_Moves.Name = "Tab_Moves";
         this.Tab_Moves.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_Moves.Size = new System.Drawing.Size(224, 199);
+        this.Tab_Moves.Size = new System.Drawing.Size(224, 224);
         this.Tab_Moves.TabIndex = 1;
         this.Tab_Moves.Text = "Moves";
         this.Tab_Moves.UseVisualStyleBackColor = true;
@@ -1500,10 +1512,10 @@ partial class SMTE
         // 
         this.TC_trdata.Controls.Add(this.Tab_Trainer);
         this.TC_trdata.Controls.Add(this.Tab_Rand);
-        this.TC_trdata.Location = new System.Drawing.Point(250, 13);
+        this.TC_trdata.Location = new System.Drawing.Point(252, 12);
         this.TC_trdata.Name = "TC_trdata";
         this.TC_trdata.SelectedIndex = 0;
-        this.TC_trdata.Size = new System.Drawing.Size(371, 225);
+        this.TC_trdata.Size = new System.Drawing.Size(392, 250);
         this.TC_trdata.TabIndex = 450;
         // 
         // Tab_Trainer
@@ -1533,7 +1545,7 @@ partial class SMTE
         this.Tab_Trainer.Location = new System.Drawing.Point(4, 22);
         this.Tab_Trainer.Name = "Tab_Trainer";
         this.Tab_Trainer.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_Trainer.Size = new System.Drawing.Size(363, 199);
+        this.Tab_Trainer.Size = new System.Drawing.Size(384, 224);
         this.Tab_Trainer.TabIndex = 0;
         this.Tab_Trainer.Text = "Trainer";
         this.Tab_Trainer.UseVisualStyleBackColor = true;
@@ -1541,7 +1553,7 @@ partial class SMTE
         // L_Mode
         // 
         this.L_Mode.AutoSize = true;
-        this.L_Mode.Location = new System.Drawing.Point(190, 174);
+        this.L_Mode.Location = new System.Drawing.Point(186, 180);
         this.L_Mode.Name = "L_Mode";
         this.L_Mode.Size = new System.Drawing.Size(67, 13);
         this.L_Mode.TabIndex = 453;
@@ -1559,15 +1571,15 @@ partial class SMTE
             "Multi",
             "3",
             "4"});
-        this.CB_Mode.Location = new System.Drawing.Point(261, 171);
+        this.CB_Mode.Location = new System.Drawing.Point(260, 177);
         this.CB_Mode.Name = "CB_Mode";
-        this.CB_Mode.Size = new System.Drawing.Size(94, 21);
+        this.CB_Mode.Size = new System.Drawing.Size(116, 21);
         this.CB_Mode.TabIndex = 452;
         // 
         // CHK_Flag
         // 
         this.CHK_Flag.AutoSize = true;
-        this.CHK_Flag.Location = new System.Drawing.Point(152, 54);
+        this.CHK_Flag.Location = new System.Drawing.Point(168, 55);
         this.CHK_Flag.Name = "CHK_Flag";
         this.CHK_Flag.Size = new System.Drawing.Size(46, 17);
         this.CHK_Flag.TabIndex = 451;
@@ -1577,7 +1589,7 @@ partial class SMTE
         // CHK_ProtectTrainer
         // 
         this.CHK_ProtectTrainer.AutoSize = true;
-        this.CHK_ProtectTrainer.Location = new System.Drawing.Point(156, 84);
+        this.CHK_ProtectTrainer.Location = new System.Drawing.Point(168, 92);
         this.CHK_ProtectTrainer.Name = "CHK_ProtectTrainer";
         this.CHK_ProtectTrainer.Size = new System.Drawing.Size(60, 17);
         this.CHK_ProtectTrainer.TabIndex = 460;
@@ -1587,9 +1599,9 @@ partial class SMTE
         // 
         // B_ProtectedList
         // 
-        this.B_ProtectedList.Location = new System.Drawing.Point(156, 108);
+        this.B_ProtectedList.Location = new System.Drawing.Point(168, 116);
         this.B_ProtectedList.Name = "B_ProtectedList";
-        this.B_ProtectedList.Size = new System.Drawing.Size(94, 24);
+        this.B_ProtectedList.Size = new System.Drawing.Size(98, 24);
         this.B_ProtectedList.TabIndex = 461;
         this.B_ProtectedList.Text = "Protected (0)";
         this.B_ProtectedList.UseVisualStyleBackColor = true;
@@ -1602,7 +1614,7 @@ partial class SMTE
         this.Tab_Rand.Controls.Add(this.B_Dump);
         this.Tab_Rand.Location = new System.Drawing.Point(4, 22);
         this.Tab_Rand.Name = "Tab_Rand";
-        this.Tab_Rand.Size = new System.Drawing.Size(363, 199);
+        this.Tab_Rand.Size = new System.Drawing.Size(384, 224);
         this.Tab_Rand.TabIndex = 2;
         this.Tab_Rand.Text = "Randomizer Options";
         this.Tab_Rand.UseVisualStyleBackColor = true;
@@ -1615,10 +1627,10 @@ partial class SMTE
         this.TC_rand.Controls.Add(this.Tab_Rules);
         this.TC_rand.Controls.Add(this.Tab_Items);
         this.TC_rand.Controls.Add(this.Tab_Protect);
-        this.TC_rand.Location = new System.Drawing.Point(3, 33);
+        this.TC_rand.Location = new System.Drawing.Point(4, 34);
         this.TC_rand.Name = "TC_rand";
         this.TC_rand.SelectedIndex = 0;
-        this.TC_rand.Size = new System.Drawing.Size(357, 163);
+        this.TC_rand.Size = new System.Drawing.Size(376, 186);
         this.TC_rand.TabIndex = 448;
         // 
         // Tab_PKM1
@@ -1642,7 +1654,7 @@ partial class SMTE
         this.Tab_PKM1.Location = new System.Drawing.Point(4, 22);
         this.Tab_PKM1.Name = "Tab_PKM1";
         this.Tab_PKM1.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_PKM1.Size = new System.Drawing.Size(349, 137);
+        this.Tab_PKM1.Size = new System.Drawing.Size(368, 160);
         this.Tab_PKM1.TabIndex = 0;
         this.Tab_PKM1.Text = "Main";
         this.Tab_PKM1.UseVisualStyleBackColor = true;
@@ -1650,7 +1662,7 @@ partial class SMTE
         // L_ShinyPCT
         // 
         this.L_ShinyPCT.AutoSize = true;
-        this.L_ShinyPCT.Location = new System.Drawing.Point(330, 93);
+        this.L_ShinyPCT.Location = new System.Drawing.Point(344, 73);
         this.L_ShinyPCT.Name = "L_ShinyPCT";
         this.L_ShinyPCT.Size = new System.Drawing.Size(15, 13);
         this.L_ShinyPCT.TabIndex = 305;
@@ -1658,9 +1670,9 @@ partial class SMTE
         // 
         // NUD_Shiny
         // 
-        this.NUD_Shiny.Location = new System.Drawing.Point(286, 90);
+        this.NUD_Shiny.Location = new System.Drawing.Point(298, 70);
         this.NUD_Shiny.Name = "NUD_Shiny";
-        this.NUD_Shiny.Size = new System.Drawing.Size(43, 20);
+        this.NUD_Shiny.Size = new System.Drawing.Size(44, 20);
         this.NUD_Shiny.TabIndex = 304;
         this.NUD_Shiny.Value = new decimal(new int[] {
             3,
@@ -1673,7 +1685,7 @@ partial class SMTE
         this.CHK_RandomShiny.AutoSize = true;
         this.CHK_RandomShiny.Checked = true;
         this.CHK_RandomShiny.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RandomShiny.Location = new System.Drawing.Point(154, 92);
+        this.CHK_RandomShiny.Location = new System.Drawing.Point(166, 72);
         this.CHK_RandomShiny.Name = "CHK_RandomShiny";
         this.CHK_RandomShiny.Size = new System.Drawing.Size(103, 17);
         this.CHK_RandomShiny.TabIndex = 303;
@@ -1686,7 +1698,7 @@ partial class SMTE
         this.CHK_E.AutoSize = true;
         this.CHK_E.Checked = true;
         this.CHK_E.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_E.Location = new System.Drawing.Point(6, 117);
+        this.CHK_E.Location = new System.Drawing.Point(6, 122);
         this.CHK_E.Name = "CHK_E";
         this.CHK_E.Size = new System.Drawing.Size(98, 17);
         this.CHK_E.TabIndex = 296;
@@ -1698,7 +1710,7 @@ partial class SMTE
         this.CHK_L.AutoSize = true;
         this.CHK_L.Checked = true;
         this.CHK_L.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_L.Location = new System.Drawing.Point(6, 103);
+        this.CHK_L.Location = new System.Drawing.Point(6, 100);
         this.CHK_L.Name = "CHK_L";
         this.CHK_L.Size = new System.Drawing.Size(98, 17);
         this.CHK_L.TabIndex = 295;
@@ -1710,7 +1722,7 @@ partial class SMTE
         this.CHK_G7.AutoSize = true;
         this.CHK_G7.Checked = true;
         this.CHK_G7.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G7.Location = new System.Drawing.Point(6, 89);
+        this.CHK_G7.Location = new System.Drawing.Point(76, 48);
         this.CHK_G7.Name = "CHK_G7";
         this.CHK_G7.Size = new System.Drawing.Size(55, 17);
         this.CHK_G7.TabIndex = 298;
@@ -1722,7 +1734,7 @@ partial class SMTE
         this.CHK_G6.AutoSize = true;
         this.CHK_G6.Checked = true;
         this.CHK_G6.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G6.Location = new System.Drawing.Point(6, 75);
+        this.CHK_G6.Location = new System.Drawing.Point(76, 28);
         this.CHK_G6.Name = "CHK_G6";
         this.CHK_G6.Size = new System.Drawing.Size(55, 17);
         this.CHK_G6.TabIndex = 294;
@@ -1734,7 +1746,7 @@ partial class SMTE
         this.CHK_G5.AutoSize = true;
         this.CHK_G5.Checked = true;
         this.CHK_G5.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G5.Location = new System.Drawing.Point(6, 61);
+        this.CHK_G5.Location = new System.Drawing.Point(76, 8);
         this.CHK_G5.Name = "CHK_G5";
         this.CHK_G5.Size = new System.Drawing.Size(55, 17);
         this.CHK_G5.TabIndex = 293;
@@ -1746,7 +1758,7 @@ partial class SMTE
         this.CHK_G4.AutoSize = true;
         this.CHK_G4.Checked = true;
         this.CHK_G4.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G4.Location = new System.Drawing.Point(6, 47);
+        this.CHK_G4.Location = new System.Drawing.Point(6, 68);
         this.CHK_G4.Name = "CHK_G4";
         this.CHK_G4.Size = new System.Drawing.Size(55, 17);
         this.CHK_G4.TabIndex = 292;
@@ -1758,7 +1770,7 @@ partial class SMTE
         this.CHK_G3.AutoSize = true;
         this.CHK_G3.Checked = true;
         this.CHK_G3.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G3.Location = new System.Drawing.Point(6, 33);
+        this.CHK_G3.Location = new System.Drawing.Point(6, 48);
         this.CHK_G3.Name = "CHK_G3";
         this.CHK_G3.Size = new System.Drawing.Size(55, 17);
         this.CHK_G3.TabIndex = 291;
@@ -1774,7 +1786,7 @@ partial class SMTE
             0,
             0,
             131072});
-        this.NUD_LevelBoost.Location = new System.Drawing.Point(286, 111);
+        this.NUD_LevelBoost.Location = new System.Drawing.Point(298, 98);
         this.NUD_LevelBoost.Maximum = new decimal(new int[] {
             3,
             0,
@@ -1786,7 +1798,7 @@ partial class SMTE
             0,
             65536});
         this.NUD_LevelBoost.Name = "NUD_LevelBoost";
-        this.NUD_LevelBoost.Size = new System.Drawing.Size(43, 20);
+        this.NUD_LevelBoost.Size = new System.Drawing.Size(54, 20);
         this.NUD_LevelBoost.TabIndex = 301;
         this.NUD_LevelBoost.Value = new decimal(new int[] {
             1,
@@ -1799,7 +1811,7 @@ partial class SMTE
         this.CHK_G2.AutoSize = true;
         this.CHK_G2.Checked = true;
         this.CHK_G2.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G2.Location = new System.Drawing.Point(6, 19);
+        this.CHK_G2.Location = new System.Drawing.Point(6, 28);
         this.CHK_G2.Name = "CHK_G2";
         this.CHK_G2.Size = new System.Drawing.Size(55, 17);
         this.CHK_G2.TabIndex = 290;
@@ -1809,7 +1821,7 @@ partial class SMTE
         // CHK_Level
         // 
         this.CHK_Level.AutoSize = true;
-        this.CHK_Level.Location = new System.Drawing.Point(154, 112);
+        this.CHK_Level.Location = new System.Drawing.Point(166, 100);
         this.CHK_Level.Name = "CHK_Level";
         this.CHK_Level.Size = new System.Drawing.Size(130, 17);
         this.CHK_Level.TabIndex = 300;
@@ -1822,7 +1834,7 @@ partial class SMTE
         this.CHK_G1.AutoSize = true;
         this.CHK_G1.Checked = true;
         this.CHK_G1.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_G1.Location = new System.Drawing.Point(6, 5);
+        this.CHK_G1.Location = new System.Drawing.Point(6, 8);
         this.CHK_G1.Name = "CHK_G1";
         this.CHK_G1.Size = new System.Drawing.Size(55, 17);
         this.CHK_G1.TabIndex = 289;
@@ -1832,7 +1844,7 @@ partial class SMTE
         // CHK_BST
         // 
         this.CHK_BST.AutoSize = true;
-        this.CHK_BST.Location = new System.Drawing.Point(154, 23);
+        this.CHK_BST.Location = new System.Drawing.Point(166, 30);
         this.CHK_BST.Name = "CHK_BST";
         this.CHK_BST.Size = new System.Drawing.Size(117, 17);
         this.CHK_BST.TabIndex = 297;
@@ -1844,7 +1856,7 @@ partial class SMTE
         this.CHK_RandomPKM.AutoSize = true;
         this.CHK_RandomPKM.Checked = true;
         this.CHK_RandomPKM.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RandomPKM.Location = new System.Drawing.Point(154, 5);
+        this.CHK_RandomPKM.Location = new System.Drawing.Point(166, 8);
         this.CHK_RandomPKM.Name = "CHK_RandomPKM";
         this.CHK_RandomPKM.Size = new System.Drawing.Size(114, 17);
         this.CHK_RandomPKM.TabIndex = 299;
@@ -1869,16 +1881,15 @@ partial class SMTE
         this.Tab_PKM2.Location = new System.Drawing.Point(4, 22);
         this.Tab_PKM2.Name = "Tab_PKM2";
         this.Tab_PKM2.Padding = new System.Windows.Forms.Padding(3);
-        this.Tab_PKM2.Size = new System.Drawing.Size(349, 137);
+        this.Tab_PKM2.Size = new System.Drawing.Size(368, 160);
         this.Tab_PKM2.TabIndex = 1;
         this.Tab_PKM2.Text = "Stats/Moves";
         this.Tab_PKM2.UseVisualStyleBackColor = true;
         // 
         // CHK_ForceHighPower
         // 
-        this.CHK_ForceHighPower.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_ForceHighPower.AutoSize = true;
-        this.CHK_ForceHighPower.Location = new System.Drawing.Point(6, 26);
+        this.CHK_ForceHighPower.Location = new System.Drawing.Point(6, 32);
         this.CHK_ForceHighPower.Name = "CHK_ForceHighPower";
         this.CHK_ForceHighPower.Size = new System.Drawing.Size(203, 17);
         this.CHK_ForceHighPower.TabIndex = 342;
@@ -1887,15 +1898,14 @@ partial class SMTE
         // 
         // NUD_ForceHighPower
         // 
-        this.NUD_ForceHighPower.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.NUD_ForceHighPower.Location = new System.Drawing.Point(211, 24);
+        this.NUD_ForceHighPower.Location = new System.Drawing.Point(224, 30);
         this.NUD_ForceHighPower.Minimum = new decimal(new int[] {
             1,
             0,
             0,
             0});
         this.NUD_ForceHighPower.Name = "NUD_ForceHighPower";
-        this.NUD_ForceHighPower.Size = new System.Drawing.Size(40, 20);
+        this.NUD_ForceHighPower.Size = new System.Drawing.Size(44, 20);
         this.NUD_ForceHighPower.TabIndex = 341;
         this.NUD_ForceHighPower.Value = new decimal(new int[] {
             50,
@@ -1908,7 +1918,7 @@ partial class SMTE
         this.CHK_NoFixedDamage.AutoSize = true;
         this.CHK_NoFixedDamage.Checked = true;
         this.CHK_NoFixedDamage.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_NoFixedDamage.Location = new System.Drawing.Point(6, 86);
+        this.CHK_NoFixedDamage.Location = new System.Drawing.Point(6, 98);
         this.CHK_NoFixedDamage.Name = "CHK_NoFixedDamage";
         this.CHK_NoFixedDamage.Size = new System.Drawing.Size(281, 17);
         this.CHK_NoFixedDamage.TabIndex = 340;
@@ -1917,11 +1927,10 @@ partial class SMTE
         // 
         // CHK_MaxAI
         // 
-        this.CHK_MaxAI.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_MaxAI.AutoSize = true;
         this.CHK_MaxAI.Checked = true;
         this.CHK_MaxAI.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_MaxAI.Location = new System.Drawing.Point(225, 118);
+        this.CHK_MaxAI.Location = new System.Drawing.Point(224, 136);
         this.CHK_MaxAI.Name = "CHK_MaxAI";
         this.CHK_MaxAI.Size = new System.Drawing.Size(95, 17);
         this.CHK_MaxAI.TabIndex = 339;
@@ -1930,9 +1939,8 @@ partial class SMTE
         // 
         // L_Moves
         // 
-        this.L_Moves.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.L_Moves.AutoSize = true;
-        this.L_Moves.Location = new System.Drawing.Point(6, 7);
+        this.L_Moves.Location = new System.Drawing.Point(6, 9);
         this.L_Moves.Name = "L_Moves";
         this.L_Moves.Size = new System.Drawing.Size(42, 13);
         this.L_Moves.TabIndex = 338;
@@ -1940,7 +1948,6 @@ partial class SMTE
         // 
         // CB_Moves
         // 
-        this.CB_Moves.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CB_Moves.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         this.CB_Moves.FormattingEnabled = true;
         this.CB_Moves.Items.AddRange(new object[] {
@@ -1948,19 +1955,18 @@ partial class SMTE
             "Randomize All",
             "Use Levelup Only",
             "Metronome Mode"});
-        this.CB_Moves.Location = new System.Drawing.Point(52, 4);
+        this.CB_Moves.Location = new System.Drawing.Point(54, 6);
         this.CB_Moves.Name = "CB_Moves";
-        this.CB_Moves.Size = new System.Drawing.Size(135, 21);
+        this.CB_Moves.Size = new System.Drawing.Size(145, 21);
         this.CB_Moves.TabIndex = 337;
         this.CB_Moves.SelectedIndexChanged += new System.EventHandler(this.CB_Moves_SelectedIndexChanged);
         // 
         // CHK_MaxDiffPKM
         // 
-        this.CHK_MaxDiffPKM.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_MaxDiffPKM.AutoSize = true;
         this.CHK_MaxDiffPKM.Checked = true;
         this.CHK_MaxDiffPKM.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_MaxDiffPKM.Location = new System.Drawing.Point(225, 104);
+        this.CHK_MaxDiffPKM.Location = new System.Drawing.Point(224, 118);
         this.CHK_MaxDiffPKM.Name = "CHK_MaxDiffPKM";
         this.CHK_MaxDiffPKM.Size = new System.Drawing.Size(64, 17);
         this.CHK_MaxDiffPKM.TabIndex = 332;
@@ -1969,15 +1975,14 @@ partial class SMTE
         // 
         // NUD_Damage
         // 
-        this.NUD_Damage.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.NUD_Damage.Location = new System.Drawing.Point(211, 45);
+        this.NUD_Damage.Location = new System.Drawing.Point(224, 52);
         this.NUD_Damage.Maximum = new decimal(new int[] {
             4,
             0,
             0,
             0});
         this.NUD_Damage.Name = "NUD_Damage";
-        this.NUD_Damage.Size = new System.Drawing.Size(35, 20);
+        this.NUD_Damage.Size = new System.Drawing.Size(40, 20);
         this.NUD_Damage.TabIndex = 333;
         this.NUD_Damage.Value = new decimal(new int[] {
             2,
@@ -1987,11 +1992,10 @@ partial class SMTE
         // 
         // CHK_RandomAbilities
         // 
-        this.CHK_RandomAbilities.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_RandomAbilities.AutoSize = true;
         this.CHK_RandomAbilities.Checked = true;
         this.CHK_RandomAbilities.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RandomAbilities.Location = new System.Drawing.Point(6, 118);
+        this.CHK_RandomAbilities.Location = new System.Drawing.Point(6, 126);
         this.CHK_RandomAbilities.Name = "CHK_RandomAbilities";
         this.CHK_RandomAbilities.Size = new System.Drawing.Size(183, 17);
         this.CHK_RandomAbilities.TabIndex = 331;
@@ -2000,15 +2004,14 @@ partial class SMTE
         // 
         // NUD_STAB
         // 
-        this.NUD_STAB.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-        this.NUD_STAB.Location = new System.Drawing.Point(211, 66);
+        this.NUD_STAB.Location = new System.Drawing.Point(224, 74);
         this.NUD_STAB.Maximum = new decimal(new int[] {
             4,
             0,
             0,
             0});
         this.NUD_STAB.Name = "NUD_STAB";
-        this.NUD_STAB.Size = new System.Drawing.Size(35, 20);
+        this.NUD_STAB.Size = new System.Drawing.Size(40, 20);
         this.NUD_STAB.TabIndex = 336;
         this.NUD_STAB.Value = new decimal(new int[] {
             2,
@@ -2018,11 +2021,10 @@ partial class SMTE
         // 
         // CHK_Damage
         // 
-        this.CHK_Damage.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_Damage.AutoSize = true;
         this.CHK_Damage.Checked = true;
         this.CHK_Damage.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Damage.Location = new System.Drawing.Point(6, 46);
+        this.CHK_Damage.Location = new System.Drawing.Point(6, 54);
         this.CHK_Damage.Name = "CHK_Damage";
         this.CHK_Damage.Size = new System.Drawing.Size(192, 17);
         this.CHK_Damage.TabIndex = 334;
@@ -2032,11 +2034,10 @@ partial class SMTE
         // 
         // CHK_STAB
         // 
-        this.CHK_STAB.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_STAB.AutoSize = true;
         this.CHK_STAB.Checked = true;
         this.CHK_STAB.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_STAB.Location = new System.Drawing.Point(6, 66);
+        this.CHK_STAB.Location = new System.Drawing.Point(6, 76);
         this.CHK_STAB.Name = "CHK_STAB";
         this.CHK_STAB.Size = new System.Drawing.Size(172, 17);
         this.CHK_STAB.TabIndex = 335;
@@ -2058,7 +2059,7 @@ partial class SMTE
         this.Tab_Trainer1.Controls.Add(this.CHK_RandomClass);
         this.Tab_Trainer1.Location = new System.Drawing.Point(4, 22);
         this.Tab_Trainer1.Name = "Tab_Trainer1";
-        this.Tab_Trainer1.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Trainer1.Size = new System.Drawing.Size(368, 160);
         this.Tab_Trainer1.TabIndex = 2;
         this.Tab_Trainer1.Text = "Trainer";
         this.Tab_Trainer1.UseVisualStyleBackColor = true;
@@ -2084,7 +2085,7 @@ partial class SMTE
         this.Tab_Rules.Controls.Add(this.L_AddPKM);
         this.Tab_Rules.Location = new System.Drawing.Point(4, 22);
         this.Tab_Rules.Name = "Tab_Rules";
-        this.Tab_Rules.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Rules.Size = new System.Drawing.Size(368, 160);
         this.Tab_Rules.TabIndex = 3;
         this.Tab_Rules.Text = "Rules";
         this.Tab_Rules.UseVisualStyleBackColor = true;
@@ -2092,20 +2093,20 @@ partial class SMTE
         // L_AddPKM
         // 
         this.L_AddPKM.AutoSize = true;
-        this.L_AddPKM.Location = new System.Drawing.Point(6, 9);
+        this.L_AddPKM.Location = new System.Drawing.Point(6, 10);
         this.L_AddPKM.Name = "L_AddPKM";
         this.L_AddPKM.Text = "Extra:";
         // 
         // L_AddBoss
         // 
         this.L_AddBoss.AutoSize = true;
-        this.L_AddBoss.Location = new System.Drawing.Point(46, 9);
+        this.L_AddBoss.Location = new System.Drawing.Point(48, 10);
         this.L_AddBoss.Name = "L_AddBoss";
         this.L_AddBoss.Text = "Boss:";
         // 
         // NUD_AddBoss
         // 
-        this.NUD_AddBoss.Location = new System.Drawing.Point(78, 6);
+        this.NUD_AddBoss.Location = new System.Drawing.Point(82, 7);
         this.NUD_AddBoss.Maximum = new decimal([5, 0, 0, 0]);
         this.NUD_AddBoss.Name = "NUD_AddBoss";
         this.NUD_AddBoss.Size = new System.Drawing.Size(36, 20);
@@ -2114,13 +2115,13 @@ partial class SMTE
         // L_AddImp
         // 
         this.L_AddImp.AutoSize = true;
-        this.L_AddImp.Location = new System.Drawing.Point(118, 9);
+        this.L_AddImp.Location = new System.Drawing.Point(124, 10);
         this.L_AddImp.Name = "L_AddImp";
         this.L_AddImp.Text = "Imp:";
         // 
         // NUD_AddImportant
         // 
-        this.NUD_AddImportant.Location = new System.Drawing.Point(146, 6);
+        this.NUD_AddImportant.Location = new System.Drawing.Point(154, 7);
         this.NUD_AddImportant.Maximum = new decimal([5, 0, 0, 0]);
         this.NUD_AddImportant.Name = "NUD_AddImportant";
         this.NUD_AddImportant.Size = new System.Drawing.Size(36, 20);
@@ -2129,13 +2130,13 @@ partial class SMTE
         // L_AddReg
         // 
         this.L_AddReg.AutoSize = true;
-        this.L_AddReg.Location = new System.Drawing.Point(186, 9);
+        this.L_AddReg.Location = new System.Drawing.Point(196, 10);
         this.L_AddReg.Name = "L_AddReg";
         this.L_AddReg.Text = "Reg:";
         // 
         // NUD_AddRegular
         // 
-        this.NUD_AddRegular.Location = new System.Drawing.Point(214, 6);
+        this.NUD_AddRegular.Location = new System.Drawing.Point(228, 7);
         this.NUD_AddRegular.Maximum = new decimal([5, 0, 0, 0]);
         this.NUD_AddRegular.Name = "NUD_AddRegular";
         this.NUD_AddRegular.Size = new System.Drawing.Size(36, 20);
@@ -2144,7 +2145,7 @@ partial class SMTE
         // CHK_NoEarlyWG
         // 
         this.CHK_NoEarlyWG.AutoSize = true;
-        this.CHK_NoEarlyWG.Location = new System.Drawing.Point(6, 32);
+        this.CHK_NoEarlyWG.Location = new System.Drawing.Point(6, 35);
         this.CHK_NoEarlyWG.Name = "CHK_NoEarlyWG";
         this.CHK_NoEarlyWG.TabIndex = 3;
         this.CHK_NoEarlyWG.Text = "No Wonder Guard below Lv";
@@ -2154,7 +2155,7 @@ partial class SMTE
         // NUD_EarlyWGLevel
         // 
         this.NUD_EarlyWGLevel.Enabled = false;
-        this.NUD_EarlyWGLevel.Location = new System.Drawing.Point(182, 30);
+        this.NUD_EarlyWGLevel.Location = new System.Drawing.Point(190, 33);
         this.NUD_EarlyWGLevel.Maximum = new decimal([100, 0, 0, 0]);
         this.NUD_EarlyWGLevel.Minimum = new decimal([1, 0, 0, 0]);
         this.NUD_EarlyWGLevel.Name = "NUD_EarlyWGLevel";
@@ -2165,7 +2166,7 @@ partial class SMTE
         // CHK_AvoidDuplicates
         // 
         this.CHK_AvoidDuplicates.AutoSize = true;
-        this.CHK_AvoidDuplicates.Location = new System.Drawing.Point(6, 54);
+        this.CHK_AvoidDuplicates.Location = new System.Drawing.Point(6, 59);
         this.CHK_AvoidDuplicates.Name = "CHK_AvoidDuplicates";
         this.CHK_AvoidDuplicates.TabIndex = 5;
         this.CHK_AvoidDuplicates.Text = "Avoid Duplicate Species";
@@ -2174,7 +2175,7 @@ partial class SMTE
         // CHK_DiverseTypes
         // 
         this.CHK_DiverseTypes.AutoSize = true;
-        this.CHK_DiverseTypes.Location = new System.Drawing.Point(182, 54);
+        this.CHK_DiverseTypes.Location = new System.Drawing.Point(190, 59);
         this.CHK_DiverseTypes.Name = "CHK_DiverseTypes";
         this.CHK_DiverseTypes.TabIndex = 6;
         this.CHK_DiverseTypes.Text = "Diverse Types";
@@ -2183,7 +2184,7 @@ partial class SMTE
         // CHK_NoPrematureEvos
         // 
         this.CHK_NoPrematureEvos.AutoSize = true;
-        this.CHK_NoPrematureEvos.Location = new System.Drawing.Point(6, 76);
+        this.CHK_NoPrematureEvos.Location = new System.Drawing.Point(6, 83);
         this.CHK_NoPrematureEvos.Name = "CHK_NoPrematureEvos";
         this.CHK_NoPrematureEvos.TabIndex = 7;
         this.CHK_NoPrematureEvos.Text = "No Premature Evolutions";
@@ -2192,13 +2193,13 @@ partial class SMTE
         // L_E4Unique
         // 
         this.L_E4Unique.AutoSize = true;
-        this.L_E4Unique.Location = new System.Drawing.Point(182, 77);
+        this.L_E4Unique.Location = new System.Drawing.Point(190, 84);
         this.L_E4Unique.Name = "L_E4Unique";
         this.L_E4Unique.Text = "E4 Exclusive (0-6):";
         // 
         // NUD_E4Unique
         // 
-        this.NUD_E4Unique.Location = new System.Drawing.Point(290, 74);
+        this.NUD_E4Unique.Location = new System.Drawing.Point(300, 81);
         this.NUD_E4Unique.Maximum = new decimal([6, 0, 0, 0]);
         this.NUD_E4Unique.Name = "NUD_E4Unique";
         this.NUD_E4Unique.Size = new System.Drawing.Size(42, 20);
@@ -2207,7 +2208,7 @@ partial class SMTE
         // L_EvoMode
         // 
         this.L_EvoMode.AutoSize = true;
-        this.L_EvoMode.Location = new System.Drawing.Point(6, 105);
+        this.L_EvoMode.Location = new System.Drawing.Point(6, 115);
         this.L_EvoMode.Name = "L_EvoMode";
         this.L_EvoMode.Text = "Team Evo:";
         // 
@@ -2219,9 +2220,9 @@ partial class SMTE
             "Unchanged",
             "Evolve Legally (by Evo Level)",
             "Fully Evolve Own Line at Lv"});
-        this.CB_EvoMode.Location = new System.Drawing.Point(74, 102);
+        this.CB_EvoMode.Location = new System.Drawing.Point(74, 112);
         this.CB_EvoMode.Name = "CB_EvoMode";
-        this.CB_EvoMode.Size = new System.Drawing.Size(198, 21);
+        this.CB_EvoMode.Size = new System.Drawing.Size(200, 21);
         this.CB_EvoMode.TabIndex = 9;
         this.CB_EvoMode.SelectedIndexChanged += new System.EventHandler(this.CB_EvoMode_SelectedIndexChanged);
         // 
@@ -2238,7 +2239,7 @@ partial class SMTE
         this.Tab_Items.Controls.Add(this.L_HeldItemMode);
         this.Tab_Items.Location = new System.Drawing.Point(4, 22);
         this.Tab_Items.Name = "Tab_Items";
-        this.Tab_Items.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Items.Size = new System.Drawing.Size(368, 160);
         this.Tab_Items.TabIndex = 4;
         this.Tab_Items.Text = "Items";
         this.Tab_Items.UseVisualStyleBackColor = true;
@@ -2246,7 +2247,7 @@ partial class SMTE
         // L_HeldItemMode
         // 
         this.L_HeldItemMode.AutoSize = true;
-        this.L_HeldItemMode.Location = new System.Drawing.Point(6, 11);
+        this.L_HeldItemMode.Location = new System.Drawing.Point(6, 12);
         this.L_HeldItemMode.Name = "L_HeldItemMode";
         this.L_HeldItemMode.Text = "Held Items:";
         // 
@@ -2258,16 +2259,16 @@ partial class SMTE
             "Unchanged",
             "Random (All)",
             "Sensible (Competitive)"});
-        this.CB_HeldItemMode.Location = new System.Drawing.Point(74, 8);
+        this.CB_HeldItemMode.Location = new System.Drawing.Point(76, 9);
         this.CB_HeldItemMode.Name = "CB_HeldItemMode";
-        this.CB_HeldItemMode.Size = new System.Drawing.Size(185, 21);
+        this.CB_HeldItemMode.Size = new System.Drawing.Size(195, 21);
         this.CB_HeldItemMode.TabIndex = 0;
         this.CB_HeldItemMode.SelectedIndexChanged += new System.EventHandler(this.CB_HeldItemMode_SelectedIndexChanged);
         // 
         // L_ItemTiers
         // 
         this.L_ItemTiers.AutoSize = true;
-        this.L_ItemTiers.Location = new System.Drawing.Point(6, 38);
+        this.L_ItemTiers.Location = new System.Drawing.Point(6, 41);
         this.L_ItemTiers.Name = "L_ItemTiers";
         this.L_ItemTiers.Text = "Apply to:";
         // 
@@ -2275,7 +2276,7 @@ partial class SMTE
         // 
         this.CHK_ItemsBoss.AutoSize = true;
         this.CHK_ItemsBoss.Checked = true;
-        this.CHK_ItemsBoss.Location = new System.Drawing.Point(68, 36);
+        this.CHK_ItemsBoss.Location = new System.Drawing.Point(76, 40);
         this.CHK_ItemsBoss.Name = "CHK_ItemsBoss";
         this.CHK_ItemsBoss.TabIndex = 1;
         this.CHK_ItemsBoss.Text = "Bosses";
@@ -2285,7 +2286,7 @@ partial class SMTE
         // 
         this.CHK_ItemsImportant.AutoSize = true;
         this.CHK_ItemsImportant.Checked = true;
-        this.CHK_ItemsImportant.Location = new System.Drawing.Point(140, 36);
+        this.CHK_ItemsImportant.Location = new System.Drawing.Point(148, 40);
         this.CHK_ItemsImportant.Name = "CHK_ItemsImportant";
         this.CHK_ItemsImportant.TabIndex = 2;
         this.CHK_ItemsImportant.Text = "Important";
@@ -2295,7 +2296,7 @@ partial class SMTE
         // 
         this.CHK_ItemsRegular.AutoSize = true;
         this.CHK_ItemsRegular.Checked = true;
-        this.CHK_ItemsRegular.Location = new System.Drawing.Point(224, 36);
+        this.CHK_ItemsRegular.Location = new System.Drawing.Point(232, 40);
         this.CHK_ItemsRegular.Name = "CHK_ItemsRegular";
         this.CHK_ItemsRegular.TabIndex = 3;
         this.CHK_ItemsRegular.Text = "Regular";
@@ -2304,7 +2305,7 @@ partial class SMTE
         // CHK_ItemsConsumable
         // 
         this.CHK_ItemsConsumable.AutoSize = true;
-        this.CHK_ItemsConsumable.Location = new System.Drawing.Point(6, 64);
+        this.CHK_ItemsConsumable.Location = new System.Drawing.Point(6, 68);
         this.CHK_ItemsConsumable.Name = "CHK_ItemsConsumable";
         this.CHK_ItemsConsumable.TabIndex = 4;
         this.CHK_ItemsConsumable.Text = "Consumables Only";
@@ -2313,7 +2314,7 @@ partial class SMTE
         // CHK_ItemsHighestOnly
         // 
         this.CHK_ItemsHighestOnly.AutoSize = true;
-        this.CHK_ItemsHighestOnly.Location = new System.Drawing.Point(148, 64);
+        this.CHK_ItemsHighestOnly.Location = new System.Drawing.Point(156, 68);
         this.CHK_ItemsHighestOnly.Name = "CHK_ItemsHighestOnly";
         this.CHK_ItemsHighestOnly.TabIndex = 5;
         this.CHK_ItemsHighestOnly.Text = "Highest-Level Only";
@@ -2323,7 +2324,7 @@ partial class SMTE
         // 
         this.CHK_UsableZCrystals.AutoSize = true;
         this.CHK_UsableZCrystals.Checked = true;
-        this.CHK_UsableZCrystals.Location = new System.Drawing.Point(6, 92);
+        this.CHK_UsableZCrystals.Location = new System.Drawing.Point(6, 98);
         this.CHK_UsableZCrystals.Name = "CHK_UsableZCrystals";
         this.CHK_UsableZCrystals.TabIndex = 6;
         this.CHK_UsableZCrystals.Text = "Usable Z-Crystals (keep && match move type)";
@@ -2342,7 +2343,7 @@ partial class SMTE
         this.Tab_Protect.Controls.Add(this.CHK_ProtectEnabled);
         this.Tab_Protect.Location = new System.Drawing.Point(4, 22);
         this.Tab_Protect.Name = "Tab_Protect";
-        this.Tab_Protect.Size = new System.Drawing.Size(349, 137);
+        this.Tab_Protect.Size = new System.Drawing.Size(368, 160);
         this.Tab_Protect.TabIndex = 5;
         this.Tab_Protect.Text = "Protect";
         this.Tab_Protect.UseVisualStyleBackColor = true;
@@ -2351,7 +2352,7 @@ partial class SMTE
         // 
         this.CHK_ProtectEnabled.AutoSize = true;
         this.CHK_ProtectEnabled.Checked = true;
-        this.CHK_ProtectEnabled.Location = new System.Drawing.Point(6, 10);
+        this.CHK_ProtectEnabled.Location = new System.Drawing.Point(6, 12);
         this.CHK_ProtectEnabled.Name = "CHK_ProtectEnabled";
         this.CHK_ProtectEnabled.TabIndex = 0;
         this.CHK_ProtectEnabled.Text = "Protect Locked (0)";
@@ -2360,9 +2361,9 @@ partial class SMTE
         // 
         // B_ConfigProtected
         // 
-        this.B_ConfigProtected.Location = new System.Drawing.Point(236, 6);
+        this.B_ConfigProtected.Location = new System.Drawing.Point(252, 8);
         this.B_ConfigProtected.Name = "B_ConfigProtected";
-        this.B_ConfigProtected.Size = new System.Drawing.Size(100, 23);
+        this.B_ConfigProtected.Size = new System.Drawing.Size(104, 24);
         this.B_ConfigProtected.TabIndex = 1;
         this.B_ConfigProtected.Text = "Configure...";
         this.B_ConfigProtected.UseVisualStyleBackColor = true;
@@ -2372,7 +2373,7 @@ partial class SMTE
         // 
         this.CHK_ProtSpecies.AutoSize = true;
         this.CHK_ProtSpecies.Checked = true;
-        this.CHK_ProtSpecies.Location = new System.Drawing.Point(6, 38);
+        this.CHK_ProtSpecies.Location = new System.Drawing.Point(6, 42);
         this.CHK_ProtSpecies.Name = "CHK_ProtSpecies";
         this.CHK_ProtSpecies.TabIndex = 2;
         this.CHK_ProtSpecies.Text = "Species && Forms";
@@ -2382,7 +2383,7 @@ partial class SMTE
         // 
         this.CHK_ProtMoves.AutoSize = true;
         this.CHK_ProtMoves.Checked = true;
-        this.CHK_ProtMoves.Location = new System.Drawing.Point(128, 38);
+        this.CHK_ProtMoves.Location = new System.Drawing.Point(130, 42);
         this.CHK_ProtMoves.Name = "CHK_ProtMoves";
         this.CHK_ProtMoves.TabIndex = 3;
         this.CHK_ProtMoves.Text = "Movesets";
@@ -2392,7 +2393,7 @@ partial class SMTE
         // 
         this.CHK_ProtItems.AutoSize = true;
         this.CHK_ProtItems.Checked = true;
-        this.CHK_ProtItems.Location = new System.Drawing.Point(228, 38);
+        this.CHK_ProtItems.Location = new System.Drawing.Point(234, 42);
         this.CHK_ProtItems.Name = "CHK_ProtItems";
         this.CHK_ProtItems.TabIndex = 4;
         this.CHK_ProtItems.Text = "Held Items";
@@ -2402,7 +2403,7 @@ partial class SMTE
         // 
         this.CHK_ProtLevels.AutoSize = true;
         this.CHK_ProtLevels.Checked = true;
-        this.CHK_ProtLevels.Location = new System.Drawing.Point(6, 64);
+        this.CHK_ProtLevels.Location = new System.Drawing.Point(6, 68);
         this.CHK_ProtLevels.Name = "CHK_ProtLevels";
         this.CHK_ProtLevels.TabIndex = 5;
         this.CHK_ProtLevels.Text = "Levels";
@@ -2412,7 +2413,7 @@ partial class SMTE
         // 
         this.CHK_ProtTeamSize.AutoSize = true;
         this.CHK_ProtTeamSize.Checked = true;
-        this.CHK_ProtTeamSize.Location = new System.Drawing.Point(128, 64);
+        this.CHK_ProtTeamSize.Location = new System.Drawing.Point(130, 68);
         this.CHK_ProtTeamSize.Name = "CHK_ProtTeamSize";
         this.CHK_ProtTeamSize.TabIndex = 6;
         this.CHK_ProtTeamSize.Text = "Team Size";
@@ -2422,7 +2423,7 @@ partial class SMTE
         // 
         this.CHK_ProtOther.AutoSize = true;
         this.CHK_ProtOther.Checked = true;
-        this.CHK_ProtOther.Location = new System.Drawing.Point(228, 64);
+        this.CHK_ProtOther.Location = new System.Drawing.Point(234, 68);
         this.CHK_ProtOther.Name = "CHK_ProtOther";
         this.CHK_ProtOther.TabIndex = 7;
         this.CHK_ProtOther.Text = "AI / Abils / IVs";
@@ -2432,17 +2433,16 @@ partial class SMTE
         // 
         this.L_ProtectNote.AutoSize = true;
         this.L_ProtectNote.ForeColor = System.Drawing.SystemColors.GrayText;
-        this.L_ProtectNote.Location = new System.Drawing.Point(6, 96);
+        this.L_ProtectNote.Location = new System.Drawing.Point(6, 104);
         this.L_ProtectNote.Name = "L_ProtectNote";
         this.L_ProtectNote.Text = "Manual trainer edits automatically mark them protected.";
         // 
         // CHK_ReplaceMega
         // 
-        this.CHK_ReplaceMega.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_ReplaceMega.AutoSize = true;
         this.CHK_ReplaceMega.Checked = true;
         this.CHK_ReplaceMega.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_ReplaceMega.Location = new System.Drawing.Point(6, 106);
+        this.CHK_ReplaceMega.Location = new System.Drawing.Point(6, 98);
         this.CHK_ReplaceMega.Name = "CHK_ReplaceMega";
         this.CHK_ReplaceMega.Size = new System.Drawing.Size(196, 17);
         this.CHK_ReplaceMega.TabIndex = 343;
@@ -2451,14 +2451,14 @@ partial class SMTE
         // 
         // NUD_ForceFullyEvolved
         // 
-        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(278, 102);
+        this.NUD_ForceFullyEvolved.Location = new System.Drawing.Point(280, 112);
         this.NUD_ForceFullyEvolved.Minimum = new decimal(new int[] {
             1,
             0,
             0,
             0});
         this.NUD_ForceFullyEvolved.Name = "NUD_ForceFullyEvolved";
-        this.NUD_ForceFullyEvolved.Size = new System.Drawing.Size(44, 20);
+        this.NUD_ForceFullyEvolved.Size = new System.Drawing.Size(46, 20);
         this.NUD_ForceFullyEvolved.TabIndex = 10;
         this.NUD_ForceFullyEvolved.Value = new decimal(new int[] {
             50,
@@ -2468,7 +2468,7 @@ partial class SMTE
         // 
         // L_MinPKM
         // 
-        this.L_MinPKM.Location = new System.Drawing.Point(235, 3);
+        this.L_MinPKM.Location = new System.Drawing.Point(224, 8);
         this.L_MinPKM.Name = "L_MinPKM";
         this.L_MinPKM.Size = new System.Drawing.Size(60, 20);
         this.L_MinPKM.TabIndex = 338;
@@ -2477,7 +2477,7 @@ partial class SMTE
         // 
         // L_MaxPKM
         // 
-        this.L_MaxPKM.Location = new System.Drawing.Point(235, 24);
+        this.L_MaxPKM.Location = new System.Drawing.Point(224, 32);
         this.L_MaxPKM.Name = "L_MaxPKM";
         this.L_MaxPKM.Size = new System.Drawing.Size(60, 20);
         this.L_MaxPKM.TabIndex = 337;
@@ -2486,7 +2486,7 @@ partial class SMTE
         // 
         // NUD_RMin
         // 
-        this.NUD_RMin.Location = new System.Drawing.Point(301, 5);
+        this.NUD_RMin.Location = new System.Drawing.Point(290, 8);
         this.NUD_RMin.Maximum = new decimal(new int[] {
             6,
             0,
@@ -2498,7 +2498,7 @@ partial class SMTE
             0,
             0});
         this.NUD_RMin.Name = "NUD_RMin";
-        this.NUD_RMin.Size = new System.Drawing.Size(40, 20);
+        this.NUD_RMin.Size = new System.Drawing.Size(44, 20);
         this.NUD_RMin.TabIndex = 336;
         this.NUD_RMin.Value = new decimal(new int[] {
             1,
@@ -2508,7 +2508,7 @@ partial class SMTE
         // 
         // NUD_RMax
         // 
-        this.NUD_RMax.Location = new System.Drawing.Point(301, 26);
+        this.NUD_RMax.Location = new System.Drawing.Point(290, 32);
         this.NUD_RMax.Maximum = new decimal(new int[] {
             6,
             0,
@@ -2520,7 +2520,7 @@ partial class SMTE
             0,
             0});
         this.NUD_RMax.Name = "NUD_RMax";
-        this.NUD_RMax.Size = new System.Drawing.Size(40, 20);
+        this.NUD_RMax.Size = new System.Drawing.Size(44, 20);
         this.NUD_RMax.TabIndex = 335;
         this.NUD_RMax.Value = new decimal(new int[] {
             6,
@@ -2530,9 +2530,8 @@ partial class SMTE
         // 
         // CHK_RandomMegaForm
         // 
-        this.CHK_RandomMegaForm.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_RandomMegaForm.AutoSize = true;
-        this.CHK_RandomMegaForm.Location = new System.Drawing.Point(6, 90);
+        this.CHK_RandomMegaForm.Location = new System.Drawing.Point(6, 76);
         this.CHK_RandomMegaForm.Name = "CHK_RandomMegaForm";
         this.CHK_RandomMegaForm.Size = new System.Drawing.Size(127, 17);
         this.CHK_RandomMegaForm.TabIndex = 333;
@@ -2541,9 +2540,8 @@ partial class SMTE
         // 
         // CHK_RivalCarriesStarter
         // 
-        this.CHK_RivalCarriesStarter.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_RivalCarriesStarter.AutoSize = true;
-        this.CHK_RivalCarriesStarter.Location = new System.Drawing.Point(206, 98);
+        this.CHK_RivalCarriesStarter.Location = new System.Drawing.Point(224, 98);
         this.CHK_RivalCarriesStarter.Name = "CHK_RivalCarriesStarter";
         this.CHK_RivalCarriesStarter.Size = new System.Drawing.Size(130, 17);
         this.CHK_RivalCarriesStarter.TabIndex = 344;
@@ -2552,9 +2550,8 @@ partial class SMTE
         // 
         // CHK_TypeTheme
         // 
-        this.CHK_TypeTheme.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
         this.CHK_TypeTheme.AutoSize = true;
-        this.CHK_TypeTheme.Location = new System.Drawing.Point(6, 33);
+        this.CHK_TypeTheme.Location = new System.Drawing.Point(6, 52);
         this.CHK_TypeTheme.Name = "CHK_TypeTheme";
         this.CHK_TypeTheme.Size = new System.Drawing.Size(127, 17);
         this.CHK_TypeTheme.TabIndex = 329;
@@ -2563,11 +2560,10 @@ partial class SMTE
         // 
         // CHK_IgnoreSpecialClass
         // 
-        this.CHK_IgnoreSpecialClass.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_IgnoreSpecialClass.AutoSize = true;
         this.CHK_IgnoreSpecialClass.Checked = true;
         this.CHK_IgnoreSpecialClass.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_IgnoreSpecialClass.Location = new System.Drawing.Point(6, 19);
+        this.CHK_IgnoreSpecialClass.Location = new System.Drawing.Point(22, 26);
         this.CHK_IgnoreSpecialClass.Name = "CHK_IgnoreSpecialClass";
         this.CHK_IgnoreSpecialClass.Size = new System.Drawing.Size(133, 17);
         this.CHK_IgnoreSpecialClass.TabIndex = 327;
@@ -2576,11 +2572,10 @@ partial class SMTE
         // 
         // CHK_RandomClass
         // 
-        this.CHK_RandomClass.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
         this.CHK_RandomClass.AutoSize = true;
         this.CHK_RandomClass.Checked = true;
         this.CHK_RandomClass.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_RandomClass.Location = new System.Drawing.Point(6, 5);
+        this.CHK_RandomClass.Location = new System.Drawing.Point(6, 6);
         this.CHK_RandomClass.Name = "CHK_RandomClass";
         this.CHK_RandomClass.Size = new System.Drawing.Size(141, 17);
         this.CHK_RandomClass.TabIndex = 326;
@@ -2598,9 +2593,9 @@ partial class SMTE
         this.GB_AIBits.Controls.Add(this.CHK_AI2);
         this.GB_AIBits.Controls.Add(this.CHK_AI1);
         this.GB_AIBits.Controls.Add(this.CHK_AI0);
-        this.GB_AIBits.Location = new System.Drawing.Point(257, 2);
+        this.GB_AIBits.Location = new System.Drawing.Point(274, 4);
         this.GB_AIBits.Name = "GB_AIBits";
-        this.GB_AIBits.Size = new System.Drawing.Size(100, 161);
+        this.GB_AIBits.Size = new System.Drawing.Size(104, 162);
         this.GB_AIBits.TabIndex = 464;
         this.GB_AIBits.TabStop = false;
         this.GB_AIBits.Text = "AI Bits";
@@ -2689,7 +2684,9 @@ partial class SMTE
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(631, 315);
+        this.ClientSize = new System.Drawing.Size(656, 352);
+        this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+        this.MaximizeBox = false;
         this.Controls.Add(this.TC_trpoke);
         this.Controls.Add(this.L_Team);
         this.Controls.Add(this.PB_Team1);

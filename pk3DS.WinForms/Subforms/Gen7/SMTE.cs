@@ -65,12 +65,29 @@ public partial class SMTE : Form
         MegaDictionary = GiftEditor6.GetMegaDictionary(Main.Config);
 
         LoadProtectedTrainers();
-        RandSettings.GetFormSettings(this, Tab_Rand.Controls);
-        UpdateTeamRulesEnabled();
-        UpdateHeldItemControls();
-        UpdateProtectionControls();
+        loadingRandSettings = true;
+        try
+        {
+            RandSettings.GetFormSettings(this, Tab_Rand.Controls);
+        }
+        finally
+        {
+            loadingRandSettings = false;
+        }
+        SyncRandomizerControlStates();
         UpdateProtectedSummaryText();
         InitQualityRulesToolTips();
+
+        CHK_ForceHighPower.CheckedChanged += (_, _) =>
+            NUD_ForceHighPower.Enabled = CHK_ForceHighPower.Enabled && CHK_ForceHighPower.Checked;
+        CB_Ability.SelectedIndexChanged += OnPokemonFieldChanged;
+        CB_Item.SelectedIndexChanged += OnPokemonFieldChanged;
+        CHK_Shiny.CheckedChanged += OnPokemonFieldChanged;
+        CB_Gender.SelectedIndexChanged += OnPokemonFieldChanged;
+        CB_Move1.SelectedIndexChanged += OnPokemonFieldChanged;
+        CB_Move2.SelectedIndexChanged += OnPokemonFieldChanged;
+        CB_Move3.SelectedIndexChanged += OnPokemonFieldChanged;
+        CB_Move4.SelectedIndexChanged += OnPokemonFieldChanged;
     }
 
     private ToolTip rulesToolTip;
@@ -95,6 +112,7 @@ public partial class SMTE : Form
         const string tipPreEvo = "Prevents evolved Pokémon from appearing below their minimum legal level-up evolution level (e.g., no Lv. 10 Charizard).";
         const string tipE4 = "Reserves the top N highest-level Pokémon of each Elite Four member first and bans those species from appearing on any other trainer.";
         const string tipEvoMode = "Unchanged: keep species stage.\nEvolve Legally: evolve each team member along its own line when its level reaches its evolution level.\nFully Evolve Own Line at Lv: evolve each team member to its final stage at or above the specified level (preserving BST).";
+        const string tipTeamSlot = "Left-click: Select & edit slot.\nRight-click: View / Set (Add or Overwrite) / Delete (or Ctrl / Shift / Alt + Click).";
 
         rulesToolTip.SetToolTip(L_AddPKM, tipExtra);
         rulesToolTip.SetToolTip(L_AddBoss, tipBoss);
@@ -112,6 +130,24 @@ public partial class SMTE : Form
         rulesToolTip.SetToolTip(L_EvoMode, tipEvoMode);
         rulesToolTip.SetToolTip(CB_EvoMode, tipEvoMode);
         rulesToolTip.SetToolTip(NUD_ForceFullyEvolved, tipEvoMode);
+
+        rulesToolTip.SetToolTip(CHK_BST, "Matches randomized species to a similar Base Stat Total as the original Pokémon.");
+        rulesToolTip.SetToolTip(CHK_RandomShiny, "Gives each trainer Pokémon the configured % chance to be Shiny.");
+        rulesToolTip.SetToolTip(NUD_Shiny, "Percentage chance for trainer Pokémon to be Shiny.");
+        rulesToolTip.SetToolTip(CHK_Level, "Multiplies every trainer Pokémon's level by the chosen factor (clamped to 1-100).");
+        rulesToolTip.SetToolTip(CHK_ForceHighPower, "Replaces trainer movesets with high-powered level-up moves once a Pokémon reaches the threshold level.");
+        rulesToolTip.SetToolTip(CHK_TypeTheme, "Assigns one coherent Type theme to each trainer's team.");
+        rulesToolTip.SetToolTip(CHK_RandomMegaForm, "Allows trainer Pokémon to spawn directly in Mega or alternate forms when randomized.");
+        rulesToolTip.SetToolTip(CHK_ReplaceMega, "Preserves Mega-capable ace slots on post-game/story trainers that originally carried a Mega Stone.");
+        rulesToolTip.SetToolTip(CHK_RivalCarriesStarter, "Mirrors the player/rival starter evolutionary line on rival fights.");
+        rulesToolTip.SetToolTip(CB_HeldItemMode, "Unchanged: keep vanilla held items.\nRandom (All): any random item.\nSensible (Competitive): curated battle items matching species/moves.");
+        rulesToolTip.SetToolTip(CHK_UsableZCrystals, "Keeps/assigns Z-Crystals that match the Pokémon's actual damaging moves (and strips incompatible species Z-Crystals).");
+        rulesToolTip.SetToolTip(CHK_ProtectTrainer, "Excludes this trainer from randomization according to the fields checked under Protect.");
+        rulesToolTip.SetToolTip(B_ProtectedList, "Opens the full Protected Trainers manager and per-field protection options.");
+        rulesToolTip.SetToolTip(B_ConfigProtected, "Opens the full Protected Trainers manager.");
+
+        foreach (PictureBox pb in pba)
+            rulesToolTip.SetToolTip(pb, tipTeamSlot);
     }
 
     private HashSet<int> protectedTrainers = [];
@@ -265,6 +301,64 @@ public partial class SMTE : Form
         return Array.IndexOf(pba, send);
     }
 
+    private int activeSlot = -1;
+    private bool loadingSlot;
+    private bool loadingRandSettings;
+    private bool activeSlotDirty;
+
+    private void OnPokemonFieldChanged(object sender, EventArgs e) => MarkSlotDirtyAndCommit();
+
+    private void MarkSlotDirtyAndCommit()
+    {
+        if (loading || loadingSlot || updatingStats || index <= 0 || activeSlot < 0)
+            return;
+        activeSlotDirty = true;
+        CommitActiveSlot();
+    }
+
+    private void CommitActiveSlot()
+    {
+        if (!activeSlotDirty || loading || loadingSlot || index <= 0 || activeSlot < 0)
+            return;
+
+        var tr = Trainers[index];
+        if (activeSlot >= tr.NumPokemon || activeSlot >= tr.Pokemon.Count)
+        {
+            activeSlotDirty = false;
+            return;
+        }
+        if (CB_Species.SelectedIndex <= 0)
+            return;
+
+        var updated = PrepareTP7();
+        tr.Pokemon[activeSlot] = updated;
+        GetQuickFiller(pba[activeSlot], updated);
+        activeSlotDirty = false;
+    }
+
+    private void SelectSlot(int slot, Image highlight = null)
+    {
+        if (index <= 0 || slot < 0 || slot >= Trainers[index].NumPokemon || slot >= Trainers[index].Pokemon.Count)
+        {
+            activeSlot = -1;
+            activeSlotDirty = false;
+            foreach (PictureBox t in pba)
+                t.BackgroundImage = null;
+            loadingSlot = true;
+            pkm = new TrainerPoke7();
+            PopulateFieldsTP7(pkm);
+            loadingSlot = false;
+            return;
+        }
+
+        loadingSlot = true;
+        activeSlot = slot;
+        activeSlotDirty = false;
+        PopulateFieldsTP7(Trainers[index].Pokemon[slot]);
+        loadingSlot = false;
+        GetSlotColor(slot, highlight ?? Properties.Resources.slotView);
+    }
+
     private void ClickSlot(object sender, EventArgs e)
     {
         switch (ModifierKeys)
@@ -272,34 +366,39 @@ public partial class SMTE : Form
             case Keys.Control: ClickView(sender, e); break;
             case Keys.Shift: ClickSet(sender, e); break;
             case Keys.Alt: ClickDelete(sender, e); break;
+            case Keys.None:
+                int slot = GetSlot(sender);
+                if (index > 0 && slot >= 0 && slot < Trainers[index].NumPokemon)
+                    ClickView(sender, e);
+                break;
         }
     }
 
     private void ClickView(object sender, EventArgs e)
     {
         int slot = GetSlot(sender);
-        if (pba[slot].Image == null)
+        if (index <= 0 || slot < 0 || slot >= Trainers[index].NumPokemon || slot >= Trainers[index].Pokemon.Count)
         { SystemSounds.Exclamation.Play(); return; }
 
-        // Load the PKM
+        if (activeSlot != slot)
+            CommitActiveSlot();
+
         var pk = Trainers[index].Pokemon[slot];
         if (pk.Species != 0)
-        {
-            try { PopulateFieldsTP7(pk); }
-            catch { }
-            // Visual to display what slot is currently loaded.
-            GetSlotColor(slot, Properties.Resources.slotView);
-        }
+            SelectSlot(slot, Properties.Resources.slotView);
         else
-        {
             SystemSounds.Exclamation.Play();
-        }
     }
 
     private void ClickSet(object sender, EventArgs e)
     {
+        if (index <= 0)
+        { SystemSounds.Exclamation.Play(); return; }
+
         int slot = GetSlot(sender);
-        if (CB_Species.SelectedIndex == 0)
+        if (slot < 0)
+            return;
+        if (CB_Species.SelectedIndex <= 0)
         { WinFormsUtil.Alert("Can't set empty slot."); return; }
 
         var pk = PrepareTP7();
@@ -312,32 +411,51 @@ public partial class SMTE : Form
         {
             tr.Pokemon.Add(pk);
             slot = tr.Pokemon.Count - 1;
-            Trainers[index].NumPokemon = (int)++NUD_NumPoke.Value;
+            tr.NumPokemon = tr.Pokemon.Count;
+            loading = true;
+            NUD_NumPoke.Value = Math.Min(NUD_NumPoke.Maximum, tr.NumPokemon);
+            loading = false;
         }
 
+        activeSlot = slot;
+        activeSlotDirty = false;
         GetQuickFiller(pba[slot], pk);
         GetSlotColor(slot, Properties.Resources.slotSet);
     }
 
     private void ClickDelete(object sender, EventArgs e)
     {
+        if (index <= 0)
+        { SystemSounds.Exclamation.Play(); return; }
+
         int slot = GetSlot(sender);
+        var tr = Trainers[index];
+        if (slot < 0 || slot >= tr.NumPokemon)
+            return;
 
-        if (slot < Trainers[index].NumPokemon)
+        tr.Pokemon.RemoveAt(slot);
+        tr.NumPokemon = tr.Pokemon.Count;
+        loading = true;
+        NUD_NumPoke.Value = Math.Min(NUD_NumPoke.Maximum, tr.NumPokemon);
+        loading = false;
+
+        PopulateTeam(tr);
+        if (tr.NumPokemon > 0)
         {
-            Trainers[index].Pokemon.RemoveAt(slot);
-            Trainers[index].NumPokemon = (int)--NUD_NumPoke.Value;
+            SelectSlot(Math.Min(slot, tr.NumPokemon - 1), Properties.Resources.slotDel);
         }
-
-        PopulateTeam(Trainers[index]);
-        GetSlotColor(slot, Properties.Resources.slotDel);
+        else
+        {
+            SelectSlot(-1);
+            GetSlotColor(slot, Properties.Resources.slotDel);
+        }
     }
 
     private void PopulateTeam(TrainerData7 tr)
     {
-        for (int i = 0; i < tr.NumPokemon; i++)
+        for (int i = 0; i < tr.NumPokemon && i < tr.Pokemon.Count; i++)
             GetQuickFiller(pba[i], tr.Pokemon[i]);
-        for (int i = tr.NumPokemon; i < 6; i++)
+        for (int i = Math.Min(tr.NumPokemon, tr.Pokemon.Count); i < 6; i++)
             pba[i].Image = null;
     }
 
@@ -346,7 +464,8 @@ public partial class SMTE : Form
         foreach (PictureBox t in pba)
             t.BackgroundImage = null;
 
-        pba[slot].BackgroundImage = color;
+        if (slot >= 0 && slot < pba.Length)
+            pba[slot].BackgroundImage = color;
     }
 
     private static void GetQuickFiller(PictureBox pb, TrainerPoke7 pk)
@@ -362,6 +481,9 @@ public partial class SMTE : Form
             return;
         pkm.Form = CB_Forme.SelectedIndex;
         RefreshPKMSlotAbility();
+        if (!loadingSlot)
+            UpdateStats(null, null);
+        MarkSlotDirtyAndCommit();
     }
 
     private void RefreshSpeciesAbility(object sender, EventArgs e)
@@ -371,6 +493,9 @@ public partial class SMTE : Form
         pkm.Species = (ushort)CB_Species.SelectedIndex;
         FormUtil.SetForms(CB_Species.SelectedIndex, CB_Forme, AltForms);
         RefreshPKMSlotAbility();
+        if (!loadingSlot)
+            UpdateStats(null, null);
+        MarkSlotDirtyAndCommit();
     }
 
     private void RefreshPKMSlotAbility()
@@ -485,6 +610,7 @@ public partial class SMTE : Form
     {
         if (index <= 0)
             return;
+        CommitActiveSlot();
         var tr = Trainers[index];
         PrepareTR7(tr);
         SaveData(tr, index);
@@ -527,11 +653,13 @@ public partial class SMTE : Form
             tr.Write(out byte[] snapD, out byte[] snapP);
             loadedTrdSnapshot = (byte[])snapD.Clone();
             loadedTrpSnapshot = (byte[])snapP.Clone();
+            SelectSlot(tr.NumPokemon > 0 ? 0 : -1);
         }
         else
         {
             loadedTrdSnapshot = null;
             loadedTrpSnapshot = null;
+            SelectSlot(-1);
         }
     }
 
@@ -544,21 +672,23 @@ public partial class SMTE : Form
 
         int spec = pkm.Species, form = pkm.Form;
 
-        CB_Species.SelectedIndex = spec;
-        CB_Forme.SelectedIndex = form;
-        CB_Ability.SelectedIndex = pkm.Ability;
-        CB_Item.SelectedIndex = pkm.Item;
+        CB_Species.SelectedIndex = Math.Clamp(spec, 0, Math.Max(0, CB_Species.Items.Count - 1));
+        if (CB_Forme.Items.Count > 0)
+            CB_Forme.SelectedIndex = form % CB_Forme.Items.Count;
+        if (CB_Ability.Items.Count > 0)
+            CB_Ability.SelectedIndex = Math.Clamp(pkm.Ability, 0, CB_Ability.Items.Count - 1);
+        CB_Item.SelectedIndex = Math.Clamp(pkm.Item, 0, Math.Max(0, CB_Item.Items.Count - 1));
         CHK_Shiny.Checked = pkm.Shiny;
-        CB_Gender.SelectedIndex = pkm.Gender;
+        CB_Gender.SelectedIndex = Math.Clamp(pkm.Gender, 0, Math.Max(0, CB_Gender.Items.Count - 1));
 
-        CB_Move1.SelectedIndex = pkm.Move1;
-        CB_Move2.SelectedIndex = pkm.Move2;
-        CB_Move3.SelectedIndex = pkm.Move3;
-        CB_Move4.SelectedIndex = pkm.Move4;
+        CB_Move1.SelectedIndex = Math.Clamp(pkm.Move1, 0, Math.Max(0, CB_Move1.Items.Count - 1));
+        CB_Move2.SelectedIndex = Math.Clamp(pkm.Move2, 0, Math.Max(0, CB_Move2.Items.Count - 1));
+        CB_Move3.SelectedIndex = Math.Clamp(pkm.Move3, 0, Math.Max(0, CB_Move3.Items.Count - 1));
+        CB_Move4.SelectedIndex = Math.Clamp(pkm.Move4, 0, Math.Max(0, CB_Move4.Items.Count - 1));
 
         updatingStats = true;
-        CB_Nature.SelectedIndex = pkm.Nature;
-        NUD_Level.Value = Math.Min(NUD_Level.Maximum, pkm.Level);
+        CB_Nature.SelectedIndex = Math.Clamp(pkm.Nature, 0, Math.Max(0, CB_Nature.Items.Count - 1));
+        NUD_Level.Value = Math.Clamp(pkm.Level, NUD_Level.Minimum, NUD_Level.Maximum);
 
         TB_HPIV.Text = pkm.IV_HP.ToString();
         TB_ATKIV.Text = pkm.IV_ATK.ToString();
@@ -724,6 +854,11 @@ public partial class SMTE : Form
     {
         if (updatingStats)
             return;
+
+        int species = CB_Species.SelectedIndex;
+        if (species < 0 || species >= Main.SpeciesStat.Length)
+            return;
+
         var tb_iv = new[] { TB_HPIV, TB_ATKIV, TB_DEFIV, TB_SPEIV, TB_SPAIV, TB_SPDIV };
         var tb_ev = new[] { TB_HPEV, TB_ATKEV, TB_DEFEV, TB_SPEEV, TB_SPAEV, TB_SPDEV };
         for (int i = 0; i < 6; i++)
@@ -736,11 +871,11 @@ public partial class SMTE : Form
             updatingStats = false;
         }
 
-        int species = CB_Species.SelectedIndex;
-        species = Main.SpeciesStat[species].FormeIndex(species, CB_Forme.SelectedIndex);
+        int forme = Math.Max(0, CB_Forme.SelectedIndex);
+        species = Main.SpeciesStat[species].FormeIndex(species, forme);
         var p = Main.SpeciesStat[species];
         int level = (int)NUD_Level.Value;
-        int Nature = CB_Nature.SelectedIndex;
+        int Nature = Math.Max(0, CB_Nature.SelectedIndex);
 
         ushort[] Stats = new ushort[6];
         Stats[0] = (ushort)(p.HP == 1 ? 1 : ((Util.ToInt32(TB_HPIV.Text) + (2 * p.HP) + (Util.ToInt32(TB_HPEV.Text) / 4) + 100) * level / 100) + 10);
@@ -791,6 +926,7 @@ public partial class SMTE : Form
         updatingStats = true;
         CB_HPType.SelectedIndex = 15 * (ivs[0] + (2 * ivs[1]) + (4 * ivs[2]) + (8 * ivs[3]) + (16 * ivs[4]) + (32 * ivs[5])) / 63;
         updatingStats = false;
+        MarkSlotDirtyAndCommit();
     }
 
     private void UpdateHPType(object sender, EventArgs e)
@@ -807,6 +943,7 @@ public partial class SMTE : Form
         TB_SPDIV.Text = newIVs[4].ToString();
         TB_SPEIV.Text = newIVs[5].ToString();
         updatingStats = false;
+        UpdateStats(null, null);
     }
 
     public static int[] SetHPIVs(int type, int[] ivs)
@@ -839,8 +976,15 @@ public partial class SMTE : Form
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes) return;
+        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes)
+            return;
 
+        ExecuteRandomization(showAlerts: true);
+    }
+
+    internal void ExecuteRandomization(bool showAlerts = false)
+    {
+        int prevIndex = index;
         SaveEntry();
         RandSettings.SetFormSettings(this, Tab_Rand.Controls);
 
@@ -1296,8 +1440,10 @@ public partial class SMTE : Form
 
             SaveData(tr, i);
         }
-        LoadEntry();
-        WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
+        int restoreIndex = prevIndex > 0 && prevIndex < CB_TrainerID.Items.Count ? prevIndex : 1;
+        CB_TrainerID.SelectedIndex = restoreIndex;
+        if (showAlerts)
+            WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
     }
 
     private static int FindClosestBaseSpeciesByBST(int targetBST)
@@ -1340,33 +1486,66 @@ public partial class SMTE : Form
     private void SetMoves(IList<int> moves)
     {
         var mcb = new[] { CB_Move1, CB_Move2, CB_Move3, CB_Move4 };
+        bool prevLoadingSlot = loadingSlot;
+        loadingSlot = true;
         for (int i = 0; i < mcb.Length; i++)
-            mcb[i].SelectedIndex = moves[i];
+            mcb[i].SelectedIndex = moves != null && i < moves.Count ? Math.Clamp(moves[i], 0, Math.Max(0, mcb[i].Items.Count - 1)) : 0;
+        loadingSlot = prevLoadingSlot;
+        MarkSlotDirtyAndCommit();
+    }
+
+    private void SyncRandomizerControlStates()
+    {
+        foreach (CheckBox c in new[] { CHK_G1, CHK_G2, CHK_G3, CHK_G4, CHK_G5, CHK_G6, CHK_G7, CHK_L, CHK_E, CHK_BST })
+            c.Enabled = CHK_RandomPKM.Checked;
+        UpdateMoveControlStates();
+        CHK_IgnoreSpecialClass.Enabled = CHK_RandomClass.Checked;
+        NUD_Shiny.Enabled = CHK_RandomShiny.Checked;
+        NUD_LevelBoost.Enabled = CHK_Level.Checked;
+        UpdateTeamRulesEnabled();
+        UpdateHeldItemControls();
+        UpdateProtectionControls();
+    }
+
+    private void UpdateMoveControlStates()
+    {
+        int mode = CB_Moves.SelectedIndex;
+        CHK_Damage.Enabled = CHK_STAB.Enabled = mode == 1;
+        NUD_Damage.Enabled = mode == 1 && CHK_Damage.Checked;
+        NUD_STAB.Enabled = mode == 1 && CHK_STAB.Checked;
+
+        bool hasLearnMoves = mode is 1 or 2;
+        CHK_ForceHighPower.Enabled = hasLearnMoves;
+        NUD_ForceHighPower.Enabled = hasLearnMoves && CHK_ForceHighPower.Checked;
+        CHK_NoFixedDamage.Enabled = hasLearnMoves;
     }
 
     // Randomization UI
     private void CB_Moves_SelectedIndexChanged(object sender, EventArgs e)
     {
-        CHK_Damage.Checked = CHK_STAB.Checked =
-            CHK_Damage.Enabled = CHK_STAB.Enabled =
-                NUD_Damage.Enabled = NUD_STAB.Enabled = CB_Moves.SelectedIndex == 1;
-
-        CHK_ForceHighPower.Enabled = CHK_ForceHighPower.Checked = NUD_ForceHighPower.Enabled =
-            CHK_NoFixedDamage.Enabled = CHK_NoFixedDamage.Checked = CB_Moves.SelectedIndex is 1 or 2;
+        if (!loadingRandSettings)
+        {
+            CHK_Damage.Checked = CHK_STAB.Checked = CB_Moves.SelectedIndex == 1;
+            CHK_ForceHighPower.Checked = CHK_NoFixedDamage.Checked = CB_Moves.SelectedIndex is 1 or 2;
+        }
+        UpdateMoveControlStates();
     }
 
     private void CHK_Damage_CheckedChanged(object sender, EventArgs e)
     {
-        NUD_Damage.Enabled = CHK_Damage.Checked;
+        NUD_Damage.Enabled = CHK_Damage.Enabled && CHK_Damage.Checked;
     }
 
     private void CHK_STAB_CheckedChanged(object sender, EventArgs e)
     {
-        NUD_STAB.Enabled = CHK_STAB.Checked;
+        NUD_STAB.Enabled = CHK_STAB.Enabled && CHK_STAB.Checked;
     }
 
     private void CHK_RandomPKM_CheckedChanged(object sender, EventArgs e)
     {
+        if (loadingRandSettings)
+            return;
+
         foreach (CheckBox c in new[] { CHK_G1, CHK_G2, CHK_G3, CHK_G4, CHK_G5, CHK_G6, CHK_G7, CHK_L, CHK_E, CHK_BST })
         {
             c.Enabled = CHK_RandomPKM.Checked;
@@ -1378,7 +1557,7 @@ public partial class SMTE : Form
     private void CHK_RandomClass_CheckedChanged(object sender, EventArgs e)
     {
         CHK_IgnoreSpecialClass.Enabled = CHK_RandomClass.Checked;
-        if (!CHK_RandomClass.Checked)
+        if (!loadingRandSettings && !CHK_RandomClass.Checked)
             CHK_IgnoreSpecialClass.Checked = false;
     }
 

@@ -74,14 +74,20 @@ public static class RandSettings
         }
     }
 
-    public static void GetFormSettings(Form form, Control.ControlCollection controls)
+    public static bool HasSection(string section) =>
+        !string.IsNullOrWhiteSpace(section) && Settings.ContainsKey(section);
+
+    public static void GetFormSettings(Form form, Control.ControlCollection controls) =>
+        GetFormSettings(form?.Name, controls);
+
+    public static void GetFormSettings(string sectionName, Control.ControlCollection controls)
     {
-        if (!Settings.TryGetValue(form.Name, out var list))
+        if (string.IsNullOrWhiteSpace(sectionName) || !Settings.TryGetValue(sectionName, out var list))
             return;
 
         foreach (Control ctrl in controls)
         {
-            GetFormSettings(form, ctrl.Controls);
+            GetFormSettings(sectionName, ctrl.Controls);
             if (string.IsNullOrWhiteSpace(ctrl.Name))
                 continue;
             var pair = list.Find(z => ctrl.Name == z.Name);

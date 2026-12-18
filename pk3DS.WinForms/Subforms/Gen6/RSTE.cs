@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Media;
@@ -19,7 +20,6 @@ public partial class RSTE : Form
 
     public RSTE(byte[][] trd, byte[][] trp)
     {
-        //trclass = trc;
         trdata = trd;
         trpoke = trp;
         Array.Resize(ref specieslist, Main.Config.MaxSpeciesID + 1);
@@ -28,35 +28,125 @@ public partial class RSTE : Form
         rFinalEvo = Legal.FinalEvolutions_6;
 
         InitializeComponent();
-        // String Fetching
-        #region Combo Box Arrays
-        trpk_pkm = [CB_Pokemon_1_Pokemon, CB_Pokemon_2_Pokemon, CB_Pokemon_3_Pokemon, CB_Pokemon_4_Pokemon, CB_Pokemon_5_Pokemon, CB_Pokemon_6_Pokemon,
-        ];
-        trpk_lvl = [CB_Pokemon_1_Level,   CB_Pokemon_2_Level,   CB_Pokemon_3_Level,   CB_Pokemon_4_Level,   CB_Pokemon_5_Level,   CB_Pokemon_6_Level,
-        ];
-        trpk_item = [CB_Pokemon_1_Item,    CB_Pokemon_2_Item,    CB_Pokemon_3_Item,    CB_Pokemon_4_Item,    CB_Pokemon_5_Item,    CB_Pokemon_6_Item,
-        ];
-        trpk_abil = [CB_Pokemon_1_Ability, CB_Pokemon_2_Ability, CB_Pokemon_3_Ability, CB_Pokemon_4_Ability, CB_Pokemon_5_Ability, CB_Pokemon_6_Ability,
-        ];
-        trpk_m1 = [CB_Pokemon_1_Move_1,  CB_Pokemon_2_Move_1,  CB_Pokemon_3_Move_1,  CB_Pokemon_4_Move_1,  CB_Pokemon_5_Move_1,  CB_Pokemon_6_Move_1,
-        ];
-        trpk_m2 = [CB_Pokemon_1_Move_2,  CB_Pokemon_2_Move_2,  CB_Pokemon_3_Move_2,  CB_Pokemon_4_Move_2,  CB_Pokemon_5_Move_2,  CB_Pokemon_6_Move_2,
-        ];
-        trpk_m3 = [CB_Pokemon_1_Move_3,  CB_Pokemon_2_Move_3,  CB_Pokemon_3_Move_3,  CB_Pokemon_4_Move_3,  CB_Pokemon_5_Move_3,  CB_Pokemon_6_Move_3,
-        ];
-        trpk_m4 = [CB_Pokemon_1_Move_4,  CB_Pokemon_2_Move_4,  CB_Pokemon_3_Move_4,  CB_Pokemon_4_Move_4,  CB_Pokemon_5_Move_4,  CB_Pokemon_6_Move_4,
-        ];
-        trpk_IV = [CB_Pokemon_1_IVs,     CB_Pokemon_2_IVs,     CB_Pokemon_3_IVs,     CB_Pokemon_4_IVs,     CB_Pokemon_5_IVs,     CB_Pokemon_6_IVs,
-        ];
-        trpk_form = [CB_Pokemon_1_Form,    CB_Pokemon_2_Form,    CB_Pokemon_3_Form,    CB_Pokemon_4_Form,    CB_Pokemon_5_Form,    CB_Pokemon_6_Form,
-        ];
-        trpk_gender = [CB_Pokemon_1_Gender,  CB_Pokemon_2_Gender,  CB_Pokemon_3_Gender,  CB_Pokemon_4_Gender,  CB_Pokemon_5_Gender,  CB_Pokemon_6_Gender,
-        ];
-        #endregion
-        string[] species = Main.Config.GetText(TextName.SpeciesNames);
-        AltForms = Main.Config.Personal.GetFormList(species, Main.Config.MaxSpeciesID);
+
+        AltForms = Main.Config.Personal.GetFormList(Main.Config.GetText(TextName.SpeciesNames), Main.Config.MaxSpeciesID);
         LoadProtectedTrainers();
         Setup();
+
+        // Set fresh defaults, then load RandSettings (with migration from legacy TrainerRand section if needed)
+        CB_Moves.SelectedIndex = 1;
+        CB_HeldItemMode.SelectedIndex = 2; // Sensible (Competitive)
+        CB_EvoMode.SelectedIndex = 0;
+
+        LoadRandomizerSettings();
+        UpdateProtectedSummaryText();
+        InitToolTips();
+    }
+
+    private ToolTip rulesToolTip;
+
+    private void InitToolTips()
+    {
+        rulesToolTip = new ToolTip
+        {
+            AutoPopDelay = 12000,
+            InitialDelay = 300,
+            ReshowDelay = 150,
+            ShowAlways = true,
+        };
+        Disposed += (_, _) => rulesToolTip.Dispose();
+
+        const string tipExtra = "Adds extra Pokémon (+0 to +5) by trainer tier, up to 6 max (capped at 3 in Multi-Battles; skips early tutorial/no-buff fights and keeps the Ace/starter last).";
+        const string tipBoss = "Extra Pokémon added to Boss trainers (Gym Leaders, Elite Four, Champion, Evil Team Bosses). Capped at 6 (3 in Multi-Battles).";
+        const string tipImp = "Extra Pokémon added to Important trainers (Rivals, Evil Team Admins, notable story battles). Skips early tutorial/no-buff battles.";
+        const string tipReg = "Extra Pokémon added to Regular NPC trainers (capped at 6, or 3 in Multi-Battles).";
+        const string tipWg = "Prevents trainers below this level from receiving Pokémon that currently have Wonder Guard (checks live Personal stats, including randomized abilities).";
+        const string tipDiv = "Tries to avoid repeating Pokémon types within the same trainer's team. Automatically ignored when Type Theme Trainers is active for that trainer.";
+        const string tipPreEvo = "Prevents evolved Pokémon from appearing below their minimum legal level-up evolution level (e.g., no Lv. 10 Charizard).";
+        const string tipE4 = "Reserves the top N highest-level Pokémon of each Elite Four member first and bans those species from appearing on any other trainer.";
+        const string tipEvoMode = "Unchanged: keep species stage.\nEvolve Legally: evolve each team member along its own line when its level reaches its evolution level.\nFully Evolve Own Line at Lv: evolve each team member to its final stage at or above the specified level (preserving BST).";
+        const string tipTeamSlot = "Left-click: Select & edit slot.\nRight-click: View / Set (Add or Overwrite) / Delete (or Ctrl / Shift / Alt + Click).";
+
+        rulesToolTip.SetToolTip(L_AddPKM, tipExtra);
+        rulesToolTip.SetToolTip(L_AddBoss, tipBoss);
+        rulesToolTip.SetToolTip(NUD_AddBoss, tipBoss);
+        rulesToolTip.SetToolTip(L_AddImp, tipImp);
+        rulesToolTip.SetToolTip(NUD_AddImportant, tipImp);
+        rulesToolTip.SetToolTip(L_AddReg, tipReg);
+        rulesToolTip.SetToolTip(NUD_AddRegular, tipReg);
+        rulesToolTip.SetToolTip(CHK_NoEarlyWG, tipWg);
+        rulesToolTip.SetToolTip(NUD_EarlyWGLevel, tipWg);
+        rulesToolTip.SetToolTip(CHK_DiverseTypes, tipDiv);
+        rulesToolTip.SetToolTip(CHK_NoPrematureEvos, tipPreEvo);
+        rulesToolTip.SetToolTip(L_E4Unique, tipE4);
+        rulesToolTip.SetToolTip(NUD_E4Unique, tipE4);
+        rulesToolTip.SetToolTip(L_EvoMode, tipEvoMode);
+        rulesToolTip.SetToolTip(CB_EvoMode, tipEvoMode);
+        rulesToolTip.SetToolTip(NUD_ForceFullyEvolved, tipEvoMode);
+
+        rulesToolTip.SetToolTip(CHK_BST, "Matches randomized species to a similar Base Stat Total as the original Pokémon.");
+        rulesToolTip.SetToolTip(CHK_Level, "Multiplies every trainer Pokémon's level by the chosen factor (clamped to 1-100).");
+        rulesToolTip.SetToolTip(CHK_ForceHighPower, "Replaces trainer movesets with high-powered level-up moves once a Pokémon reaches the threshold level.");
+        rulesToolTip.SetToolTip(CHK_OnlySingles, "Restricts Trainer Class randomization to Single Battles only.");
+        rulesToolTip.SetToolTip(CHK_TypeTheme, "Assigns one coherent Type theme to each trainer's team.");
+        rulesToolTip.SetToolTip(CHK_GymTrainers, "Applies the Gym Leader's type theme to trainers inside each Gym.");
+        rulesToolTip.SetToolTip(CHK_GymE4Only, "Restricts Type theming to Gym Leaders, Elite Four, and Champion only.");
+        rulesToolTip.SetToolTip(CHK_RandomMegaForm, "Allows trainer Pokémon to spawn directly in Mega or alternate forms when randomized.");
+        rulesToolTip.SetToolTip(CHK_StoryMEvos, "Guarantees story/post-game key trainers retain a Mega-capable ace with its matching Mega Stone.");
+        rulesToolTip.SetToolTip(CHK_RandomGift, "Gives trainers the configured % chance to award a random after-battle Prize item.");
+        rulesToolTip.SetToolTip(NUD_GiftPercent, "Percentage chance for trainers to award a random Prize item after battle.");
+        rulesToolTip.SetToolTip(CHK_RivalCarriesStarter, "Mirrors the player/rival starter evolutionary line on rival fights.");
+        rulesToolTip.SetToolTip(CB_HeldItemMode, "Unchanged: keep vanilla held items.\nRandom (All): any random item.\nSensible (Competitive): curated battle items matching species/moves.");
+        rulesToolTip.SetToolTip(checkBox_Moves, "Enables custom per-Pokémon movesets on this trainer; otherwise Pokémon use default level-up moves.");
+        rulesToolTip.SetToolTip(checkBox_Item, "Enables held items on this trainer's Pokémon.");
+        rulesToolTip.SetToolTip(checkBox_Healer, "Trainer heals the player's party after battle.");
+        rulesToolTip.SetToolTip(CHK_ProtectTrainer, "Excludes this trainer from randomization according to the fields checked under Protect.");
+        rulesToolTip.SetToolTip(B_ProtectedList, "Opens the full Protected Trainers manager and per-field protection options.");
+        rulesToolTip.SetToolTip(B_ConfigProtected, "Opens the full Protected Trainers manager.");
+
+        foreach (PictureBox pb in pba)
+            rulesToolTip.SetToolTip(pb, tipTeamSlot);
+    }
+
+    private void LoadRandomizerSettings()
+    {
+        loadingRandSettings = true;
+        try
+        {
+            if (RandSettings.HasSection(Name))
+            {
+                RandSettings.GetFormSettings(this, Tab_Rand.Controls);
+            }
+            else if (RandSettings.HasSection("TrainerRand"))
+            {
+                RandSettings.GetFormSettings("TrainerRand", Tab_Rand.Controls);
+                string rawLevel = RandSettings.GetRawSetting("TrainerRand", "NUD_Level");
+                if (decimal.TryParse(rawLevel, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal lvlMult))
+                    NUD_LevelBoost.Value = Math.Clamp(lvlMult, NUD_LevelBoost.Minimum, NUD_LevelBoost.Maximum);
+                string rawMaxAi = RandSettings.GetRawSetting("TrainerRand", "CHK_MaxDiffAI");
+                if (bool.TryParse(rawMaxAi, out bool maxAi))
+                    CHK_MaxAI.Checked = maxAi;
+            }
+        }
+        finally
+        {
+            loadingRandSettings = false;
+        }
+
+        SyncRandomizerControlStates();
+    }
+
+    private void SyncRandomizerControlStates()
+    {
+        UpdateRandomPkmControlsEnabled();
+        NUD_LevelBoost.Enabled = CHK_Level.Checked;
+        UpdateMoveControlStates();
+        UpdateTrainerClassControlsEnabled();
+        UpdateTypeThemeControlsEnabled();
+        NUD_GiftPercent.Enabled = CHK_RandomGift.Checked;
+        UpdateTeamRulesEnabled();
+        UpdateHeldItemControls();
+        UpdateProtectionControls();
     }
 
     private HashSet<int> protectedTrainers = [];
@@ -68,14 +158,13 @@ public partial class RSTE : Form
     private void LoadProtectedTrainers()
     {
         protectedTrainers = TrainerProtectionStore.ReadProtectedFile(LastProtectedPath, trdata.Length - 1);
-        UpdateProtectedCountButton();
     }
 
     private void SaveProtectedTrainers()
     {
         var labels = BuildTrainerLabels();
         TrainerProtectionStore.WriteProtectedFile(LastProtectedPath, protectedTrainers, labels);
-        UpdateProtectedCountButton();
+        UpdateProtectedSummaryText();
     }
 
     private string[] BuildTrainerLabels()
@@ -100,8 +189,10 @@ public partial class RSTE : Form
         return list;
     }
 
-    private void UpdateProtectedCountButton()
+    private void UpdateProtectedSummaryText()
     {
+        if (CHK_ProtectEnabled != null)
+            CHK_ProtectEnabled.Text = $"Protect Locked ({protectedTrainers.Count})";
         if (B_ProtectedList != null)
             B_ProtectedList.Text = $"Protected ({protectedTrainers.Count})";
     }
@@ -121,23 +212,24 @@ public partial class RSTE : Form
 
     private void B_ProtectedList_Click(object sender, EventArgs e)
     {
-        OpenProtectedTrainersDialog(rProtectionOptions);
+        WriteFile();
+        OpenProtectedTrainersDialog(GetProtectionOptionsFromUI());
     }
 
-    internal TrainerProtectionOptions OpenProtectedTrainersDialog(TrainerProtectionOptions currentOpts)
+    private TrainerProtectionOptions OpenProtectedTrainersDialog(TrainerProtectionOptions currentOpts)
     {
         using var dlg = new ProtectedTrainersForm(
             Main.Config,
             BuildTrainerList(),
             protectedTrainers,
-            currentOpts ?? rProtectionOptions,
+            currentOpts ?? GetProtectionOptionsFromUI(),
             trdata,
             trpoke,
             ProtectedTrainersDirectory);
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             protectedTrainers = dlg.ProtectedIds;
-            rProtectionOptions = dlg.ProtectionOptions.Clone();
+            ApplyProtectionOptionsToUI(dlg.ProtectionOptions);
             SaveProtectedTrainers();
             if (index > 0)
             {
@@ -147,28 +239,22 @@ public partial class RSTE : Form
                 loading = prevLoading;
             }
         }
-        return rProtectionOptions;
+        return GetProtectionOptionsFromUI();
     }
 
     private readonly string[][] AltForms;
     internal static uint Rand() => Util.Random32();
     private bool start = true;
     private bool loading = true;
+    private bool loadingSlot;
+    private bool loadingRandSettings;
+    private bool activeSlotDirty;
     private int index = -1;
-    #region Global Variables
-    private readonly ComboBox[] trpk_pkm;
-    private readonly ComboBox[] trpk_lvl;
-    private readonly ComboBox[] trpk_item;
-    private readonly ComboBox[] trpk_abil;
-    private readonly ComboBox[] trpk_m1, trpk_m2, trpk_m3, trpk_m4;
-    private readonly ComboBox[] trpk_IV;
-    private readonly ComboBox[] trpk_form;
-    private readonly ComboBox[] trpk_gender;
+    private int activeSlot = -1;
 
     private PictureBox[] pba;
 
-    // Top Level Functions
-    //private readonly byte[][] trclass;
+    #region Global Variables
     private readonly byte[][] trdata;
     private readonly byte[][] trpoke;
     private readonly string[] abilitylist = Main.Config.GetText(TextName.AbilityNames);
@@ -176,148 +262,307 @@ public partial class RSTE : Form
     private readonly string[] itemlist = Main.Config.GetText(TextName.ItemNames);
     private readonly string[] specieslist = Main.Config.GetText(TextName.SpeciesNames);
     private readonly string[] types = Main.Config.GetText(TextName.Types);
-    //private readonly string[] forms = Main.Config.GetText(TextName.Forms);
     private string[] trName = Main.Config.GetText(TextName.TrainerNames);
     private readonly string[] trClass = Main.Config.GetText(TextName.TrainerClasses);
-    //private readonly string[] trText = Main.Config.GetText(TextName.TrainerText);
+    private static readonly int[] Legendary = Legal.Legendary_6;
+    private static readonly int[] Mythical = Legal.Mythical_6;
     #endregion
+
+    private void OnPokemonFieldChanged(object sender, EventArgs e) => MarkSlotDirtyAndCommit();
+
+    private void MarkSlotDirtyAndCommit()
+    {
+        if (start || loading || loadingSlot || index <= 0 || activeSlot < 0)
+            return;
+        activeSlotDirty = true;
+        CommitActiveSlot();
+    }
+
+    private void CommitActiveSlot()
+    {
+        if (!activeSlotDirty || start || loading || loadingSlot || index <= 0 || activeSlot < 0 || tr?.Team == null)
+            return;
+
+        if (activeSlot >= tr.Team.Length)
+        {
+            activeSlotDirty = false;
+            return;
+        }
+        if (CB_Species.SelectedIndex <= 0)
+            return;
+
+        var updated = PrepareTP6(tr.Team[activeSlot]);
+        tr.Team[activeSlot] = updated;
+        ShowTeams(activeSlot);
+        activeSlotDirty = false;
+    }
+
+    private void SelectSlot(int slot, Image highlight = null)
+    {
+        if (index <= 0 || tr?.Team == null || slot < 0 || slot >= tr.Team.Length)
+        {
+            activeSlot = -1;
+            activeSlotDirty = false;
+            foreach (PictureBox t in pba)
+                t.BackgroundImage = null;
+            loadingSlot = true;
+            PopulateFieldsTP6(null);
+            loadingSlot = false;
+            return;
+        }
+
+        loadingSlot = true;
+        activeSlot = slot;
+        activeSlotDirty = false;
+        PopulateFieldsTP6(tr.Team[slot]);
+        loadingSlot = false;
+        GetSlotColor(slot, highlight ?? Properties.Resources.slotView);
+    }
+
+    private int GetSlot(object sender)
+    {
+        var send = ((sender as ToolStripItem)?.Owner as ContextMenuStrip)?.SourceControl ?? sender as PictureBox;
+        return Array.IndexOf(pba, send);
+    }
+
+    private void ClickSlot(object sender, EventArgs e)
+    {
+        switch (ModifierKeys)
+        {
+            case Keys.Control: ClickView(sender, e); break;
+            case Keys.Shift: ClickSet(sender, e); break;
+            case Keys.Alt: ClickDelete(sender, e); break;
+            case Keys.None:
+                int slot = GetSlot(sender);
+                if (index > 0 && tr?.Team != null && slot >= 0 && slot < tr.Team.Length)
+                    ClickView(sender, e);
+                break;
+        }
+    }
+
+    private void ClickView(object sender, EventArgs e)
+    {
+        int slot = GetSlot(sender);
+        if (index <= 0 || tr?.Team == null || slot < 0 || slot >= tr.Team.Length)
+        { SystemSounds.Exclamation.Play(); return; }
+
+        if (activeSlot != slot)
+            CommitActiveSlot();
+
+        if (tr.Team[slot].Species != 0)
+            SelectSlot(slot, Properties.Resources.slotView);
+        else
+            SystemSounds.Exclamation.Play();
+    }
+
+    private void ClickSet(object sender, EventArgs e)
+    {
+        if (index <= 0 || tr == null)
+        { SystemSounds.Exclamation.Play(); return; }
+
+        int slot = GetSlot(sender);
+        if (slot < 0)
+            return;
+        if (CB_Species.SelectedIndex <= 0)
+        { WinFormsUtil.Alert("Can't set empty slot."); return; }
+
+        if (slot < tr.Team.Length)
+        {
+            var pk = PrepareTP6(tr.Team[slot]);
+            tr.Team[slot] = pk;
+        }
+        else
+        {
+            var template = tr.Team.Length > 0 ? tr.Team[^1] : null;
+            var pk = PrepareTP6(template);
+            var teamList = tr.Team.ToList();
+            teamList.Add(pk);
+            slot = teamList.Count - 1;
+            tr.Team = [.. teamList];
+            tr.NumPokemon = (byte)tr.Team.Length;
+        }
+
+        activeSlot = slot;
+        activeSlotDirty = false;
+        PopulateTeam(tr);
+        GetSlotColor(slot, Properties.Resources.slotSet);
+    }
+
+    private void ClickDelete(object sender, EventArgs e)
+    {
+        if (index <= 0 || tr?.Team == null)
+        { SystemSounds.Exclamation.Play(); return; }
+
+        int slot = GetSlot(sender);
+        if (slot < 0 || slot >= tr.Team.Length)
+            return;
+
+        if (tr.Team.Length <= 1)
+        {
+            WinFormsUtil.Alert("A Gen 6 trainer must have at least 1 Pokémon.");
+            return;
+        }
+
+        var teamList = tr.Team.ToList();
+        teamList.RemoveAt(slot);
+        tr.Team = [.. teamList];
+        tr.NumPokemon = (byte)tr.Team.Length;
+
+        PopulateTeam(tr);
+        SelectSlot(Math.Min(slot, tr.Team.Length - 1), Properties.Resources.slotDel);
+    }
+
+    private void GetSlotColor(int slot, Image color)
+    {
+        foreach (PictureBox t in pba)
+            t.BackgroundImage = null;
+
+        if (slot >= 0 && slot < pba.Length)
+            pba[slot].BackgroundImage = color;
+    }
 
     // Ability Loading
     private void RefreshFormAbility(object sender, EventArgs e)
     {
-        int i = Array.IndexOf(trpk_form, sender as ComboBox);
-        RefreshPKMSlotAbility(i);
+        if (start || index < 0)
+            return;
+        RefreshPKMSlotAbility();
+        MarkSlotDirtyAndCommit();
     }
 
     private void RefreshSpeciesAbility(object sender, EventArgs e)
     {
-        int i = Array.IndexOf(trpk_pkm, sender as ComboBox);
-        FormUtil.SetForms(trpk_pkm[i].SelectedIndex, trpk_form[i], AltForms);
-        RefreshPKMSlotAbility(i);
+        if (start || index < 0)
+            return;
+        FormUtil.SetForms(CB_Species.SelectedIndex, CB_Forme, AltForms);
+        RefreshPKMSlotAbility();
+        MarkSlotDirtyAndCommit();
     }
 
-    private void RefreshPKMSlotAbility(int slot)
+    private void RefreshPKMSlotAbility()
     {
-        int previousAbility = trpk_abil[slot].SelectedIndex;
+        int previousAbility = CB_Ability.SelectedIndex;
 
-        int species = trpk_pkm[slot].SelectedIndex;
-        int formnum = trpk_form[slot].SelectedIndex;
-
+        int species = Math.Max(0, CB_Species.SelectedIndex);
+        int formnum = Math.Max(0, CB_Forme.SelectedIndex);
         int entry = Main.Config.Personal.GetFormIndex(species, formnum);
 
-        trpk_abil[slot].Items.Clear();
-        trpk_abil[slot].Items.Add("Any (1 or 2)");
-        trpk_abil[slot].Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[0]] + " (1)");
-        trpk_abil[slot].Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[1]] + " (2)");
-        trpk_abil[slot].Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[2]] + " (H)");
+        CB_Ability.Items.Clear();
+        CB_Ability.Items.Add("Any (1 or 2)");
+        CB_Ability.Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[0]] + " (1)");
+        CB_Ability.Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[1]] + " (2)");
+        CB_Ability.Items.Add(abilitylist[Main.SpeciesStat[entry].Abilities[2]] + " (H)");
 
-        trpk_abil[slot].SelectedIndex = previousAbility;
-
-        ShowTeams(slot);
+        CB_Ability.SelectedIndex = previousAbility >= 0 && previousAbility < CB_Ability.Items.Count
+            ? previousAbility
+            : 0;
     }
-    // Set Loading
-    private void ChangeTrainerType(object sender, EventArgs e)
+
+    private void CheckBoxFlags_CheckedChanged(object sender, EventArgs e)
     {
-        if (start || loading) return;
-        int pkm = CB_numPokemon.SelectedIndex;
-        {
-            for (int i = 0; i < 6; i++) // enable all if the pkm exists
-            {
-                trpk_pkm[i].Enabled =
-                    trpk_gender[i].Enabled =
-                        trpk_abil[i].Enabled =
-                            trpk_IV[i].Enabled =
-                                trpk_lvl[i].Enabled = i < pkm;
+        if (start || loading)
+            return;
+        UpdateGen6FlagControls();
+    }
 
-                trpk_item[i].Enabled = i < pkm && checkBox_Item.Checked;
+    private void UpdateGen6FlagControls()
+    {
+        bool hasItem = index > 0 && checkBox_Item.Checked;
+        CB_Item.Enabled = hasItem;
+        L_ItemDisabledNote.Visible = index > 0 && !checkBox_Item.Checked;
 
-                trpk_m1[i].Enabled =
-                    trpk_m2[i].Enabled =
-                        trpk_m3[i].Enabled =
-                            trpk_m4[i].Enabled = i < pkm && checkBox_Moves.Checked;
+        bool hasMoves = index > 0 && checkBox_Moves.Checked;
+        GB_Moves.Enabled = B_Clear.Enabled = B_CurrentAttack.Enabled = B_HighAttack.Enabled = hasMoves;
+        L_MovesDisabledNote.Visible = index > 0 && !checkBox_Moves.Checked;
+    }
 
-                if (!trpk_pkm[i].Enabled)
-                {
-                    trpk_pkm[i].SelectedIndex =
-                        trpk_gender[i].SelectedIndex =
-                            trpk_form[i].SelectedIndex =
-                                trpk_abil[i].SelectedIndex =
-                                    trpk_IV[i].SelectedIndex =
-                                        trpk_lvl[i].SelectedIndex = 0;
-                }
-                if (!trpk_item[i].Enabled)
-                {
-                    trpk_item[i].SelectedIndex = 0;
-                }
-                if (!trpk_m1[i].Enabled)
-                {
-                    trpk_m1[i].SelectedIndex =
-                        trpk_m2[i].SelectedIndex =
-                            trpk_m3[i].SelectedIndex =
-                                trpk_m4[i].SelectedIndex = 0;
-                }
-            }
-            for (int i = pkm; i < 6; i++)
-                trpk_form[i].Enabled = false;
-        }
+    private void B_HighAttack_Click(object sender, EventArgs e)
+    {
+        if (!checkBox_Moves.Checked || index <= 0 || activeSlot < 0)
+            return;
+        var moves = learn.GetHighPoweredMoves(Math.Max(0, CB_Species.SelectedIndex), Math.Max(0, CB_Forme.SelectedIndex), 4);
+        SetMoves(moves);
+    }
+
+    private void B_CurrentAttack_Click(object sender, EventArgs e)
+    {
+        if (!checkBox_Moves.Checked || index <= 0 || activeSlot < 0)
+            return;
+        var moves = learn.GetCurrentMoves(Math.Max(0, CB_Species.SelectedIndex), Math.Max(0, CB_Forme.SelectedIndex), (int)NUD_Level.Value, 4);
+        SetMoves(moves);
+    }
+
+    private void B_Clear_Click(object sender, EventArgs e)
+    {
+        if (!checkBox_Moves.Checked || index <= 0 || activeSlot < 0)
+            return;
+        SetMoves([0, 0, 0, 0]);
+    }
+
+    private void SetMoves(IList<int> moves)
+    {
+        var mcb = new[] { CB_Move1, CB_Move2, CB_Move3, CB_Move4 };
+        bool prevLoadingSlot = loadingSlot;
+        loadingSlot = true;
+        for (int i = 0; i < mcb.Length; i++)
+            mcb[i].SelectedIndex = moves != null && i < moves.Count ? Math.Clamp(moves[i], 0, Math.Max(0, mcb[i].Items.Count - 1)) : 0;
+        loadingSlot = prevLoadingSlot;
+        MarkSlotDirtyAndCommit();
     }
 
     // Dumping
-    private string GetTRSummary()
+    private string GetTRSummary(int trainerId, TrainerData6 td)
     {
-        string toret = "======" + Environment.NewLine;
-
-        toret += CB_TrainerID.SelectedIndex + " - " + CB_Trainer_Class.Text[..^6] + " " + CB_TrainerID.Text[..^6] + Environment.NewLine;
-        toret += "======" + Environment.NewLine;
-        int pkm = CB_numPokemon.SelectedIndex;
-        toret += "Pokemon: " + pkm + Environment.NewLine;
-        for (int i = 0; i < pkm; i++)
+        var sb = new StringBuilder();
+        sb.AppendLine("======");
+        string clsName = td.Class >= 0 && td.Class < trClass.Length ? trClass[td.Class] : $"Class {td.Class}";
+        string name = trainerId >= 0 && trainerId < trName.Length ? (trName[trainerId] ?? $"Trainer {trainerId}") : $"Trainer {trainerId}";
+        sb.AppendLine($"{trainerId} - {clsName} {name}");
+        sb.AppendLine("======");
+        sb.AppendLine($"Pokemon: {td.NumPokemon}");
+        for (int i = 0; i < td.Team.Length; i++)
         {
-            toret += trpk_pkm[i].Text + " (Lv. " + trpk_lvl[i].SelectedIndex + ") ";
-            if (trpk_item[i].SelectedIndex > 0)
-                toret += "@" + trpk_item[i].Text;
-            if (trpk_abil[i].SelectedIndex != 0)
+            var pk = td.Team[i];
+            string sp = pk.Species < specieslist.Length ? specieslist[pk.Species] : $"#{pk.Species}";
+            sb.Append($"{sp} (Lv. {pk.Level}) ");
+            if (td.Item && pk.Item > 0 && pk.Item < itemlist.Length)
+                sb.Append($"@{itemlist[pk.Item]}");
+            if (pk.Ability != 0)
             {
-                string abil = trpk_abil[i].Text;
-                abil = abil[..^4];
-                toret += " (Ability: " + abil + ")";
+                int entry = Main.Config.Personal.GetFormIndex(pk.Species, pk.Form);
+                var abils = Main.SpeciesStat[entry].Abilities;
+                int abilIdx = Math.Clamp(pk.Ability - 1, 0, abils.Length - 1);
+                int abilId = abils[abilIdx];
+                string abilName = abilId < abilitylist.Length ? abilitylist[abilId] : $"Ability {abilId}";
+                sb.Append($" (Ability: {abilName})");
             }
-            if (checkBox_Moves.Checked)
+            if (td.Moves)
             {
-                toret += " (Moves: ";
-                if (trpk_m1[i].SelectedIndex > 0) toret += trpk_m1[i].Text;
-                if (trpk_m2[i].SelectedIndex > 0) toret += " / " + trpk_m2[i].Text;
-                if (trpk_m3[i].SelectedIndex > 0) toret += " / " + trpk_m3[i].Text;
-                if (trpk_m4[i].SelectedIndex > 0) toret += " / " + trpk_m4[i].Text;
-                toret += ")";
+                sb.Append(" (Moves: ");
+                sb.Append(string.Join(" / ", pk.Moves.Where(m => m > 0).Select(m => m < movelist.Length ? movelist[m] : $"Move {m}")));
+                sb.Append(')');
             }
-            toret += " IVs: All " + (Convert.ToInt32(trpk_IV[i].SelectedIndex) / 8);
-            toret += Environment.NewLine;
+            sb.Append($" IVs: All {pk.IVs / 8}");
+            sb.AppendLine();
         }
-        toret += Environment.NewLine;
-        return toret;
+        sb.AppendLine();
+        return sb.ToString();
     }
-
-    private bool dumping;
 
     private void B_Dump_Click(object sender, EventArgs e)
     {
-        string toret = ""; dumping = true;
-        for (int i = 1; i < CB_TrainerID.Items.Count; i++)
+        WriteFile();
+        var sb = new StringBuilder();
+        for (int i = 1; i < trdata.Length; i++)
         {
-            CB_TrainerID.SelectedIndex = i;
-            string tdata = GetTRSummary();
-            toret += tdata;
+            var td = new TrainerData6(trdata[i], trpoke[i], Main.Config.ORAS);
+            sb.Append(GetTRSummary(i, td));
         }
-        var sfd = new SaveFileDialog { FileName = "Battles.txt", Filter = "Text File|*.txt" };
 
+        using var sfd = new SaveFileDialog { FileName = "Battles.txt", Filter = "Text File|*.txt" };
         SystemSounds.Asterisk.Play();
         if (sfd.ShowDialog() == DialogResult.OK)
-        {
-            string path = sfd.FileName;
-            File.WriteAllText(path, toret, Encoding.Unicode);
-        }
-        dumping = false;
+            File.WriteAllText(sfd.FileName, sb.ToString(), Encoding.Unicode);
     }
 
     // Change Read/Write
@@ -325,8 +570,13 @@ public partial class RSTE : Form
 
     private void ChangeTrainerIndex(object sender, EventArgs e)
     {
-        if (!dumping && index > -1) WriteFile();
-        ReadFile(); // Load the new file.
+        if (start)
+            return;
+        if (index > 0)
+            WriteFile();
+        ReadFile();
+        if (TC_trdata.SelectedIndex == TC_trdata.TabCount - 1)
+            TC_trdata.SelectedIndex = 0;
     }
 
     private void ReadFile()
@@ -335,103 +585,136 @@ public partial class RSTE : Form
         index = CB_TrainerID.SelectedIndex;
         loading = true;
 
-        if (index == 0) return;
+        if (index <= 0)
+        {
+            tr = null;
+            loadedTrdSnapshot = null;
+            loadedTrpSnapshot = null;
+            Tab_Trainer.Enabled = false;
+            TC_trpoke.Enabled = false;
+            CHK_ProtectTrainer.Checked = false;
+            for (int i = 0; i < 6; i++)
+                pba[i].Image = null;
+            loading = false;
+            UpdateGen6FlagControls();
+            SelectSlot(-1);
+            return;
+        }
 
-        tabControl1.Enabled = true;
+        Tab_Trainer.Enabled = true;
+        TC_trpoke.Enabled = true;
         byte[] trd = trdata[index];
         byte[] trp = trpoke[index];
         tr = new TrainerData6(trd, trp, Main.Config.ORAS);
 
         // Load Trainer Data
-        CB_Trainer_Class.SelectedIndex = tr.Class;
+        CB_Trainer_Class.SelectedIndex = Math.Clamp(tr.Class, 0, Math.Max(0, CB_Trainer_Class.Items.Count - 1));
         checkBox_Item.Checked = tr.Item;
         checkBox_Moves.Checked = tr.Moves;
-        CB_Battle_Type.SelectedIndex = tr.BattleType;
-        CB_numPokemon.SelectedIndex = tr.NumPokemon;
-        CB_Item_1.SelectedIndex = tr.Items[0];
-        CB_Item_2.SelectedIndex = tr.Items[1];
-        CB_Item_3.SelectedIndex = tr.Items[2];
-        CB_Item_4.SelectedIndex = tr.Items[3];
-        CB_AI.SelectedIndex = tr.AI;
+        CB_Battle_Type.SelectedIndex = Math.Clamp(tr.BattleType, 0, Math.Max(0, CB_Battle_Type.Items.Count - 1));
+        CB_Item_1.SelectedIndex = Math.Clamp(tr.Items[0], 0, Math.Max(0, CB_Item_1.Items.Count - 1));
+        CB_Item_2.SelectedIndex = Math.Clamp(tr.Items[1], 0, Math.Max(0, CB_Item_2.Items.Count - 1));
+        CB_Item_3.SelectedIndex = Math.Clamp(tr.Items[2], 0, Math.Max(0, CB_Item_3.Items.Count - 1));
+        CB_Item_4.SelectedIndex = Math.Clamp(tr.Items[3], 0, Math.Max(0, CB_Item_4.Items.Count - 1));
+        CB_AI.SelectedIndex = Math.Clamp(tr.AI, 0, Math.Max(0, CB_AI.Items.Count - 1));
         checkBox_Healer.Checked = tr.Healer;
-        CB_Money.SelectedIndex = tr.Money;
-        CB_Prize.SelectedIndex = tr.Prize;
-
-        // Load Pokemon Data
-        for (int i = 0; i < tr.NumPokemon; i++)
-        {
-            trpk_IV[i].SelectedIndex = tr.Team[i].IVs;
-            trpk_lvl[i].SelectedIndex = tr.Team[i].Level;
-            trpk_pkm[i].SelectedIndex = tr.Team[i].Species;
-            FormUtil.SetForms(tr.Team[i].Species, trpk_form[i], AltForms);
-            trpk_form[i].SelectedIndex = tr.Team[i].Form % trpk_form[i].Items.Count; // stupid X/Y buggy edge cases (220 / 222)
-            RefreshPKMSlotAbility(i); // Repopulate Abilities
-
-            trpk_abil[i].SelectedIndex = tr.Team[i].Ability;
-            trpk_gender[i].SelectedIndex = tr.Team[i].Gender;
-
-            trpk_item[i].SelectedIndex = tr.Team[i].Item;
-            trpk_m1[i].SelectedIndex = tr.Team[i].Moves[0];
-            trpk_m2[i].SelectedIndex = tr.Team[i].Moves[1];
-            trpk_m3[i].SelectedIndex = tr.Team[i].Moves[2];
-            trpk_m4[i].SelectedIndex = tr.Team[i].Moves[3];
-        }
-        loading = false;
-        ChangeTrainerType(null, null); // Prompt cleaning update of PKM fields
-
-        // Refresh Team View
-        loading = true;
+        CB_Money.SelectedIndex = Math.Clamp(tr.Money, 0, Math.Max(0, CB_Money.Items.Count - 1));
+        CB_Prize.SelectedIndex = Math.Clamp(tr.Prize, 0, Math.Max(0, CB_Prize.Items.Count - 1));
         CHK_ProtectTrainer.Checked = protectedTrainers.Contains(index);
         loading = false;
+
         loadedTrdSnapshot = tr.Write();
         loadedTrpSnapshot = tr.WriteTeam();
 
-        if (!loading)
+        PopulateTeam(tr);
+        UpdateGen6FlagControls();
+        SelectSlot(tr.Team.Length > 0 ? 0 : -1);
+    }
+
+    private void PopulateFieldsTP6(TrainerData6.Pokemon pk)
+    {
+        if (pk == null)
         {
-            for (int i = 0; i < 6; i++) ShowTeams(i);
-            // showText(); // Commented out for now, have to figure out how text is assigned.
+            CB_Species.SelectedIndex = 0;
+            FormUtil.SetForms(0, CB_Forme, AltForms);
+            if (CB_Forme.Items.Count > 0)
+                CB_Forme.SelectedIndex = 0;
+            NUD_Level.Value = 0;
+            RefreshPKMSlotAbility();
+            CB_Ability.SelectedIndex = 0;
+            CB_Item.SelectedIndex = 0;
+            NUD_IVs.Value = 0;
+            CB_Gender.SelectedIndex = 0;
+            CB_Move1.SelectedIndex = CB_Move2.SelectedIndex = CB_Move3.SelectedIndex = CB_Move4.SelectedIndex = 0;
+            return;
         }
+
+        CB_Species.SelectedIndex = Math.Clamp(pk.Species, 0, Math.Max(0, CB_Species.Items.Count - 1));
+        FormUtil.SetForms(pk.Species, CB_Forme, AltForms);
+        if (CB_Forme.Items.Count > 0)
+            CB_Forme.SelectedIndex = pk.Form % CB_Forme.Items.Count; // edge-case wrap (e.g. X/Y 220/222)
+        NUD_Level.Value = Math.Clamp(pk.Level, NUD_Level.Minimum, NUD_Level.Maximum);
+        RefreshPKMSlotAbility();
+        if (CB_Ability.Items.Count > 0)
+            CB_Ability.SelectedIndex = Math.Clamp(pk.Ability, 0, CB_Ability.Items.Count - 1);
+        CB_Item.SelectedIndex = Math.Clamp(pk.Item, 0, Math.Max(0, CB_Item.Items.Count - 1));
+        NUD_IVs.Value = Math.Clamp(pk.IVs, NUD_IVs.Minimum, NUD_IVs.Maximum);
+        CB_Gender.SelectedIndex = Math.Clamp(pk.Gender, 0, Math.Max(0, CB_Gender.Items.Count - 1));
+
+        CB_Move1.SelectedIndex = Math.Clamp(pk.Moves[0], 0, Math.Max(0, CB_Move1.Items.Count - 1));
+        CB_Move2.SelectedIndex = Math.Clamp(pk.Moves[1], 0, Math.Max(0, CB_Move2.Items.Count - 1));
+        CB_Move3.SelectedIndex = Math.Clamp(pk.Moves[2], 0, Math.Max(0, CB_Move3.Items.Count - 1));
+        CB_Move4.SelectedIndex = Math.Clamp(pk.Moves[3], 0, Math.Max(0, CB_Move4.Items.Count - 1));
+    }
+
+    private TrainerData6.Pokemon PrepareTP6(TrainerData6.Pokemon template = null)
+    {
+        bool hasItem = tr?.Item ?? checkBox_Item.Checked;
+        bool hasMoves = tr?.Moves ?? checkBox_Moves.Checked;
+        byte[] seed = template != null
+            ? template.Write(hasItem, hasMoves)
+            : new byte[16];
+        return new TrainerData6.Pokemon(seed, hasItem, hasMoves)
+        {
+            Species = (ushort)Math.Max(0, CB_Species.SelectedIndex),
+            Form = (ushort)Math.Max(0, CB_Forme.SelectedIndex),
+            Level = (ushort)NUD_Level.Value,
+            Ability = Math.Max(0, CB_Ability.SelectedIndex),
+            Item = (ushort)Math.Max(0, CB_Item.SelectedIndex),
+            IVs = (byte)NUD_IVs.Value,
+            Gender = Math.Max(0, CB_Gender.SelectedIndex),
+            Moves =
+            [
+                (ushort)Math.Max(0, CB_Move1.SelectedIndex),
+                (ushort)Math.Max(0, CB_Move2.SelectedIndex),
+                (ushort)Math.Max(0, CB_Move3.SelectedIndex),
+                (ushort)Math.Max(0, CB_Move4.SelectedIndex),
+            ],
+        };
     }
 
     private void WriteFile()
     {
         if (index <= 0 || tr == null)
             return;
+
+        CommitActiveSlot();
+
         // Set Trainer Data
         tr.Moves = checkBox_Moves.Checked;
         tr.Item = checkBox_Item.Checked;
         tr.Class = CB_Trainer_Class.SelectedIndex;
-        tr.BattleType = (byte)CB_Battle_Type.SelectedIndex;
-        tr.NumPokemon = (byte)CB_numPokemon.SelectedIndex;
-        if (tr.NumPokemon == 0)
-            tr.NumPokemon = 1; // No empty teams!
-        tr.Items[0] = (ushort)CB_Item_1.SelectedIndex;
-        tr.Items[1] = (ushort)CB_Item_2.SelectedIndex;
-        tr.Items[2] = (ushort)CB_Item_3.SelectedIndex;
-        tr.Items[3] = (ushort)CB_Item_4.SelectedIndex;
-        tr.AI = (byte)CB_AI.SelectedIndex;
+        tr.BattleType = (byte)Math.Max(0, CB_Battle_Type.SelectedIndex);
+        tr.NumPokemon = (byte)Math.Max(1, tr.Team.Length); // No empty teams!
+        tr.Items[0] = (ushort)Math.Max(0, CB_Item_1.SelectedIndex);
+        tr.Items[1] = (ushort)Math.Max(0, CB_Item_2.SelectedIndex);
+        tr.Items[2] = (ushort)Math.Max(0, CB_Item_3.SelectedIndex);
+        tr.Items[3] = (ushort)Math.Max(0, CB_Item_4.SelectedIndex);
+        tr.AI = (byte)Math.Max(0, CB_AI.SelectedIndex);
         tr.Healer = checkBox_Healer.Checked;
-        tr.Money = (byte)CB_Money.SelectedIndex;
-        tr.Prize = (ushort)CB_Prize.SelectedIndex;
+        tr.Money = (byte)Math.Max(0, CB_Money.SelectedIndex);
+        tr.Prize = (ushort)Math.Max(0, CB_Prize.SelectedIndex);
 
-        // Set Pokemon Data
-        Array.Resize(ref tr.Team, tr.NumPokemon);
-        for (int i = 0; i < tr.NumPokemon; i++)
-        {
-            tr.Team[i] ??= new TrainerData6.Pokemon(new byte[100], false, false);
-            tr.Team[i].IVs = (byte)trpk_IV[i].SelectedIndex;
-            tr.Team[i].Ability = trpk_abil[i].SelectedIndex;
-            tr.Team[i].Gender = trpk_gender[i].SelectedIndex;
-            tr.Team[i].Level = (ushort)trpk_lvl[i].SelectedIndex;
-            tr.Team[i].Species = (ushort)trpk_pkm[i].SelectedIndex;
-            tr.Team[i].Form = (ushort)trpk_form[i].SelectedIndex;
-            tr.Team[i].Item = (ushort)trpk_item[i].SelectedIndex;
-
-            tr.Team[i].Moves[0] = (ushort)trpk_m1[i].SelectedIndex;
-            tr.Team[i].Moves[1] = (ushort)trpk_m2[i].SelectedIndex;
-            tr.Team[i].Moves[2] = (ushort)trpk_m3[i].SelectedIndex;
-            tr.Team[i].Moves[3] = (ushort)trpk_m4[i].SelectedIndex;
-        }
         trdata[index] = tr.Write();
         trpoke[index] = tr.WriteTeam();
 
@@ -449,30 +732,29 @@ public partial class RSTE : Form
         }
     }
 
-    // Image Displays
-    private void ChangeTeam(object sender, EventArgs e)
+    private void PopulateTeam(TrainerData6 td)
     {
-        if (loading) return;
-
-        int gendSlot = Array.IndexOf(trpk_gender, sender as ComboBox);
-        int itemSlot = Array.IndexOf(trpk_item, sender as ComboBox);
-        ShowTeams(gendSlot < 0 ? itemSlot : gendSlot);
+        for (int i = 0; i < 6; i++)
+        {
+            if (td != null && i < td.Team.Length)
+            {
+                Bitmap rawImg = WinFormsUtil.GetSprite(td.Team[i].Species, td.Team[i].Form, td.Team[i].Gender, td.Team[i].Item, Main.Config);
+                pba[i].Image = WinFormsUtil.ScaleImage(rawImg, 2);
+            }
+            else
+            {
+                pba[i].Image = null;
+            }
+        }
     }
 
     private void ShowTeams(int i)
     {
-        if (tr == null) return;
+        if (tr == null || i < 0 || i >= pba.Length) return;
         if (i >= tr.Team.Length) { pba[i].Image = null; return; }
         Bitmap rawImg = WinFormsUtil.GetSprite(tr.Team[i].Species, tr.Team[i].Form, tr.Team[i].Gender, tr.Team[i].Item, Main.Config);
         pba[i].Image = WinFormsUtil.ScaleImage(rawImg, 2);
     }
-
-    //private void ShowText()
-    //{
-    //    if (index * 2 >= trText.Length) return;
-    //    TB_Text1.Text = trText[index * 2];
-    //    TB_Text2.Text = trText[(index * 2) + 1];
-    //}
 
     private void Setup()
     {
@@ -488,46 +770,36 @@ public partial class RSTE : Form
             CB_Trainer_Class.Items.Add($"{trClass[i]} - {i:000}");
 
         specieslist[0] = "---";
-        abilitylist[0] = itemlist[0] = movelist[0] = "";
+        abilitylist[0] = itemlist[0] = movelist[0] = "(None)";
         pba = [PB_Team1, PB_Team2, PB_Team3, PB_Team4, PB_Team5, PB_Team6];
 
-        for (int i = 0; i < 6; i++)
+        CB_Species.Items.Clear();
+        CB_Species.Items.AddRange(specieslist);
+
+        CB_Move1.Items.Clear();
+        CB_Move2.Items.Clear();
+        CB_Move3.Items.Clear();
+        CB_Move4.Items.Clear();
+        foreach (string s in movelist)
         {
-            trpk_pkm[i].Items.Clear();
-            trpk_pkm[i].Items.AddRange(specieslist);
-
-            trpk_m1[i].Items.Clear();
-            trpk_m2[i].Items.Clear();
-            trpk_m3[i].Items.Clear();
-            trpk_m4[i].Items.Clear();
-            foreach (string s in movelist)
-            {
-                trpk_m1[i].Items.Add(s);
-                trpk_m2[i].Items.Add(s);
-                trpk_m3[i].Items.Add(s);
-                trpk_m4[i].Items.Add(s);
-            }
-
-            trpk_item[i].Items.Clear();
-            trpk_item[i].Items.AddRange(itemlist);
-
-            trpk_lvl[i].Items.Clear();
-            for (int z = 0; z <= 100; z++)
-                trpk_lvl[i].Items.Add(z.ToString());
-
-            trpk_IV[i].Items.Clear();
-            for (int z = 0; z < 256; z++)
-                trpk_IV[i].Items.Add(z.ToString());
-
-            trpk_gender[i].Items.Clear();
-            trpk_gender[i].Items.Add("- / Genderless/Random");
-            trpk_gender[i].Items.Add("♂ / Male");
-            trpk_gender[i].Items.Add("♀ / Female");
-
-            trpk_form[i].Items.Add("");
-
-            trpk_pkm[i].SelectedIndex = 0;
+            CB_Move1.Items.Add(s);
+            CB_Move2.Items.Add(s);
+            CB_Move3.Items.Add(s);
+            CB_Move4.Items.Add(s);
         }
+
+        CB_Item.Items.Clear();
+        CB_Item.Items.AddRange(itemlist);
+
+        CB_Gender.Items.Clear();
+        CB_Gender.Items.Add("- / Genderless/Random");
+        CB_Gender.Items.Add("♂ / Male");
+        CB_Gender.Items.Add("♀ / Female");
+
+        CB_Forme.Items.Clear();
+        CB_Forme.Items.Add("");
+        CB_Species.SelectedIndex = 0;
+
         CB_Item_1.Items.Clear();
         CB_Item_2.Items.Clear();
         CB_Item_3.Items.Clear();
@@ -553,51 +825,347 @@ public partial class RSTE : Form
         CB_Battle_Type.Items.Add("Rotation");
         if (Main.Config.ORAS) CB_Battle_Type.Items.Add("Horde");
         megaEvos = Main.Config.ORAS
-            ? [15, 18, 80, 208, 254, 260, 302, 319, 323, 334, 362, 373, 376, 380, 381, 428, 475, 531, 719, 3, 6, 9, 65, 94, 115, 127, 130, 142, 150, 181, 212, 214, 229, 248, 257, 282, 303, 306, 308, 310, 354, 359, 445, 448, 460,
-            ]
-            : [3, 6, 9, 65, 94, 115, 127, 130, 142, 150, 181, 212, 214, 229, 248, 257, 282, 303, 306, 308, 310, 354, 359, 445, 448, 460,
-            ];
+            ? [15, 18, 80, 208, 254, 260, 302, 319, 323, 334, 362, 373, 376, 380, 381, 428, 475, 531, 719, 3, 6, 9, 65, 94, 115, 127, 130, 142, 150, 181, 212, 214, 229, 248, 257, 282, 303, 306, 308, 310, 354, 359, 445, 448, 460]
+            : [3, 6, 9, 65, 94, 115, 127, 130, 142, 150, 181, 212, 214, 229, 248, 257, 282, 303, 306, 308, 310, 354, 359, 445, 448, 460];
 
-        CB_TrainerID.SelectedIndex = 1;
+        CB_TrainerID.SelectedIndex = Math.Min(1, CB_TrainerID.Items.Count - 1);
         start = false;
         ReadFile();
     }
 
-    public static bool rPKM, rSmart, rLevel, rMove, rMetronome, rNoMove, rForceHighPower, rAbility, rDiffAI,
-        rDiffIV, rClass, rGift, rItem, rDoRand, rRandomMegas, rGymE4Only,
+    // Randomizer configuration fields
+    private bool rPKM, rSmart, rLevel, rMove, rMetronome, rNoMove, rForceHighPower, rAbility, rDiffAI,
+        rDiffIV, rClass, rGift, rRandomMegas, rGymE4Only,
         rTypeTheme, rTypeGymTrainers, rOnlySingles, rDMG, rSTAB, rRivalCarriesStarter;
-
-    public static bool rNoFixedDamage;
-    public static TrainerProtectionOptions rProtectionOptions = new();
-    public static TrainerHeldItemOptions rHeldItemOptions = new();
-    public static TrainerTeamRulesOptions rTeamRules = new();
-    internal static bool[] rThemedClasses = [];
-    private static string[] rTags;
+    private bool rNoFixedDamage;
+    private TrainerProtectionOptions rProtectionOptions = new();
+    private TrainerHeldItemOptions rHeldItemOptions = new();
+    private TrainerTeamRulesOptions rTeamRules = new();
+    private string[] rTags;
     private static int[] megaEvos;
-    public static int[] rIgnoreClass, rEnsureMEvo;
-    public static int rDMGCount, rSTABCount;
+    private int[] rIgnoreClass, rEnsureMEvo;
+    private int rDMGCount, rSTABCount;
     private int[] mEvoTypes;
     private static int[] rModelRestricted;
-    public static int[] rFinalEvo;
+    private int[] rFinalEvo;
     private string[] rImportant;
     private readonly List<string> Tags = [];
     private readonly Dictionary<string, int> TagTypes = [];
-    public static int[] sL; // Random Species List
-    public static decimal rGiftPercent, rLevelMultiplier, rMinPKM, rMaxPKM, rForceHighPowerLevel;
+    private SpeciesRandomizer rSpeciesRand;
+    private decimal rGiftPercent, rLevelMultiplier, rMinPKM, rMaxPKM, rForceHighPowerLevel;
+
+    // Randomizer UI Event Handlers
+    private void UpdateRandomPkmControlsEnabled()
+    {
+        bool active = CHK_RandomPKM.Checked;
+        foreach (CheckBox c in new[]
+                 {
+                     CHK_G1, CHK_G2, CHK_G3, CHK_G4, CHK_G5, CHK_G6,
+                     CHK_L, CHK_E, CHK_BST, CHK_StoryMEvos, CHK_RandomMegaForm, CHK_TypeTheme,
+                 })
+        {
+            c.Enabled = active;
+        }
+        CHK_GymTrainers.Enabled = active && CHK_TypeTheme.Checked;
+        CHK_GymE4Only.Enabled = active && CHK_TypeTheme.Checked;
+    }
+
+    private void UpdateMoveControlStates()
+    {
+        int mode = CB_Moves.SelectedIndex;
+        CHK_Damage.Enabled = CHK_STAB.Enabled = NUD_Damage.Enabled = NUD_STAB.Enabled = mode == 1;
+        if (mode == 1)
+        {
+            NUD_Damage.Enabled = CHK_Damage.Checked;
+            NUD_STAB.Enabled = CHK_STAB.Checked;
+        }
+        bool hasLearnMoves = mode is 1 or 2;
+        CHK_ForceHighPower.Enabled = hasLearnMoves;
+        NUD_ForceHighPower.Enabled = hasLearnMoves && CHK_ForceHighPower.Checked;
+        CHK_NoFixedDamage.Enabled = hasLearnMoves;
+    }
+
+    private void UpdateTrainerClassControlsEnabled()
+    {
+        bool active = CHK_RandomClass.Checked;
+        CHK_IgnoreSpecialClass.Enabled = active;
+        CHK_OnlySingles.Enabled = active;
+    }
+
+    private void UpdateTypeThemeControlsEnabled()
+    {
+        bool active = CHK_RandomPKM.Checked && CHK_TypeTheme.Checked;
+        CHK_GymTrainers.Enabled = active;
+        CHK_GymE4Only.Enabled = active;
+    }
+
+    private void CHK_RandomPKM_CheckedChanged(object sender, EventArgs e)
+    {
+        if (loadingRandSettings)
+            return;
+
+        bool active = CHK_RandomPKM.Checked;
+        CHK_G1.Checked = CHK_G2.Checked = CHK_G3.Checked =
+            CHK_G4.Checked = CHK_G5.Checked = CHK_G6.Checked =
+                CHK_L.Checked = CHK_E.Checked = CHK_StoryMEvos.Checked = active;
+
+        if (!active)
+            CHK_TypeTheme.Checked = CHK_GymTrainers.Checked = CHK_GymE4Only.Checked =
+                CHK_BST.Checked = CHK_RandomMegaForm.Checked = false;
+
+        UpdateRandomPkmControlsEnabled();
+        UpdateTeamRulesEnabled();
+    }
+
+    private void CHK_Level_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_LevelBoost.Enabled = CHK_Level.Checked;
+    }
+
+    private void CB_Moves_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (!loadingRandSettings)
+        {
+            CHK_Damage.Checked = CHK_STAB.Checked = CB_Moves.SelectedIndex == 1;
+            CHK_ForceHighPower.Checked = CHK_NoFixedDamage.Checked = CB_Moves.SelectedIndex is 1 or 2;
+        }
+        UpdateMoveControlStates();
+    }
+
+    private void CHK_ForceHighPower_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_ForceHighPower.Enabled = CHK_ForceHighPower.Enabled && CHK_ForceHighPower.Checked;
+    }
+
+    private void CHK_Damage_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_Damage.Enabled = CHK_Damage.Enabled && CHK_Damage.Checked;
+    }
+
+    private void CHK_STAB_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_STAB.Enabled = CHK_STAB.Enabled && CHK_STAB.Checked;
+    }
+
+    private void CHK_RandomClass_CheckedChanged(object sender, EventArgs e)
+    {
+        if (!loadingRandSettings)
+            CHK_IgnoreSpecialClass.Checked = CHK_OnlySingles.Checked = CHK_RandomClass.Checked;
+        UpdateTrainerClassControlsEnabled();
+    }
+
+    private void CHK_TypeTheme_CheckedChanged(object sender, EventArgs e)
+    {
+        if (!loadingRandSettings)
+        {
+            CHK_GymTrainers.Checked = CHK_TypeTheme.Checked;
+            if (!CHK_TypeTheme.Checked)
+                CHK_GymE4Only.Checked = false;
+        }
+        UpdateTypeThemeControlsEnabled();
+    }
+
+    private void CHK_RandomGift_CheckedChanged(object sender, EventArgs e)
+    {
+        NUD_GiftPercent.Enabled = CHK_RandomGift.Checked;
+        if (!loadingRandSettings)
+            NUD_GiftPercent.Value = Convert.ToDecimal(CHK_RandomGift.Checked) * 15;
+    }
+
+    private void ChangeGiftPercent(object sender, EventArgs e)
+    {
+        if (!loadingRandSettings)
+            CHK_RandomGift.Checked = NUD_GiftPercent.Value != 0;
+    }
+
+    private void UpdateTeamRulesEnabled()
+    {
+        bool pkmRand = CHK_RandomPKM.Checked;
+        CHK_NoEarlyWG.Enabled = pkmRand;
+        NUD_EarlyWGLevel.Enabled = pkmRand && CHK_NoEarlyWG.Checked;
+        CHK_AvoidDuplicates.Enabled = pkmRand;
+        CHK_DiverseTypes.Enabled = pkmRand;
+        CHK_NoPrematureEvos.Enabled = pkmRand;
+        NUD_E4Unique.Enabled = pkmRand;
+        NUD_ForceFullyEvolved.Enabled = CB_EvoMode.SelectedIndex == 2;
+    }
+
+    private void UpdateHeldItemControls()
+    {
+        bool active = CB_HeldItemMode.SelectedIndex > 0;
+        CHK_ItemsBoss.Enabled = active;
+        CHK_ItemsImportant.Enabled = active;
+        CHK_ItemsRegular.Enabled = active;
+        CHK_ItemsConsumable.Enabled = active;
+        CHK_ItemsHighestOnly.Enabled = active;
+    }
+
+    private void UpdateProtectionControls()
+    {
+        bool active = CHK_ProtectEnabled.Checked;
+        CHK_ProtSpecies.Enabled = active;
+        CHK_ProtMoves.Enabled = active;
+        CHK_ProtItems.Enabled = active;
+        CHK_ProtLevels.Enabled = active;
+        CHK_ProtTeamSize.Enabled = active;
+        CHK_ProtOther.Enabled = active;
+    }
+
+    private void CHK_NoEarlyWG_CheckedChanged(object sender, EventArgs e) => UpdateTeamRulesEnabled();
+    private void CB_EvoMode_SelectedIndexChanged(object sender, EventArgs e) => UpdateTeamRulesEnabled();
+    private void CB_HeldItemMode_SelectedIndexChanged(object sender, EventArgs e) => UpdateHeldItemControls();
+    private void CHK_ProtectEnabled_CheckedChanged(object sender, EventArgs e) => UpdateProtectionControls();
+
+    private TrainerProtectionOptions GetProtectionOptionsFromUI() => new()
+    {
+        Enabled = CHK_ProtectEnabled.Checked,
+        ProtectSpecies = CHK_ProtSpecies.Checked,
+        ProtectMoves = CHK_ProtMoves.Checked,
+        ProtectItems = CHK_ProtItems.Checked,
+        ProtectLevels = CHK_ProtLevels.Checked,
+        ProtectTeamSize = CHK_ProtTeamSize.Checked,
+        ProtectOther = CHK_ProtOther.Checked,
+    };
+
+    private void ApplyProtectionOptionsToUI(TrainerProtectionOptions opts)
+    {
+        CHK_ProtectEnabled.Checked = opts.Enabled;
+        CHK_ProtSpecies.Checked = opts.ProtectSpecies;
+        CHK_ProtMoves.Checked = opts.ProtectMoves;
+        CHK_ProtItems.Checked = opts.ProtectItems;
+        CHK_ProtLevels.Checked = opts.ProtectLevels;
+        CHK_ProtTeamSize.Checked = opts.ProtectTeamSize;
+        CHK_ProtOther.Checked = opts.ProtectOther;
+        UpdateProtectionControls();
+    }
 
     private void B_Randomize_Click(object sender, EventArgs e)
     {
-        WriteFile();
-        rPKM = rMove = rMetronome = rAbility = rDiffAI = rDiffIV = rClass = rGift = rItem = rDoRand = false; // init to false
-        rGiftPercent = 0;
-        using var cfg = new TrainerRand(() => protectedTrainers.Count, opts => OpenProtectedTrainersDialog(opts));
-        cfg.ShowDialog(this);
-        if (rDoRand)
-            Randomize();
+        if (WinFormsUtil.Prompt(MessageBoxButtons.YesNo, "Randomize all? Cannot undo.", "Double check Randomization settings in the Randomizer Options tab.") != DialogResult.Yes)
+            return;
+
+        ExecuteRandomization(showAlerts: true);
     }
 
-    private void Randomize()
+    internal void ExecuteRandomization(bool showAlerts = false)
     {
+        int prevIndex = index > 0 ? index : 1;
+        WriteFile();
+        RandSettings.SetFormSettings(this, Tab_Rand.Controls);
+
+        // Apply UI controls to randomizer state
+        rPKM = CHK_RandomPKM.Checked;
+        rSmart = CHK_BST.Checked;
+        rLevel = CHK_Level.Checked;
+        rLevelMultiplier = NUD_LevelBoost.Value;
+        rNoFixedDamage = CHK_NoFixedDamage.Checked;
+
+        rMove = CB_Moves.SelectedIndex == 1;
+        rNoMove = CB_Moves.SelectedIndex == 2;
+        rMetronome = CB_Moves.SelectedIndex == 3;
+        rDMG = rMove && CHK_Damage.Checked;
+        rDMGCount = rDMG ? (int)NUD_Damage.Value : 0;
+        rSTAB = rMove && CHK_STAB.Checked;
+        rSTABCount = rSTAB ? (int)NUD_STAB.Value : 0;
+
+        rHeldItemOptions = new TrainerHeldItemOptions
+        {
+            Mode = CB_HeldItemMode.SelectedIndex switch
+            {
+                1 => TrainerHeldItemMode.RandomAll,
+                2 => TrainerHeldItemMode.Sensible,
+                _ => TrainerHeldItemMode.Unchanged,
+            },
+            ForBosses = CHK_ItemsBoss.Checked,
+            ForImportant = CHK_ItemsImportant.Checked,
+            ForRegular = CHK_ItemsRegular.Checked,
+            ConsumablesOnly = CHK_ItemsConsumable.Checked,
+            HighestLevelOnly = CHK_ItemsHighestOnly.Checked,
+        };
+        rTeamRules = new TrainerTeamRulesOptions
+        {
+            AdditionalBossPokemon = (int)NUD_AddBoss.Value,
+            AdditionalImportantPokemon = (int)NUD_AddImportant.Value,
+            AdditionalRegularPokemon = (int)NUD_AddRegular.Value,
+            NoEarlyWonderGuard = CHK_NoEarlyWG.Checked,
+            EarlyWonderGuardMaxLevel = (int)NUD_EarlyWGLevel.Value,
+            AvoidDuplicates = CHK_AvoidDuplicates.Checked,
+            DiverseTypes = CHK_DiverseTypes.Checked,
+            EliteFourUniqueCount = (int)NUD_E4Unique.Value,
+            NoPrematureEvolutions = CHK_NoPrematureEvos.Checked,
+            EvolutionMode = CB_EvoMode.SelectedIndex switch
+            {
+                1 => TrainerEvolutionMode.EvolveLegally,
+                2 => TrainerEvolutionMode.FullyEvolveOwnLineAtLevel,
+                _ => TrainerEvolutionMode.Unchanged,
+            },
+            ForceFullyEvolvedLevel = (int)NUD_ForceFullyEvolved.Value,
+        };
+        rProtectionOptions = GetProtectionOptionsFromUI();
+        rAbility = CHK_RandomAbilities.Checked;
+        rDiffIV = CHK_MaxDiffPKM.Checked;
+
+        rClass = CHK_RandomClass.Checked;
+        rIgnoreClass = rClass && CHK_IgnoreSpecialClass.Checked
+            ? (Main.Config.ORAS ? Legal.SpecialClasses_ORAS : Legal.SpecialClasses_XY)
+            : [];
+        rOnlySingles = rClass && CHK_OnlySingles.Checked;
+
+        rGift = CHK_RandomGift.Checked;
+        rGiftPercent = NUD_GiftPercent.Value;
+        rDiffAI = CHK_MaxAI.Checked;
+        rTypeTheme = CHK_TypeTheme.Checked;
+        rTypeGymTrainers = CHK_GymTrainers.Checked;
+        rGymE4Only = CHK_GymE4Only.Checked;
+        rMinPKM = NUD_RMin.Value;
+        rMaxPKM = NUD_RMax.Value;
+        rRandomMegas = CHK_RandomMegaForm.Checked;
+        rRivalCarriesStarter = CHK_RivalCarriesStarter.Checked;
+        rForceHighPower = CHK_ForceHighPower.Checked;
+        rForceHighPowerLevel = NUD_ForceHighPower.Value;
+
+        if (CHK_StoryMEvos.Checked)
+        {
+            rEnsureMEvo = Main.Config.ORAS
+                ? [178, 235, 557, 583, 687, 698, 699, 700, 701, 713, 906, 907, 908, 909, 910, 911, 912, 913, 942, 944, 946]
+                : [188, 263, 276, 277, 519, 520, 521, 526, 599, 600, 601];
+        }
+        else
+        {
+            rEnsureMEvo = [];
+        }
+
+        rSpeciesRand = new SpeciesRandomizer(Main.Config)
+        {
+            G1 = CHK_G1.Checked,
+            G2 = CHK_G2.Checked,
+            G3 = CHK_G3.Checked,
+            G4 = CHK_G4.Checked,
+            G5 = CHK_G5.Checked,
+            G6 = CHK_G6.Checked,
+
+            L = CHK_L.Checked,
+            E = CHK_E.Checked,
+            Shedinja = true,
+
+            rBST = CHK_BST.Checked,
+            rEXP = false,
+        };
+        rSpeciesRand.Initialize();
+
+        // Add Legendary/Mythical to final evolutions if checked (fresh list per randomization)
+        rFinalEvo = Legal.FinalEvolutions_6;
+        if (CHK_L.Checked) rFinalEvo = [.. rFinalEvo, .. Legendary];
+        if (CHK_E.Checked) rFinalEvo = [.. rFinalEvo, .. Mythical];
+
+        Randomize(prevIndex, showAlerts);
+    }
+
+    private void Randomize(int restoreIndex, bool showAlerts)
+    {
+        Tags.Clear();
+        TagTypes.Clear();
+
         List<int> banned = [165, 621]; // Struggle, Hyperspace Fury
         if (rNoFixedDamage)
             banned.AddRange(MoveRandomizer.FixedDamageMoves);
@@ -615,8 +1183,6 @@ public partial class RSTE : Form
         mEvoTypes = GetMegaEvolvableTypes();
         List<int> GymE4Types = [];
 
-        // Fetch Move Stats for more difficult randomization
-
         if (rEnsureMEvo.Length > 0)
         {
             if (mEvoTypes.Length < 13 && rTypeTheme)
@@ -631,7 +1197,7 @@ public partial class RSTE : Form
             GymE4Types.AddRange(Enumerable.Range(0, types.Length).ToArray());
         }
 
-        foreach (int t1 in rEnsureMEvo.Where(t1 => rTags[t1].Length != 0 && !TagTypes.ContainsKey(rTags[t1])))
+        foreach (int t1 in rEnsureMEvo.Where(t1 => t1 < rTags.Length && rTags[t1].Length != 0 && !TagTypes.ContainsKey(rTags[t1])))
         {
             int t;
             if (rTags[t1].Contains("GYM") || rTags[t1].Contains("ELITE") || rTags[t1].Contains("CHAMPION"))
@@ -666,7 +1232,10 @@ public partial class RSTE : Form
             Console.WriteLine(t1 + ": " + types[TagTypes[t1]]);
         }
 
-        CB_TrainerID.SelectedIndex = 0; // fake a writeback
+        // Prevent ChangeTrainerIndex from writing back stale in-memory trainer data when reloading below.
+        tr = null;
+        index = 0;
+
         RivalStarterHandler rivalHandler = rRivalCarriesStarter ? new RivalStarterHandler(Main.Config, Main.RomFSPath) : null;
 
         var evoValidator = new TrainerEvolutionValidator(Main.Config);
@@ -814,11 +1383,18 @@ public partial class RSTE : Form
             trdata[i] = t.Write();
             trpoke[i] = t.WriteTeam();
         }
-        CB_TrainerID.SelectedIndex = 1;
-        WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
+
+        int targetIdx = Math.Clamp(restoreIndex, 1, Math.Max(1, CB_TrainerID.Items.Count - 1));
+        if (CB_TrainerID.SelectedIndex != targetIdx)
+            CB_TrainerID.SelectedIndex = targetIdx;
+        else
+            ReadFile();
+
+        if (showAlerts)
+            WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");
     }
 
-    private static void AddIndependentPokemonGen6(
+    private void AddIndependentPokemonGen6(
         TrainerData6 t,
         int additional,
         int teamCap,
@@ -874,7 +1450,7 @@ public partial class RSTE : Form
         t.NumPokemon = (byte)t.Team.Length;
     }
 
-    private static void RandomizeTeam(
+    private void RandomizeTeam(
         TrainerData6 t,
         int trainerId,
         TrainerTier tier,
@@ -1067,9 +1643,9 @@ public partial class RSTE : Form
         return bestSpecies;
     }
 
-    private static void SetMinMaxPKM(TrainerData6 t, int teamCap)
+    private void SetMinMaxPKM(TrainerData6 t, int teamCap)
     {
-        int lastPKM = Math.Max(t.NumPokemon - 1, 0); // 0,1-6 => 0-5 (never is 0)
+        int lastPKM = Math.Max(t.NumPokemon - 1, 0);
         var avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
         int avgLevel = (int)t.Team.Average(pk => pk.Level);
         int avgSpec = FindClosestBaseSpeciesByBST(avgBST);
@@ -1103,7 +1679,7 @@ public partial class RSTE : Form
         }
     }
 
-    private static void RandomizeTrainerAIClass(TrainerData6 t, string[] trClass)
+    private void RandomizeTrainerAIClass(TrainerData6 t, string[] trClass)
     {
         if (rDiffAI)
             t.AI |= 7; // Set first 3 bits, keep any other flag if present
@@ -1113,10 +1689,9 @@ public partial class RSTE : Form
             int randClass() => (int)(Rand() % rModelRestricted.Length);
             t.Class = rModelRestricted[randClass()];
         }
-        else
-        if (
+        else if (
             rClass // Classes selected to be randomized
-            && (!rOnlySingles || t.BattleType == 0) //  Nonsingles only get changed if rOnlySingles
+            && (!rOnlySingles || t.BattleType == 0) // Nonsingles only get changed if rOnlySingles
             && !rIgnoreClass.Contains(t.Class) // Current class isn't a special class
         )
         {
@@ -1127,7 +1702,7 @@ public partial class RSTE : Form
         }
     }
 
-    private static void RandomizeTrainerPrizeItem(TrainerData6 t)
+    private void RandomizeTrainerPrizeItem(TrainerData6 t)
     {
         if (rGift && Rand() % 100 < rGiftPercent)
         {
@@ -1288,7 +1863,6 @@ public partial class RSTE : Form
     }
 
     private bool ImportantTrainers;
-    public static SpeciesRandomizer rSpeciesRand;
 
     // Theme Methods
     private void TagTrainer(string[] trTags, string tag, params int[] ids)
@@ -1315,7 +1889,7 @@ public partial class RSTE : Form
 
     private int GetRandomType(int trainer)
     {
-        if (rTags[trainer].Length != 0)
+        if (trainer >= 0 && trainer < rTags.Length && rTags[trainer].Length != 0)
             return TagTypes[rTags[trainer]];
         if (!rEnsureMEvo.Contains(trainer))
             return (int)(Rand() % types.Length);
@@ -1340,11 +1914,6 @@ public partial class RSTE : Form
     private void IsFormClosing(object sender, FormClosingEventArgs e)
     {
         WriteFile();
-    }
-
-    private void GotoParty(object sender, EventArgs e)
-    {
-        // When sprite is clicked, jump to that Pokémon.
-        tabControl1.SelectedIndex = 1 + Array.IndexOf([PB_Team1, PB_Team2, PB_Team3, PB_Team4, PB_Team5, PB_Team6], sender as PictureBox);
+        RandSettings.SetFormSettings(this, Tab_Rand.Controls);
     }
 }
