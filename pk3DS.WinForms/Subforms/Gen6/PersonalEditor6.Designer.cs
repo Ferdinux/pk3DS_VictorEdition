@@ -1365,7 +1365,7 @@ partial class PersonalEditor6
         this.CHK_Shuffle.AutoSize = true;
         this.CHK_Shuffle.Checked = true;
         this.CHK_Shuffle.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Shuffle.Location = new System.Drawing.Point(6, 75);
+        this.CHK_Shuffle.Location = new System.Drawing.Point(6, 108);
         this.CHK_Shuffle.Name = "CHK_Shuffle";
         this.CHK_Shuffle.Size = new System.Drawing.Size(86, 17);
         this.CHK_Shuffle.TabIndex = 24;
@@ -1375,17 +1375,17 @@ partial class PersonalEditor6
         // L_Same
         // 
         this.L_Same.AutoSize = true;
-        this.L_Same.Location = new System.Drawing.Point(213, 99);
+        this.L_Same.Location = new System.Drawing.Point(219, 99);
         this.L_Same.Name = "L_Same";
         this.L_Same.Size = new System.Drawing.Size(51, 13);
         this.L_Same.TabIndex = 23;
-        this.L_Same.Text = "Same (%)";
+        this.L_Same.Text = "Single %:";
         // 
         // NUD_Egg
         // 
-        this.NUD_Egg.Location = new System.Drawing.Point(267, 97);
+        this.NUD_Egg.Location = new System.Drawing.Point(275, 96);
         this.NUD_Egg.Name = "NUD_Egg";
-        this.NUD_Egg.Size = new System.Drawing.Size(46, 20);
+        this.NUD_Egg.Size = new System.Drawing.Size(42, 20);
         this.NUD_Egg.TabIndex = 22;
         this.NUD_Egg.Value = new decimal(new int[] {
             50,
@@ -1396,7 +1396,7 @@ partial class PersonalEditor6
         // CHK_WGuard
         // 
         this.CHK_WGuard.AutoSize = true;
-        this.CHK_WGuard.Location = new System.Drawing.Point(118, 45);
+        this.CHK_WGuard.Location = new System.Drawing.Point(118, 48);
         this.CHK_WGuard.Name = "CHK_WGuard";
         this.CHK_WGuard.Size = new System.Drawing.Size(96, 17);
         this.CHK_WGuard.TabIndex = 10;
@@ -1408,7 +1408,7 @@ partial class PersonalEditor6
         this.CHK_Ability.AutoSize = true;
         this.CHK_Ability.Checked = true;
         this.CHK_Ability.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Ability.Location = new System.Drawing.Point(118, 30);
+        this.CHK_Ability.Location = new System.Drawing.Point(116, 32);
         this.CHK_Ability.Name = "CHK_Ability";
         this.CHK_Ability.Size = new System.Drawing.Size(61, 17);
         this.CHK_Ability.TabIndex = 1;
@@ -1434,7 +1434,7 @@ partial class PersonalEditor6
         this.CHK_Tutors.AutoSize = true;
         this.CHK_Tutors.Checked = true;
         this.CHK_Tutors.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Tutors.Location = new System.Drawing.Point(219, 30);
+        this.CHK_Tutors.Location = new System.Drawing.Point(219, 31);
         this.CHK_Tutors.Name = "CHK_Tutors";
         this.CHK_Tutors.Size = new System.Drawing.Size(94, 17);
         this.CHK_Tutors.TabIndex = 8;
@@ -1447,7 +1447,7 @@ partial class PersonalEditor6
         this.CHK_rSPE.AutoSize = true;
         this.CHK_rSPE.Checked = true;
         this.CHK_rSPE.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rSPE.Location = new System.Drawing.Point(51, 60);
+        this.CHK_rSPE.Location = new System.Drawing.Point(58, 64);
         this.CHK_rSPE.Name = "CHK_rSPE";
         this.CHK_rSPE.Size = new System.Drawing.Size(45, 17);
         this.CHK_rSPE.TabIndex = 19;
@@ -1459,7 +1459,7 @@ partial class PersonalEditor6
         this.CHK_Type.AutoSize = true;
         this.CHK_Type.Checked = true;
         this.CHK_Type.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Type.Location = new System.Drawing.Point(118, 61);
+        this.CHK_Type.Location = new System.Drawing.Point(116, 77);
         this.CHK_Type.Name = "CHK_Type";
         this.CHK_Type.Size = new System.Drawing.Size(55, 17);
         this.CHK_Type.TabIndex = 6;
@@ -1471,7 +1471,7 @@ partial class PersonalEditor6
         this.CHK_rSPD.AutoSize = true;
         this.CHK_rSPD.Checked = true;
         this.CHK_rSPD.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rSPD.Location = new System.Drawing.Point(6, 60);
+        this.CHK_rSPD.Location = new System.Drawing.Point(14, 64);
         this.CHK_rSPD.Name = "CHK_rSPD";
         this.CHK_rSPD.Size = new System.Drawing.Size(47, 17);
         this.CHK_rSPD.TabIndex = 18;
@@ -1483,7 +1483,7 @@ partial class PersonalEditor6
         this.CHK_rSPA.AutoSize = true;
         this.CHK_rSPA.Checked = true;
         this.CHK_rSPA.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rSPA.Location = new System.Drawing.Point(51, 45);
+        this.CHK_rSPA.Location = new System.Drawing.Point(58, 48);
         this.CHK_rSPA.Name = "CHK_rSPA";
         this.CHK_rSPA.Size = new System.Drawing.Size(46, 17);
         this.CHK_rSPA.TabIndex = 17;
@@ -1493,18 +1493,18 @@ partial class PersonalEditor6
         // L_SingleType
         // 
         this.L_SingleType.AutoSize = true;
-        this.L_SingleType.Location = new System.Drawing.Point(115, 79);
+        this.L_SingleType.Location = new System.Drawing.Point(116, 99);
         this.L_SingleType.Name = "L_SingleType";
-        this.L_SingleType.Size = new System.Drawing.Size(80, 13);
+        this.L_SingleType.Size = new System.Drawing.Size(51, 13);
         this.L_SingleType.TabIndex = 21;
-        this.L_SingleType.Text = "Single Type (%)";
+        this.L_SingleType.Text = "Single %:";
         // 
         // CHK_rDEF
         // 
         this.CHK_rDEF.AutoSize = true;
         this.CHK_rDEF.Checked = true;
         this.CHK_rDEF.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rDEF.Location = new System.Drawing.Point(6, 45);
+        this.CHK_rDEF.Location = new System.Drawing.Point(14, 48);
         this.CHK_rDEF.Name = "CHK_rDEF";
         this.CHK_rDEF.Size = new System.Drawing.Size(43, 17);
         this.CHK_rDEF.TabIndex = 16;
@@ -1516,7 +1516,7 @@ partial class PersonalEditor6
         this.CHK_rATK.AutoSize = true;
         this.CHK_rATK.Checked = true;
         this.CHK_rATK.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rATK.Location = new System.Drawing.Point(51, 30);
+        this.CHK_rATK.Location = new System.Drawing.Point(58, 32);
         this.CHK_rATK.Name = "CHK_rATK";
         this.CHK_rATK.Size = new System.Drawing.Size(42, 17);
         this.CHK_rATK.TabIndex = 15;
@@ -1525,9 +1525,9 @@ partial class PersonalEditor6
         // 
         // NUD_TypePercent
         // 
-        this.NUD_TypePercent.Location = new System.Drawing.Point(134, 95);
+        this.NUD_TypePercent.Location = new System.Drawing.Point(172, 96);
         this.NUD_TypePercent.Name = "NUD_TypePercent";
-        this.NUD_TypePercent.Size = new System.Drawing.Size(46, 20);
+        this.NUD_TypePercent.Size = new System.Drawing.Size(42, 20);
         this.NUD_TypePercent.TabIndex = 20;
         this.NUD_TypePercent.Value = new decimal(new int[] {
             50,
@@ -1540,7 +1540,7 @@ partial class PersonalEditor6
         this.CHK_rHP.AutoSize = true;
         this.CHK_rHP.Checked = true;
         this.CHK_rHP.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_rHP.Location = new System.Drawing.Point(6, 30);
+        this.CHK_rHP.Location = new System.Drawing.Point(14, 32);
         this.CHK_rHP.Name = "CHK_rHP";
         this.CHK_rHP.Size = new System.Drawing.Size(41, 17);
         this.CHK_rHP.TabIndex = 14;
@@ -1563,11 +1563,11 @@ partial class PersonalEditor6
         // L_StatDev
         // 
         this.L_StatDev.AutoSize = true;
-        this.L_StatDev.Location = new System.Drawing.Point(6, 92);
+        this.L_StatDev.Location = new System.Drawing.Point(14, 87);
         this.L_StatDev.Name = "L_StatDev";
-        this.L_StatDev.Size = new System.Drawing.Size(70, 13);
+        this.L_StatDev.Size = new System.Drawing.Size(46, 13);
         this.L_StatDev.TabIndex = 4;
-        this.L_StatDev.Text = "Deviance (%)";
+        this.L_StatDev.Text = "Dev. %:";
         // 
         // CHK_TM
         // 
@@ -1584,9 +1584,9 @@ partial class PersonalEditor6
         // 
         // NUD_StatDev
         // 
-        this.NUD_StatDev.Location = new System.Drawing.Point(27, 108);
+        this.NUD_StatDev.Location = new System.Drawing.Point(62, 84);
         this.NUD_StatDev.Name = "NUD_StatDev";
-        this.NUD_StatDev.Size = new System.Drawing.Size(46, 20);
+        this.NUD_StatDev.Size = new System.Drawing.Size(44, 20);
         this.NUD_StatDev.TabIndex = 3;
         this.NUD_StatDev.Value = new decimal(new int[] {
             25,
@@ -1636,7 +1636,7 @@ partial class PersonalEditor6
         this.CHK_Item.AutoSize = true;
         this.CHK_Item.Checked = true;
         this.CHK_Item.CheckState = System.Windows.Forms.CheckState.Checked;
-        this.CHK_Item.Location = new System.Drawing.Point(118, 15);
+        this.CHK_Item.Location = new System.Drawing.Point(116, 15);
         this.CHK_Item.Name = "CHK_Item";
         this.CHK_Item.Size = new System.Drawing.Size(76, 17);
         this.CHK_Item.TabIndex = 5;

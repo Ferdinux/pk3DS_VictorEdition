@@ -522,7 +522,17 @@ public class PersonalRandomizer : IRandomizer
     {
         var egg = z.EggGroups;
         egg[0] = GetRandomEggGroup();
-        egg[1] = rnd.Next(0, 100) < SameEggGroupChance ? egg[0] : GetRandomEggGroup();
+        if (rnd.Next(0, 100) < SameEggGroupChance)
+        {
+            egg[1] = egg[0];
+        }
+        else
+        {
+            do
+            {
+                egg[1] = GetRandomEggGroup();
+            } while (eggGroupCount > 2 && egg[1] == egg[0]);
+        }
         z.EggGroups = egg;
     }
 
@@ -538,7 +548,17 @@ public class PersonalRandomizer : IRandomizer
     {
         var t = z.Types;
         t[0] = GetRandomType();
-        t[1] = rnd.Next(0, 100) < SameTypeChance ? t[0] : GetRandomType();
+        if (rnd.Next(0, 100) < SameTypeChance)
+        {
+            t[1] = t[0];
+        }
+        else
+        {
+            do
+            {
+                t[1] = GetRandomType();
+            } while (TypeCount > 1 && t[1] == t[0]);
+        }
         z.Types = t;
     }
 

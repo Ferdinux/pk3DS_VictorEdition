@@ -45,8 +45,15 @@ public partial class PersonalEditor6 : Form
         RandSettings.GetFormSettings(this, TP_Randomizer.Controls);
         SyncBannedAbilitiesFromWonderGuardCheckbox(persist: false);
         CHK_WGuard.CheckedChanged += CHK_WGuard_CheckedChanged;
+        CHK_Type.CheckedChanged += (_, _) => SyncRandomizerDependentStates();
+        CHK_EggGroup.CheckedChanged += (_, _) => SyncRandomizerDependentStates();
+        CHK_EXP.CheckedChanged += (_, _) => SyncRandomizerDependentStates();
+        CHK_CatchRateMod.CheckedChanged += (_, _) => SyncRandomizerDependentStates();
+        CHK_Stats_CheckedChanged(null, null);
         CHK_Ability_CheckedChanged(null, null);
         CHK_TMCompat_CheckedChanged(null, null);
+        SyncRandomizerDependentStates();
+        ApplyRandomizerEnhancementDivider();
         UpdateBannedAbilitiesButton();
         InitEnhancementToolTips();
 
@@ -175,6 +182,54 @@ public partial class PersonalEditor6 : Form
         enhancementToolTip.SetToolTip(CHK_SmartTMLevelUp, "Always grants TM/Tutor compatibility for moves the Pokémon already learns by level-up.");
         enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon inherit 100% of pre-evo TMs/Tutors and replace the base roll on unlearned moves with your configured New Type (needs Smart Type Compat, default 90%) & Other New Moves (default 10%) chances instead of stacking.");
         enhancementToolTip.SetToolTip(B_TMCompatConfig, "Configure learning chances for Classic TM/HM & Tutors, Smart Type Compat, and Follow Evos rates.");
+
+        const string tipStatDev = "Maximum percentage deviation allowed above or below each original base stat (e.g., 25% lets a 100 stat roll between 75 and 124).";
+        const string tipSingleType = "Chance (%) a Pokémon gets a single type (monotype) when randomizing Types. Otherwise a second, distinct type is rolled.";
+        const string tipSingleEgg = "Chance (%) a Pokémon gets a single egg group when randomizing Egg Groups. Otherwise a second, distinct egg group is rolled.";
+        const string tipExp = "Multiplies every Pokémon's base EXP yield by this percentage.";
+        const string tipCatchMod = "Sets every Pokémon's catch rate to this fixed value (3 = hardest, 255 = easiest).";
+
+        enhancementToolTip.SetToolTip(L_StatDev, tipStatDev);
+        enhancementToolTip.SetToolTip(NUD_StatDev, tipStatDev);
+        enhancementToolTip.SetToolTip(CHK_Shuffle, "Randomly shuffles a Pokémon's 6 existing base stats (works independently of Randomize Stats).");
+        enhancementToolTip.SetToolTip(CHK_Type, "Randomizes each Pokémon's primary and secondary types.");
+        enhancementToolTip.SetToolTip(L_SingleType, tipSingleType);
+        enhancementToolTip.SetToolTip(NUD_TypePercent, tipSingleType);
+        enhancementToolTip.SetToolTip(CHK_EggGroup, "Randomizes each Pokémon's primary and secondary egg groups.");
+        enhancementToolTip.SetToolTip(L_Same, tipSingleEgg);
+        enhancementToolTip.SetToolTip(NUD_Egg, tipSingleEgg);
+        enhancementToolTip.SetToolTip(CHK_EXP, tipExp);
+        enhancementToolTip.SetToolTip(L_FinalXP, tipExp);
+        enhancementToolTip.SetToolTip(NUD_EXP, tipExp);
+        enhancementToolTip.SetToolTip(CHK_CatchRateMod, tipCatchMod);
+        enhancementToolTip.SetToolTip(L_CatchRateMod, tipCatchMod);
+        enhancementToolTip.SetToolTip(NUD_CatchRateMod, tipCatchMod);
+    }
+
+    private void SyncRandomizerDependentStates()
+    {
+        L_SingleType.Enabled = NUD_TypePercent.Enabled = CHK_Type.Checked;
+        L_Same.Enabled = NUD_Egg.Enabled = CHK_EggGroup.Checked;
+        L_FinalXP.Enabled = NUD_EXP.Enabled = CHK_EXP.Checked;
+        L_CatchRateMod.Enabled = NUD_CatchRateMod.Enabled = CHK_CatchRateMod.Checked;
+    }
+
+    private void ApplyRandomizerEnhancementDivider()
+    {
+        NUD_StatDev.Left = Math.Max(NUD_StatDev.Left, L_StatDev.Right + 4);
+        NUD_TypePercent.Left = Math.Max(NUD_TypePercent.Left, L_SingleType.Right + 4);
+        NUD_Egg.Left = Math.Max(NUD_Egg.Left, L_Same.Right + 4);
+
+        int dividerY = (CHK_Shuffle.Bottom + CHK_KeepShedinjaWG.Top) / 2;
+        var divider = new Label
+        {
+            Name = "L_RandDivider",
+            AutoSize = false,
+            BorderStyle = BorderStyle.Fixed3D,
+            Location = new Point(6, dividerY),
+            Size = new Size(GB_Randomizer.ClientSize.Width - 12, 2),
+        };
+        GB_Randomizer.Controls.Add(divider);
     }
     #region Global Variables
     private readonly string mode = Main.Config.ORAS ? "ORAS" : "XY";
@@ -652,7 +707,7 @@ public partial class PersonalEditor6 : Form
 
     private void CHK_Stats_CheckedChanged(object sender, EventArgs e)
     {
-        L_StatDev.Visible = NUD_StatDev.Visible = CHK_Stats.Checked;
+        L_StatDev.Enabled = NUD_StatDev.Enabled = CHK_Stats.Checked;
         CHK_rHP.Enabled = CHK_rATK.Enabled = CHK_rDEF.Enabled = CHK_rSPA.Enabled = CHK_rSPD.Enabled = CHK_rSPE.Enabled = CHK_Stats.Checked;
     }
 
