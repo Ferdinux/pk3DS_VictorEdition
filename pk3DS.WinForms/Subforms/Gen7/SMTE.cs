@@ -205,7 +205,6 @@ public partial class SMTE : Form
     }
 
     private HashSet<int> protectedTrainers = [];
-    private byte[] loadedTrdSnapshot, loadedTrpSnapshot;
 
     private string ProtectedTrainersDirectory => Path.Combine(Application.StartupPath, "ProtectedTrainers");
     private string LastProtectedPath => TrainerProtectionStore.GetDefaultPath(ProtectedTrainersDirectory, Main.Config);
@@ -669,18 +668,6 @@ public partial class SMTE : Form
         PrepareTR7(tr);
         SaveData(tr, index);
         TrainerNames[index] = TB_TrainerName.Text;
-
-        if (loadedTrdSnapshot != null && loadedTrpSnapshot != null &&
-            (!trdata[index].AsSpan().SequenceEqual(loadedTrdSnapshot) || !trpoke[index].AsSpan().SequenceEqual(loadedTrpSnapshot)))
-        {
-            if (protectedTrainers.Add(index))
-            {
-                SaveProtectedTrainers();
-                loading = true;
-                CHK_ProtectTrainer.Checked = true;
-                loading = false;
-            }
-        }
     }
 
     private void SaveData(TrainerData7 tr, int i)
@@ -704,15 +691,10 @@ public partial class SMTE : Form
 
         if (index > 0)
         {
-            tr.Write(out byte[] snapD, out byte[] snapP);
-            loadedTrdSnapshot = (byte[])snapD.Clone();
-            loadedTrpSnapshot = (byte[])snapP.Clone();
             SelectSlot(tr.NumPokemon > 0 ? 0 : -1);
         }
         else
         {
-            loadedTrdSnapshot = null;
-            loadedTrpSnapshot = null;
             SelectSlot(-1);
         }
     }

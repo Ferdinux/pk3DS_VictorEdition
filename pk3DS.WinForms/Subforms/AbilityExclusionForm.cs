@@ -199,7 +199,7 @@ public sealed class AbilityExclusionForm : Form
             BannedAbilities.UnionWith(AbilityFilterCatalog.GetDefaultBannedAbilities(this.config));
             PopulateList();
         };
-        toolTip.SetToolTip(bDefaultPreset, "Resets the ban list to Useless/Form + Negative + Trapping abilities.");
+        toolTip.SetToolTip(bDefaultPreset, "Resets the ban list to Wonder Guard + Useless/Form + Negative + Trapping abilities.");
 
         var bLoadPreset = new Button
         {

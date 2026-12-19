@@ -1997,7 +1997,7 @@ partial class RSTE
         this.L_ProtectNote.Name = "L_ProtectNote";
         this.L_ProtectNote.Size = new System.Drawing.Size(268, 13);
         this.L_ProtectNote.TabIndex = 8;
-        this.L_ProtectNote.Text = "Manual trainer edits automatically mark them protected.";
+        this.L_ProtectNote.Text = "Use Protect or Configure... to lock trainers (no auto-lock).";
         // 
         // RSTE
         // 

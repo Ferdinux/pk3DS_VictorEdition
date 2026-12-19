@@ -44,6 +44,7 @@ public static class AbilityFilterCatalog
         var set = new HashSet<int>(GetUselessOrFormAbilities(config));
         set.UnionWith(GetNegativeAbilities(config));
         set.UnionWith(GetTrappingAbilities(config));
+        set.UnionWith(FilterValid([WonderGuardId], config));
         return set;
     }
 

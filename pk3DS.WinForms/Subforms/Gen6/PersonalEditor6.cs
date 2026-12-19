@@ -43,6 +43,8 @@ public partial class PersonalEditor6 : Form
         LoadBannedAbilities();
         tmTutorConfig = PersonalTmTutorConfig.LoadFromRandSettings();
         RandSettings.GetFormSettings(this, TP_Randomizer.Controls);
+        SyncBannedAbilitiesFromWonderGuardCheckbox(persist: false);
+        CHK_WGuard.CheckedChanged += CHK_WGuard_CheckedChanged;
         CHK_Ability_CheckedChanged(null, null);
         CHK_TMCompat_CheckedChanged(null, null);
         UpdateBannedAbilitiesButton();
@@ -88,6 +90,7 @@ public partial class PersonalEditor6 : Form
     }
 
     private HashSet<int> bannedAbilities = [];
+    private bool syncingWonderGuard;
     private PersonalTmTutorConfig tmTutorConfig = new();
     private ToolTip enhancementToolTip;
 
@@ -107,6 +110,21 @@ public partial class PersonalEditor6 : Form
         B_BannedAbilities.Text = $"Banned Abilities ({bannedAbilities.Count})...";
     }
 
+    private void SyncBannedAbilitiesFromWonderGuardCheckbox(bool persist)
+    {
+        if (syncingWonderGuard)
+            return;
+
+        bool changed = CHK_WGuard.Checked
+            ? bannedAbilities.Remove(AbilityFilterCatalog.WonderGuardId)
+            : bannedAbilities.Add(AbilityFilterCatalog.WonderGuardId);
+        UpdateBannedAbilitiesButton();
+        if (persist && changed)
+            AbilityBanStore.WriteBannedFile(LastBannedAbilitiesPath, bannedAbilities, abilities);
+    }
+
+    private void CHK_WGuard_CheckedChanged(object sender, EventArgs e) => SyncBannedAbilitiesFromWonderGuardCheckbox(persist: true);
+
     private void B_BannedAbilities_Click(object sender, EventArgs e)
     {
         using var dlg = new AbilityExclusionForm(Main.Config, abilities, bannedAbilities, AbilityPresetsDirectory);
@@ -114,6 +132,15 @@ public partial class PersonalEditor6 : Form
             return;
 
         bannedAbilities = new HashSet<int>(dlg.BannedAbilities);
+        syncingWonderGuard = true;
+        try
+        {
+            CHK_WGuard.Checked = !bannedAbilities.Contains(AbilityFilterCatalog.WonderGuardId);
+        }
+        finally
+        {
+            syncingWonderGuard = false;
+        }
         AbilityBanStore.WriteBannedFile(LastBannedAbilitiesPath, bannedAbilities, abilities);
         UpdateBannedAbilitiesButton();
     }
@@ -139,11 +166,11 @@ public partial class PersonalEditor6 : Form
         };
         Disposed += (_, _) => enhancementToolTip.Dispose();
 
-        enhancementToolTip.SetToolTip(CHK_WGuard, "Allows Wonder Guard to be rolled on random species.");
+        enhancementToolTip.SetToolTip(CHK_WGuard, "Allows Wonder Guard to be rolled on random species. Linked to Banned Abilities: unchecking bans Wonder Guard there, and checking allows it.");
         enhancementToolTip.SetToolTip(CHK_KeepShedinjaWG, "Preserves Wonder Guard on Shedinja even when Abilities are randomized.");
         enhancementToolTip.SetToolTip(CHK_EnsureTwoAbils, "Guarantees two distinct normal abilities (Ability 1 != Ability 2) whenever enough unbanned abilities exist.");
         enhancementToolTip.SetToolTip(CHK_AbilsFollowEvos, "Copies randomized abilities from pre-evolutions up their evolution chain.");
-        enhancementToolTip.SetToolTip(B_BannedAbilities, "Open filter/exclusion list to ban Useless/Form, Negative, Trapping, Bad, or custom abilities.");
+        enhancementToolTip.SetToolTip(B_BannedAbilities, "Open filter/exclusion list to ban Useless/Form, Negative, Trapping, Bad, or custom abilities. Wonder Guard stays synced with the Wonder Guard checkbox.");
         enhancementToolTip.SetToolTip(CHK_SmartTMType, "Completely replaces Classic TM/HM & Tutor base rates with your configured Same-Type / Normal / Other percentages (default: 90% / 50% / 25%).");
         enhancementToolTip.SetToolTip(CHK_SmartTMLevelUp, "Always grants TM/Tutor compatibility for moves the Pokémon already learns by level-up.");
         enhancementToolTip.SetToolTip(CHK_SmartTMFollowEvos, "Evolved Pokémon inherit 100% of pre-evo TMs/Tutors and replace the base roll on unlearned moves with your configured New Type (needs Smart Type Compat, default 90%) & Other New Moves (default 10%) chances instead of stacking.");
@@ -637,8 +664,6 @@ public partial class PersonalEditor6 : Form
         CHK_EnsureTwoAbils.Enabled = active;
         CHK_AbilsFollowEvos.Enabled = active;
         B_BannedAbilities.Enabled = active;
-        if (!active)
-            CHK_WGuard.Checked = false;
     }
 
     private void CHK_TMCompat_CheckedChanged(object sender, EventArgs e)

@@ -183,7 +183,6 @@ public partial class RSTE : Form
     }
 
     private HashSet<int> protectedTrainers = [];
-    private byte[] loadedTrdSnapshot, loadedTrpSnapshot;
 
     private string ProtectedTrainersDirectory => Path.Combine(Application.StartupPath, "ProtectedTrainers");
     private string LastProtectedPath => TrainerProtectionStore.GetDefaultPath(ProtectedTrainersDirectory, Main.Config);
@@ -621,8 +620,6 @@ public partial class RSTE : Form
         if (index <= 0)
         {
             tr = null;
-            loadedTrdSnapshot = null;
-            loadedTrpSnapshot = null;
             Tab_Trainer.Enabled = false;
             TC_trpoke.Enabled = false;
             CHK_ProtectTrainer.Checked = false;
@@ -655,9 +652,6 @@ public partial class RSTE : Form
         CB_Prize.SelectedIndex = Math.Clamp(tr.Prize, 0, Math.Max(0, CB_Prize.Items.Count - 1));
         CHK_ProtectTrainer.Checked = protectedTrainers.Contains(index);
         loading = false;
-
-        loadedTrdSnapshot = tr.Write();
-        loadedTrpSnapshot = tr.WriteTeam();
 
         PopulateTeam(tr);
         UpdateGen6FlagControls();
@@ -750,19 +744,6 @@ public partial class RSTE : Form
 
         trdata[index] = tr.Write();
         trpoke[index] = tr.WriteTeam();
-
-        if (loadedTrdSnapshot != null && loadedTrpSnapshot != null &&
-            (!trdata[index].AsSpan().SequenceEqual(loadedTrdSnapshot) || !trpoke[index].AsSpan().SequenceEqual(loadedTrpSnapshot)))
-        {
-            if (protectedTrainers.Add(index))
-            {
-                SaveProtectedTrainers();
-                bool prevLoading = loading;
-                loading = true;
-                CHK_ProtectTrainer.Checked = true;
-                loading = prevLoading;
-            }
-        }
     }
 
     private void PopulateTeam(TrainerData6 td)

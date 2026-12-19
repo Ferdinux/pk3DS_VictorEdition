@@ -2435,7 +2435,7 @@ partial class SMTE
         this.L_ProtectNote.ForeColor = System.Drawing.SystemColors.GrayText;
         this.L_ProtectNote.Location = new System.Drawing.Point(6, 104);
         this.L_ProtectNote.Name = "L_ProtectNote";
-        this.L_ProtectNote.Text = "Manual trainer edits automatically mark them protected.";
+        this.L_ProtectNote.Text = "Use Protect or Configure... to lock trainers (no auto-lock).";
         // 
         // CHK_ReplaceMega
         // 
